@@ -114,8 +114,13 @@ Work packages (each = one or more conventional commits on `main-2.0`):
       rate limiting.
 
 ## LAUNCH — Compliance & final gate (last week)
-- [ ] Privacy policy page hosted on the site.
-- [ ] In-app account deletion (delete user's remarks/favorites + Firebase Auth account).
+- [x] Privacy policy: in-app localized screen (SPA route; hosting rewrites rule out
+      static paths), linked from drawer + sign-in. **DRAFT — owner must set effective
+      date + contact email in lib/l10n/app_en.arb `privacy*` keys before launch.**
+- [x] Account deletion: drawer flow with honest consent dialog — deletes favorites
+      (bulk chunked) then Firebase Auth account; posted remarks are permanent by
+      owner's rules and the dialog + policy disclose this. requires-recent-login
+      handled via sign-out/in/retry guidance.
 - [ ] Enable Crashlytics (free; constitution error-tracking minimum).
 - [ ] Smoke-test the 13-row table in `docs/firebase-setup.md` §8 against production.
 - [ ] Dogfood on live site; tag `v1.0.0`; merge `main-2.0` → `main` with a
