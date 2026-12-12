@@ -221,6 +221,21 @@ void main() {
       expect(controller.isCalculating, isFalse);
     });
 
+    test('select refuses to save an artifact with an empty md5', () async {
+      // An '' md5 means hashing failed (or was never done); saving it would
+      // create a document every future empty-key lookup collides with.
+      final repo = FakeLoreRepo();
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      await controller.select(Artifact(path: 'x.txt', md5sum: ''));
+
+      expect(repo.savedArtifacts, isEmpty);
+      expect(controller.artifact, isNull);
+      expect(controller.lastError, contains('without an md5 key'));
+      expect(controller.isCalculating, isFalse);
+    });
+
     test('toggleFavorite adds then removes', () async {
       final repo = FakeLoreRepo();
       final controller = LoreController(repo: repo);

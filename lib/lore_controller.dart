@@ -167,6 +167,11 @@ class LoreController extends ChangeNotifier {
     setCalculating(true);
     try {
       final artifact = await artifactFromInput(value, repo);
+      // An empty md5 is a failed hash, not a key: saving it would mint a
+      // document every future '' lookup collides with (WP-APP).
+      if (artifact.md5sum.isEmpty) {
+        throw StateError('Refusing to save an artifact without an md5 key.');
+      }
       await repo.saveArtifact(artifact);
       artifact.remarks = await repo.loadRemarks(md5sum: artifact.md5sum);
       // Stale-run guard: a newer select (or sign-out) superseded this one
