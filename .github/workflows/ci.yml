@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, qwen3.8-27b-code-review]
+    branches: [main, main-2.0]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   analyze-test:
@@ -39,6 +40,11 @@ jobs:
         # ubuntu-latest ships python3; stdlib-only script.
         run: python3 tool/coverage_gate.py
 
+      - name: Build web
+        # Exercises the Firebase/web build path and produces the artifact
+        # shape the deploy job below ships to Hosting.
+        run: flutter build web --release --no-tree-shake-icons
+
   build-linux:
     runs-on: ubuntu-latest
     needs: analyze-test
@@ -60,3 +66,45 @@ jobs:
 
       - name: Build Linux desktop
         run: flutter build linux --release
+
+  # Manual deploy only. The repo has no Firebase secrets configured yet and
+  # the backend (project lore-5b6b8) is not provisioned, so nothing may
+  # deploy automatically on push. Until the owner configures it, this job
+  # cannot run: it is gated on an explicit workflow_dispatch AND on the
+  # FIREBASE_TOKEN secret existing.
+  #
+  # Owner setup before first use (repo Settings > Secrets and variables >
+  # Actions, add a repository secret named FIREBASE_TOKEN):
+  #   - Easiest: run `firebase login:ci` locally and paste the long-lived
+  #     CI token into the FIREBASE_TOKEN secret.
+  #   - Harder/CI-friendly alternative: create a Firebase service account
+  #     (Google Cloud IAM > Service Accounts > key JSON) and swap the
+  #     w9jds/firebase-action step's FIREBASE_TOKEN env var for
+  #     GOOGLE_APPLICATION_CREDENTIALS (paste the key JSON as the secret);
+  #     firebase-tools accepts either credential form.
+  # The project id is read from .firebaserc (default: lore-5b6b8).
+  deploy:
+    name: Deploy to Firebase (manual)
+    if: github.event_name == 'workflow_dispatch' && secrets.FIREBASE_TOKEN != ''
+    runs-on: ubuntu-latest
+    needs: analyze-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build web
+        run: flutter build web --release --no-tree-shake-icons
+
+      - name: Deploy hosting + Firestore rules/indexes
+        uses: w9jds/firebase-action@master
+        with:
+          args: deploy --only hosting,firestore.rules,firestore.indexes
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
