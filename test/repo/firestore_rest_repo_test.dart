@@ -481,6 +481,76 @@ void main() {
     });
   });
 
+  group('deleteUserFavorites', () {
+    String fav(final String md5) => jsonEncode({
+          'document': {
+            'name':
+                'projects/$projectId/databases/(default)/documents/favorites/x-$md5',
+            'fields': {
+              'artifactMd5': {'stringValue': md5}
+            },
+          }
+        });
+
+    test('queries the user\'s favorites and commits one delete write each',
+        () async {
+      final repo = buildRepo((final s) {
+        if (s.endsWith('documents:runQuery')) {
+          return [(200, '[${fav('aaa')},${fav('bbb')}]')];
+        }
+        return [(200, '{}')];
+      });
+
+      await repo.deleteUserFavorites(userId: 'u-1');
+
+      expect(sent, hasLength(2)); // query + one commit
+      final commit = sent.last;
+      expect(commit.url.path, endsWith('documents:commit'));
+      final body = jsonDecode(commit.body) as Map<String, dynamic>;
+      final writes = body['writes'] as List<dynamic>;
+      expect(writes, [
+        {
+          'delete':
+              'projects/$projectId/databases/(default)/documents/favorites/x-aaa'
+        },
+        {
+          'delete':
+              'projects/$projectId/databases/(default)/documents/favorites/x-bbb'
+        },
+      ]);
+    });
+
+    test('no-op without a user, and no commit when the query finds nothing',
+        () async {
+      final repo = buildRepo((final s) => [(200, '[]')]);
+
+      await repo.deleteUserFavorites(userId: null);
+      expect(sent, isEmpty);
+
+      await repo.deleteUserFavorites(userId: 'u-1');
+      expect(sent, hasLength(1)); // favorites query only, no commit
+    });
+
+    test('propagates a commit failure', () async {
+      final repo = buildRepo((final s) {
+        if (s.endsWith('documents:runQuery')) {
+          return [(200, '[${fav('aaa')}]')];
+        }
+        return [
+          (
+            403,
+            jsonEncode({
+              'error': {'message': 'Missing or insufficient permissions.'}
+            })
+          )
+        ];
+      });
+
+      expect(repo.deleteUserFavorites(userId: 'u-1'),
+          throwsA(isA<FirestoreRestException>()));
+    });
+  });
+
   group('login + session persistence', () {
     String fakeJwt({required final int expiresInSecs}) {
       final payload = base64Url

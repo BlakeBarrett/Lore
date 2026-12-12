@@ -205,6 +205,29 @@ class FirebaseLoreRepo implements LoreRepo {
     }
   }
 
+  @override
+  Future<void> deleteUserFavorites({required final String? userId}) async {
+    if (userId == null || userId.isEmpty) return;
+    try {
+      final snapshot = await _firestore
+          .collection('favorites')
+          .where('userId', isEqualTo: userId)
+          .get();
+      // Firestore caps a WriteBatch at 500 operations; chunk under it.
+      const chunkSize = 400;
+      final docs = snapshot.docs;
+      for (var i = 0; i < docs.length; i += chunkSize) {
+        final batch = _firestore.batch();
+        for (final doc in docs.skip(i).take(chunkSize)) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+      }
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   // --- Authentication operations ---
 
   @override

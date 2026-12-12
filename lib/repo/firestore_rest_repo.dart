@@ -327,6 +327,26 @@ class RestLoreRepo implements LoreRepo {
     return artifacts;
   }
 
+  @override
+  Future<void> deleteUserFavorites({required final String? userId}) async {
+    if (userId == null || userId.isEmpty) return;
+    final favorites = await _runQuery(
+      collection: 'favorites',
+      where: fieldEquals('userId', userId),
+    );
+    if (favorites.isEmpty) return;
+    // Chunk the delete commit so one request never carries a huge write set.
+    const chunkSize = 200;
+    for (var i = 0; i < favorites.length; i += chunkSize) {
+      final chunk = favorites.skip(i).take(chunkSize);
+      await _firestore('POST', '$_docsRoot:commit', body: {
+        'writes': [
+          for (final doc in chunk) {'delete': doc['name'] as String},
+        ],
+      });
+    }
+  }
+
   // ------------------------------------------------------------- plumbing
 
   /// One Firestore REST call. Returns the decoded JSON object, or null for a

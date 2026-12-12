@@ -2443,6 +2443,68 @@ class MockQuerySnapshot<T extends Object?> extends _i1.Mock
       ) as int);
 }
 
+/// A class which mocks [WriteBatch].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockWriteBatch extends _i1.Mock implements _i6.WriteBatch {
+  MockWriteBatch() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i7.Future<void> commit() => (super.noSuchMethod(
+        Invocation.method(
+          #commit,
+          [],
+        ),
+        returnValue: _i7.Future<void>.value(),
+        returnValueForMissingStub: _i7.Future<void>.value(),
+      ) as _i7.Future<void>);
+
+  @override
+  void delete(_i6.DocumentReference<Object?>? document) => super.noSuchMethod(
+        Invocation.method(
+          #delete,
+          [document],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void set<T>(
+    _i6.DocumentReference<T>? document,
+    T? data, [
+    _i5.SetOptions? options,
+  ]) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #set,
+          [
+            document,
+            data,
+            options,
+          ],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void update<T>(
+    _i6.DocumentReference<T>? document,
+    T? data,
+  ) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #update,
+          [
+            document,
+            data,
+          ],
+        ),
+        returnValueForMissingStub: null,
+      );
+}
+
 /// A class which mocks [User].
 ///
 /// See the documentation for Mockito's code generation for more information.

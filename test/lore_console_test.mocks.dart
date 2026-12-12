@@ -147,6 +147,18 @@ class MockLoreRepo extends _i1.Mock implements _i3.LoreRepo {
       ) as _i4.Future<List<_i5.Artifact>>);
 
   @override
+  _i4.Future<void> deleteUserFavorites({required String? userId}) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #deleteUserFavorites,
+          [],
+          {#userId: userId},
+        ),
+        returnValue: _i4.Future<void>.value(),
+        returnValueForMissingStub: _i4.Future<void>.value(),
+      ) as _i4.Future<void>);
+
+  @override
   _i4.Future<String?> loginWithJwt(String? jwt) => (super.noSuchMethod(
         Invocation.method(
           #loginWithJwt,

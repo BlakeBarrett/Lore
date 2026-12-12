@@ -37,6 +37,13 @@ abstract class LoreRepo {
   Future<List<Artifact>> loadFavoritesArtifacts(
       {required final String? userId});
 
+  /// Bulk-deletes every favorite owned by [userId] — the account-deletion
+  /// path (the owner's security rules make favorites owner-deletable,
+  /// unlike the immutable remarks). A null [userId] is a no-op. Remarks are
+  /// deliberately NOT part of this: they are permanent by design (see
+  /// firestore.rules) and the policy discloses that they survive deletion.
+  Future<void> deleteUserFavorites({required final String? userId});
+
   /// Exchanges a JWT recovery token for a session; returns the signed-in
   /// user's e-mail address. Throws if the token is invalid.
   Future<String?> loginWithJwt(final String jwt);

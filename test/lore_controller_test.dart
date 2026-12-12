@@ -2,123 +2,15 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:firebase_auth/firebase_auth.dart' show User;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lore/artifact.dart';
 import 'package:lore/lore_controller.dart';
 import 'package:lore/md5_utils.dart';
-import 'package:lore/repo/lore_repo.dart';
 import 'package:lore/remark.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Hand-written fake of [LoreRepo]: scripted return values, scripted failures,
-/// and call recording. No mocks, no network.
-class FakeLoreRepo implements LoreRepo {
-  FakeLoreRepo({this.userId = 'user-1'});
-
-  @override
-  String? userId;
-
-  // Scripted failures: set a field to an error and the call throws it.
-  Object? throwOnLoadArtifact;
-  Object? throwOnSaveArtifact;
-  Object? throwOnLoadRemarks;
-  Object? throwOnSaveRemark;
-  Object? throwOnAddToFavorites;
-  Object? throwOnRemoveFromFavorites;
-  Object? throwOnLoadFavorites;
-
-  Artifact? artifactToReturn;
-  List<Remark> remarksToReturn = [];
-  List<Artifact> favoritesToReturn = [];
-
-  /// When set, [loadRemarks] awaits this future before returning — lets a
-  /// test hold the load open across a concurrent select (stale-write race).
-  Future<void>? loadRemarksGate;
-
-  /// When set, [loadFavoritesArtifacts] awaits this future before returning
-  /// — lets a test hold the load open across a sign-out (stale-favorites
-  /// race).
-  Future<void>? loadFavoritesGate;
-
-  final List<String> loadedMd5s = [];
-  final List<Artifact> savedArtifacts = [];
-  final List<Remark> savedRemarks = [];
-  final List<Artifact> addedToFavorites = [];
-  final List<Artifact> removedFavorites = [];
-  int loadFavoritesCalls = 0;
-
-  @override
-  String? get accessToken => userId == null ? null : 'token';
-
-  @override
-  String? get userEmail => userId == null ? null : 'test@example.com';
-
-  @override
-  Future<Artifact?> loadArtifact(final String md5sum) async {
-    if (throwOnLoadArtifact != null) throw throwOnLoadArtifact!;
-    loadedMd5s.add(md5sum);
-    return artifactToReturn;
-  }
-
-  @override
-  Future<void> saveArtifact(final Artifact artifact) async {
-    if (throwOnSaveArtifact != null) throw throwOnSaveArtifact!;
-    savedArtifacts.add(artifact);
-  }
-
-  @override
-  Future<List<Remark>> loadRemarks({required final String md5sum}) async {
-    if (throwOnLoadRemarks != null) throw throwOnLoadRemarks!;
-    if (loadRemarksGate != null) await loadRemarksGate;
-    return remarksToReturn;
-  }
-
-  @override
-  Future<void> saveRemark({
-    required final String remark,
-    required final String? md5sum,
-    required final String? userId,
-  }) async {
-    if (throwOnSaveRemark != null) throw throwOnSaveRemark!;
-    savedRemarks.add(Remark.simple(text: remark, author: userId));
-  }
-
-  @override
-  Future<void> addToFavorites({
-    required final Artifact? artifact,
-    required final String? userId,
-  }) async {
-    if (throwOnAddToFavorites != null) throw throwOnAddToFavorites!;
-    if (artifact != null) addedToFavorites.add(artifact);
-  }
-
-  @override
-  Future<void> removeFromFavorites({
-    required final Artifact? artifact,
-    required final String? userId,
-  }) async {
-    if (throwOnRemoveFromFavorites != null) {
-      throw throwOnRemoveFromFavorites!;
-    }
-    if (artifact != null) removedFavorites.add(artifact);
-  }
-
-  @override
-  Future<List<Artifact>> loadFavoritesArtifacts(
-      {required final String? userId}) async {
-    if (throwOnLoadFavorites != null) throw throwOnLoadFavorites!;
-    loadFavoritesCalls++;
-    if (loadFavoritesGate != null) await loadFavoritesGate;
-    return favoritesToReturn;
-  }
-
-  @override
-  Future<String?> loginWithJwt(final String jwt) async => userEmail;
-
-  @override
-  Future<void> signInWithGoogle() async {}
-}
+import 'test_utils.dart';
 
 void main() {
   final knownMd5 = md5SumFor('known artifact');
@@ -617,6 +509,7 @@ void main() {
       expect(controller.isCalculating, isFalse);
       expect(controller.lastError, isNull);
     });
+
   });
 }
 

@@ -32,6 +32,7 @@ typedef FirestoreMap = Map<String, dynamic>;
   DocumentSnapshot,
   QueryDocumentSnapshot,
   QuerySnapshot,
+  WriteBatch,
   User,
   UserCredential,
 ])
@@ -521,6 +522,78 @@ void main() {
           message: 'query failed'));
 
       expect(repo.loadFavoritesArtifacts(userId: userId),
+          throwsA(isA<FirebaseException>()));
+    });
+  });
+
+  group('deleteUserFavorites', () {
+    MockQueryDocumentSnapshot<FirestoreMap> favoriteWithRef(
+        final MockDocumentReference<FirestoreMap> ref) {
+      final doc = MockQueryDocumentSnapshot<FirestoreMap>();
+      when(doc.reference).thenReturn(ref);
+      return doc;
+    }
+
+    test('bulk-deletes every favorite of the user in one committed batch',
+        () async {
+      final refA = documentRef();
+      final refB = documentRef();
+      final favSnap =
+          snapshotOf([favoriteWithRef(refA), favoriteWithRef(refB)]);
+      final batch = MockWriteBatch();
+      when(favorites.where('userId', isEqualTo: userId)).thenReturn(query);
+      when(query.get()).thenAnswer((final _) async => favSnap);
+      when(firestore.batch()).thenReturn(batch);
+
+      await repo.deleteUserFavorites(userId: userId);
+
+      verify(batch.delete(refA)).called(1);
+      verify(batch.delete(refB)).called(1);
+      verify(batch.commit()).called(1);
+    });
+
+    test('no-op without a user, hitting no collection', () async {
+      await repo.deleteUserFavorites(userId: null);
+
+      verifyNever(favorites.where(any, isEqualTo: anyNamed('isEqualTo')));
+      verifyNever(firestore.batch());
+    });
+
+    test('skips the batch entirely when the user has no favorites', () async {
+      when(favorites.where('userId', isEqualTo: userId)).thenReturn(query);
+      when(query.get()).thenAnswer((final _) async => snapshotOf([]));
+
+      await repo.deleteUserFavorites(userId: userId);
+
+      verifyNever(firestore.batch());
+    });
+
+    test('chunks deletes under the 500-operation batch cap', () async {
+      final refs = [for (var i = 0; i < 401; i++) documentRef()];
+      final favSnap =
+          snapshotOf(refs.map(favoriteWithRef).toList(growable: false));
+      final batches = [MockWriteBatch(), MockWriteBatch()];
+      var batchIndex = 0;
+      when(favorites.where('userId', isEqualTo: userId)).thenReturn(query);
+      when(query.get()).thenAnswer((final _) async => favSnap);
+      when(firestore.batch()).thenAnswer((final _) => batches[batchIndex++]);
+
+      await repo.deleteUserFavorites(userId: userId);
+
+      verify(batches[0].delete(any)).called(400);
+      verify(batches[1].delete(any)).called(1);
+      verify(batches[0].commit()).called(1);
+      verify(batches[1].commit()).called(1);
+    });
+
+    test('THROWS when the favorites query fails (never swallows)', () async {
+      when(favorites.where('userId', isEqualTo: userId)).thenReturn(query);
+      when(query.get()).thenThrow(FirebaseException(
+          plugin: 'cloud-firestore',
+          code: 'permission-denied',
+          message: 'rules said no'));
+
+      expect(repo.deleteUserFavorites(userId: userId),
           throwsA(isA<FirebaseException>()));
     });
   });
