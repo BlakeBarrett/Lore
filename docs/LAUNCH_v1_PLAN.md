@@ -83,15 +83,32 @@ Work packages (each = one or more conventional commits on `main-2.0`):
 - [x] `MainActivity.kt` moved to `com/blakebarrett/lore/`.
 - [x] Version `1.0.0+2`; `CHANGELOG.md` added.
 
-## WP-AUTH — Google Sign-In (after WP-APP + real Firebase config)
-- [ ] Google Sign-In as primary auth on web (`firebase_auth`
-      `signInWithPopup`/`signInWithRedirect`), replaces email-link in v1 UX.
-- [ ] Remove/stub email-link code paths: `onOtpSubmitted` dead stage-2 UI
-      (`lib/auth_widget.dart:94-116`), placeholder ActionCodeSettings
-      (`lib/app_config.dart:183-192`).
-- [ ] Blocked on: real Firebase project with Firestore enabled + OAuth client in
-      Google Cloud console (**user action**), then `flutterfire configure` to replace
-      the stub `lib/firebase_options.dart`.
+## WP-AUTH — Google Sign-In (DONE on main-2.0 except live smoke test)
+- [x] Google Sign-In as sole v1 auth: `LoreRepo.signInWithGoogle()` via
+      `signInWithPopup(GoogleAuthProvider())`; single localized button with busy state;
+      CLI keeps `lore login` token flow.
+- [x] Email-link code paths removed (stage-2 UI, locked-email machinery, placeholder
+      ActionCodeSettings, session helper); l10n keys cleaned; 207 tests green.
+- [ ] Live Google popup smoke test — blocked on: Firestore provisioned + OAuth client
+      (**Hermes/browser action**), then `flutterfire configure` to replace the stub
+      `lib/firebase_options.dart`.
+
+## WP-SERVER — Cloud Run "Lore server" (Blake's decision 2026-12-12: Cloud Run hosts
+## the app container and answers OAuth/API/MCP; NOT on the Dec-31 launch critical path)
+- [ ] Scaffold `server/` (own Dart package): shelf server serving the web build +
+      `/health` + `/v1` REST API (artifacts/remarks/favorites) backed by Firestore
+      (service-account creds); Firebase ID token verification middleware (Google-signed
+      OIDC — the OAuth client being provisioned now); OpenAPI spec in `docs/openapi.yaml`.
+- [ ] Dockerfile (multi-stage: flutter build web + dart compile exe) and
+      `workflow_dispatch` deploy to Cloud Run via Artifact Registry.
+- [ ] Console (**user/Hermes**): upgrade `lore-5b6b8` to Blaze plan (Cloud Run requires
+      billing; free tier should cover launch traffic), enable Cloud Run + Artifact
+      Registry APIs, choose a custom domain for Cloud Run mapping (or accept the
+      `.run.app` URL initially), add the chosen domain to Firebase Auth authorized
+      domains.
+- [ ] Anonymous posting (post-day-1): rules allow create with `userId == 'anonymous'`
+      (no update/delete; read rules to be scoped), abuse story deferred to Cloud Run
+      rate limiting.
 
 ## LAUNCH — Compliance & final gate (last week)
 - [ ] Privacy policy page hosted on the site.
