@@ -116,22 +116,6 @@ class FirebaseLoreRepo implements LoreRepo {
     }
   }
 
-  @override
-  Future<void> deleteRemark({required final Remark remark}) async {
-    final id = remark.id;
-    if (id == null || id.isEmpty) {
-      // Deleting by text match could destroy ANY user's identical remark —
-      // refuse legacy/unknown-id remarks instead of falling back to it.
-      throw StateError('Cannot delete a remark without a Firestore document id '
-          '(text-matching deletion is unsafe).');
-    }
-    try {
-      await _firestore.collection('remarks').doc(id).delete();
-    } catch (e) {
-      rethrow;
-    }
-  }
-
   // --- Favorite operations (replaces getfavoriteartifactsfor RPC) ---
 
   @override

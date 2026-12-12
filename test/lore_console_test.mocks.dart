@@ -99,18 +99,6 @@ class MockLoreRepo extends _i1.Mock implements _i3.LoreRepo {
       ) as _i4.Future<void>);
 
   @override
-  _i4.Future<void> deleteRemark({required _i6.Remark? remark}) =>
-      (super.noSuchMethod(
-        Invocation.method(
-          #deleteRemark,
-          [],
-          {#remark: remark},
-        ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
-
-  @override
   _i4.Future<void> addToFavorites({
     required _i5.Artifact? artifact,
     required String? userId,

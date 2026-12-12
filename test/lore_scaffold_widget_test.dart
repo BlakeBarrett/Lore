@@ -97,17 +97,8 @@ void main() {
     });
 
     testWidgets(
-        'a failed favorite shows the save-error SnackBar and a failed '
-        'delete shows the delete-error SnackBar (kind → ARB mapping)',
-        (final WidgetTester tester) async {
-      void dismissSnackBar() {
-        // ScaffoldMessenger QUEUES a second SnackBar while one is on screen;
-        // remove the current one deterministically (and with it its pending
-        // dismiss timer) before raising the next error.
-        ScaffoldMessenger.of(tester.element(find.byType(Scaffold)))
-            .removeCurrentSnackBar();
-      }
-
+        'a failed favorite shows the save-error SnackBar '
+        '(kind → ARB mapping)', (final WidgetTester tester) async {
       await pumpScaffold(tester);
       await controller.select(Artifact(path: 'known.txt', md5sum: 'deadbeef'));
 
@@ -116,18 +107,12 @@ void main() {
       await tester.pump();
       // LoreErrorKind.save → ARB errorSaving.
       expect(find.text('Could not save. Please try again.'), findsOneWidget);
-      dismissSnackBar();
+      // Remove the SnackBar deterministically (ScaffoldMessenger keeps a
+      // pending dismiss timer otherwise) and let it settle away.
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold)))
+          .removeCurrentSnackBar();
       await tester.pumpAndSettle();
       expect(find.text('Could not save. Please try again.'), findsNothing);
-
-      repo.throwOnDeleteRemark = StateError('no');
-      await controller
-          .deleteRemark(const Remark.simple(text: 'x', id: 'doc-1'));
-      await tester.pump();
-      // LoreErrorKind.delete → ARB errorDeleting.
-      expect(find.text('Could not delete.'), findsOneWidget);
-      dismissSnackBar();
-      await tester.pumpAndSettle();
     });
 
     testWidgets('a signed-out favorite tap shows the sign-in SnackBar',

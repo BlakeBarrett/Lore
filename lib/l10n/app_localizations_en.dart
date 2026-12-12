@@ -27,9 +27,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addRemark => 'Add a remark';
 
   @override
-  String get delete => 'Delete';
-
-  @override
   String get logout => 'Logout';
 
   @override
@@ -78,16 +75,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorSaving => 'Could not save. Please try again.';
 
   @override
-  String get errorDeleting => 'Could not delete.';
-
-  @override
   String get noRemarksYet => 'No remarks yet.';
 
   @override
   String get noFavoritesYet => 'No favorite artifacts yet.';
-
-  @override
-  String get deleteMenu => 'Delete remark';
 
   @override
   String get authorLabel => 'Author';
@@ -108,16 +99,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInToFavorites => 'Please sign in to favorite artifacts.';
-
-  @override
-  String get deleteRemarkConfirmTitle => 'Delete remark?';
-
-  @override
-  String get deleteRemarkConfirmBody =>
-      'This remark will be permanently deleted. This cannot be undone.';
-
-  @override
-  String get cancel => 'Cancel';
 
   @override
   String get onboardingFirst => 'First!';

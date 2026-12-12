@@ -10,7 +10,6 @@ import 'artifact.dart';
 import 'hash_utils.dart';
 import 'md5_utils.dart';
 import 'repo/lore_repo.dart';
-import 'remark.dart';
 
 /// Outcome of [artifactFromInput]: the resolved [artifact], plus whether it
 /// came back from the repo already stored ([alreadyStored]). Callers MUST
@@ -126,10 +125,17 @@ class ArtifactNotFoundException implements Exception {
 
 /// What the user should be told, classically, when a controller operation
 /// fails. The view maps these to ARB keys (errorLoading / errorSaving /
-/// errorDeleting / errorAuth); [LoreController.lastError] stays a
+/// errorAuth); [LoreController.lastError] stays a
 /// context+detail English string so unit tests and debug logs keep the
 /// actionable specifics without needing a BuildContext.
-enum LoreErrorKind { load, save, delete, auth, notFound, authRequired, unknown }
+enum LoreErrorKind {
+  load,
+  save,
+  auth,
+  notFound,
+  authRequired,
+  unknown,
+}
 
 /// View-model for the whole Lore scaffold: owns the selected [artifact],
 /// the [favorites] list, the [isCalculating] flag, and the latest repo
@@ -354,17 +360,6 @@ class LoreController extends ChangeNotifier {
       _fail('Could not save your remark.', LoreErrorKind.save, e);
       return false;
     }
-  }
-
-  Future<void> deleteRemark(final Remark remark) async {
-    try {
-      await repo.deleteRemark(remark: remark);
-      _artifact?.remarks?.remove(remark);
-      _lastError = null;
-    } catch (e) {
-      _fail('Could not delete the remark.', LoreErrorKind.delete, e);
-    }
-    _notify();
   }
 
   Future<void> loadFavorites() async {

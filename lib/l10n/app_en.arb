@@ -23,10 +23,6 @@
     "@addRemark": {
         "description": "Hint text for adding a remark"
     },
-    "delete": "Delete",
-    "@delete": {
-        "description": "Text for delete button"
-    },
     "logout": "Logout",
     "@logout": {
         "description": "Text for logout button"
@@ -88,10 +84,6 @@
     "@errorSaving": {
         "description": "Error message shown when saving fails"
     },
-    "errorDeleting": "Could not delete.",
-    "@errorDeleting": {
-        "description": "Error message shown when deleting fails"
-    },
     "noRemarksYet": "No remarks yet.",
     "@noRemarksYet": {
         "description": "Message shown when an artifact has no remarks"
@@ -99,10 +91,6 @@
     "noFavoritesYet": "No favorite artifacts yet.",
     "@noFavoritesYet": {
         "description": "Message shown when the favorites list is empty"
-    },
-    "deleteMenu": "Delete remark",
-    "@deleteMenu": {
-        "description": "Tooltip for the delete menu button"
     },
     "authorLabel": "Author",
     "@authorLabel": {
@@ -132,18 +120,6 @@
     "signInToFavorites": "Please sign in to favorite artifacts.",
     "@signInToFavorites": {
         "description": "Feedback when a signed-out user taps the favorite toggle"
-    },
-    "deleteRemarkConfirmTitle": "Delete remark?",
-    "@deleteRemarkConfirmTitle": {
-        "description": "Title of the remark deletion confirmation dialog"
-    },
-    "deleteRemarkConfirmBody": "This remark will be permanently deleted. This cannot be undone.",
-    "@deleteRemarkConfirmBody": {
-        "description": "Body of the remark deletion confirmation dialog"
-    },
-    "cancel": "Cancel",
-    "@cancel": {
-        "description": "Label for the cancel button in confirmation dialogs"
     },
     "onboardingFirst": "First!",
     "onboardingHowDidIGetHere": "How did I get here?",

@@ -14,13 +14,15 @@ abstract class LoreRepo {
 
   Future<List<Remark>> loadRemarks({required final String md5sum});
 
+  /// Appends a remark. Remarks are permanent, post-only entries: the
+  /// Firestore security rules make the `remarks` collection immutable
+  /// (`allow update, delete: if false`), so the repo intentionally has no
+  /// remark delete/update surface.
   Future<void> saveRemark({
     required final String remark,
     required final String? md5sum,
     required final String? userId,
   });
-
-  Future<void> deleteRemark({required final Remark remark});
 
   Future<void> addToFavorites({
     required final Artifact? artifact,

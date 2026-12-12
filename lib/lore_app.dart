@@ -152,8 +152,6 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
         return l10n?.errorLoading ?? 'Could not load.';
       case LoreErrorKind.save:
         return l10n?.errorSaving ?? 'Could not save. Please try again.';
-      case LoreErrorKind.delete:
-        return l10n?.errorDeleting ?? 'Could not delete.';
       case LoreErrorKind.auth:
         return l10n?.errorAuth ?? 'Authentication failed. Please try again.';
       case LoreErrorKind.notFound:
@@ -258,7 +256,6 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
                     ? localizedOnboardingRemarks(AppLocalizations.of(context)!)
                     : artifact.remarks,
                 userId: repo.userId,
-                onDeleteRemark: _controller.deleteRemark,
                 emptyMessage: artifact == null
                     ? null
                     : AppLocalizations.of(context)!.noRemarksYet,

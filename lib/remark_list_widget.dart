@@ -41,12 +41,10 @@ class RemarkList extends StatelessWidget {
     super.key,
     required this.remarks,
     required this.userId,
-    required this.onDeleteRemark,
     this.emptyMessage,
   });
   final List<Remark>? remarks;
   final String? userId;
-  final void Function(Remark) onDeleteRemark;
 
   /// Shown as a tile when [remarks] holds no entries — the caller passes
   /// `l10n.noRemarksYet` for a real artifact so an empty thread is a visible
@@ -79,7 +77,6 @@ class RemarkList extends StatelessWidget {
           return RemarkWidget(
             remark: remark,
             currentUser: userId ?? '',
-            onDeleteRemark: onDeleteRemark,
           );
         },
         childCount: firstSpacerIndex + 1,

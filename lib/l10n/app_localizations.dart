@@ -130,12 +130,6 @@ abstract class AppLocalizations {
   /// **'Add a remark'**
   String get addRemark;
 
-  /// Text for delete button
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get delete;
-
   /// Text for logout button
   ///
   /// In en, this message translates to:
@@ -232,12 +226,6 @@ abstract class AppLocalizations {
   /// **'Could not save. Please try again.'**
   String get errorSaving;
 
-  /// Error message shown when deleting fails
-  ///
-  /// In en, this message translates to:
-  /// **'Could not delete.'**
-  String get errorDeleting;
-
   /// Message shown when an artifact has no remarks
   ///
   /// In en, this message translates to:
@@ -249,12 +237,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No favorite artifacts yet.'**
   String get noFavoritesYet;
-
-  /// Tooltip for the delete menu button
-  ///
-  /// In en, this message translates to:
-  /// **'Delete remark'**
-  String get deleteMenu;
 
   /// Accessibility label prefix for the remark author
   ///
@@ -291,24 +273,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please sign in to favorite artifacts.'**
   String get signInToFavorites;
-
-  /// Title of the remark deletion confirmation dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Delete remark?'**
-  String get deleteRemarkConfirmTitle;
-
-  /// Body of the remark deletion confirmation dialog
-  ///
-  /// In en, this message translates to:
-  /// **'This remark will be permanently deleted. This cannot be undone.'**
-  String get deleteRemarkConfirmBody;
-
-  /// Label for the cancel button in confirmation dialogs
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel'**
-  String get cancel;
 
   /// No description provided for @onboardingFirst.
   ///

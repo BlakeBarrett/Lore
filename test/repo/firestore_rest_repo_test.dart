@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lore/artifact.dart';
-import 'package:lore/remark.dart';
 import 'package:lore/repo/firestore_rest_repo.dart';
 
 /// [RestLoreRepo] against a scripted [MockClient]: every REST call shape the
@@ -326,30 +325,9 @@ void main() {
     });
   });
 
-  group('deleteRemark', () {
-    test('deletes exactly the remark document by its doc id', () async {
-      final repo = buildRepo((final s) => [(200, '{}')]);
-
-      await repo.deleteRemark(
-          remark: const Remark.simple(text: 'bye', id: 'remark-doc-42'));
-
-      expect(sent, hasLength(1)); // no text-match query
-      expect(sent.single.method, 'DELETE');
-      expect(sent.single.url.path,
-          '/v1/projects/$projectId/databases/(default)/documents/remarks/remark-doc-42');
-    });
-
-    test('REFUSES a remark without a doc id (no text-match fallback)',
-        () async {
-      final repo = buildRepo((final s) => [(200, '{}')]);
-
-      await expectLater(
-        repo.deleteRemark(remark: const Remark.simple(text: 'legacy')),
-        throwsA(isA<StateError>()),
-      );
-      expect(sent, isEmpty);
-    });
-  });
+  // No deleteRemark tests: remarks are permanent (security rules make the
+  // `remarks` collection immutable), so the repo surface has no delete —
+  // see the `LoreRepo` interface and `remarks_area_test.dart`.
 
   group('favorites', () {
     test('addToFavorites commits the deterministic {uid}_{md5} doc', () async {

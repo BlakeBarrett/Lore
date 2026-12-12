@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lore/app_config.dart';
 import 'package:lore/artifact.dart';
-import 'package:lore/remark.dart';
 import 'package:lore/repo/firebase_lore_repo.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -369,44 +368,9 @@ void main() {
     });
   });
 
-  group('deleteRemark', () {
-    test('deletes exactly the remark document by its doc id', () async {
-      final targetRef = documentRef();
-      when(remarks.doc('remark-doc-7')).thenReturn(targetRef);
-      when(targetRef.delete()).thenAnswer((final _) async {});
-
-      await repo.deleteRemark(
-          remark: const Remark.simple(text: 'bye', id: 'remark-doc-7'));
-
-      verify(targetRef.delete()).called(1);
-      // Text-matching lookups could delete someone else's identical remark.
-      verifyNever(remarks.where('text', isEqualTo: anyNamed('isEqualTo')));
-    });
-
-    test('REFUSES a remark without a doc id (no text-match fallback)',
-        () async {
-      await expectLater(
-        repo.deleteRemark(remark: const Remark.simple(text: 'legacy')),
-        throwsA(isA<StateError>()),
-      );
-      verifyNever(remarks.where('text', isEqualTo: anyNamed('isEqualTo')));
-      verifyNever(remarks.doc(any));
-    });
-
-    test('THROWS when the delete fails', () async {
-      final targetRef = documentRef();
-      when(remarks.doc('remark-doc-7')).thenReturn(targetRef);
-      when(targetRef.delete()).thenThrow(FirebaseException(
-          plugin: 'cloud-firestore',
-          code: 'permission-denied',
-          message: 'not yours to delete'));
-
-      expect(
-          repo.deleteRemark(
-              remark: const Remark.simple(text: 'x', id: 'remark-doc-7')),
-          throwsA(isA<FirebaseException>()));
-    });
-  });
+  // No deleteRemark tests: remarks are permanent (security rules make the
+  // `remarks` collection immutable), so the repo surface has no delete —
+  // see the `LoreRepo` interface and `remarks_area_test.dart`.
 
   group('favorites', () {
     // Deterministic doc id: {uid}_{md5}.

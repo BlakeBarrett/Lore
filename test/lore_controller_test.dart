@@ -24,7 +24,6 @@ class FakeLoreRepo implements LoreRepo {
   Object? throwOnSaveArtifact;
   Object? throwOnLoadRemarks;
   Object? throwOnSaveRemark;
-  Object? throwOnDeleteRemark;
   Object? throwOnAddToFavorites;
   Object? throwOnRemoveFromFavorites;
   Object? throwOnLoadFavorites;
@@ -45,7 +44,6 @@ class FakeLoreRepo implements LoreRepo {
   final List<String> loadedMd5s = [];
   final List<Artifact> savedArtifacts = [];
   final List<Remark> savedRemarks = [];
-  final List<Remark> deletedRemarks = [];
   final List<Artifact> addedToFavorites = [];
   final List<Artifact> removedFavorites = [];
   int loadFavoritesCalls = 0;
@@ -84,12 +82,6 @@ class FakeLoreRepo implements LoreRepo {
   }) async {
     if (throwOnSaveRemark != null) throw throwOnSaveRemark!;
     savedRemarks.add(Remark.simple(text: remark, author: userId));
-  }
-
-  @override
-  Future<void> deleteRemark({required final Remark remark}) async {
-    if (throwOnDeleteRemark != null) throw throwOnDeleteRemark!;
-    deletedRemarks.add(remark);
   }
 
   @override
@@ -386,25 +378,6 @@ void main() {
       expect(repo.savedRemarks, hasLength(1));
       expect(controller.artifact?.remarks,
           [const Remark.simple(text: 'saved', id: 'doc-7')]);
-    });
-
-    test('deleteRemark removes locally only after the repo succeeds', () async {
-      const remark = Remark.simple(text: 'delete me', id: 'doc-3');
-      final repo = FakeLoreRepo()..remarksToReturn = [remark];
-      final controller = LoreController(repo: repo);
-      addTearDown(controller.dispose);
-
-      await controller.select(knownArtifact);
-      expect(controller.artifact?.remarks, [remark]);
-
-      repo.throwOnDeleteRemark = StateError('no');
-      await controller.deleteRemark(remark);
-      expect(controller.lastError, contains('no'));
-      expect(controller.artifact?.remarks, [remark]);
-
-      repo.throwOnDeleteRemark = null;
-      await controller.deleteRemark(remark);
-      expect(controller.artifact?.remarks, isEmpty);
     });
 
     test(

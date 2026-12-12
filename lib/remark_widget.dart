@@ -7,16 +7,17 @@ import 'package:intl/intl.dart';
 /// the locale-aware [DateFormat.yMd] + [DateFormat.Hms] pair instead.
 const String kMachineTimestampFormat = 'yyyy-MM-dd HH:mm:ss';
 
+/// Renders one remark. Remarks are permanent, post-only entries (the security
+/// rules make the `remarks` collection immutable), so this widget deliberately
+/// offers no edit/delete affordances — see `remarks_area_test.dart`.
 class RemarkWidget extends StatelessWidget {
   const RemarkWidget({
     super.key,
     required this.remark,
     required this.currentUser,
-    this.onDeleteRemark,
   });
   final Remark remark;
   final String currentUser;
-  final void Function(Remark remark)? onDeleteRemark;
 
   static final DateFormat _defaultFormatter =
       DateFormat(kMachineTimestampFormat);
@@ -43,69 +44,6 @@ class RemarkWidget extends StatelessWidget {
   static String formatMachine(final DateTime timestamp) =>
       _defaultFormatter.format(timestamp.toLocal());
 
-  /// Blocking confirm before an irreversible remark deletion. The dialog's
-  /// buttons carry their own accessible text labels (WCAG 2.4.6); the
-  /// delete callback runs only on an explicit confirmation.
-  Future<void> _confirmDelete(final BuildContext context) async {
-    final AppLocalizations? l10n = AppLocalizations.of(context);
-    final bool confirmed = await showDialog<bool>(
-          context: context,
-          builder: (final BuildContext dialogContext) => AlertDialog(
-            title: Text(l10n?.deleteRemarkConfirmTitle ?? 'Delete remark?'),
-            content: Text(l10n?.deleteRemarkConfirmBody ??
-                'This remark will be permanently deleted. '
-                    'This cannot be undone.'),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(l10n?.cancel ?? 'Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(l10n?.delete ?? 'Delete'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (confirmed) {
-      onDeleteRemark?.call(remark);
-    }
-  }
-
-  PopupMenuButton<String>? getContextMenu(
-      final BuildContext context, final Remark remark) {
-    if (remark.author == currentUser) {
-      return PopupMenuButton<String>(
-        // WCAG 4.1.2: the icon-only menu button needs an accessible name.
-        tooltip: AppLocalizations.of(context)?.deleteMenu,
-        onSelected: (final value) {
-          if (value == 'delete') {
-            // Deletion is irreversible (doc deleted server-side): confirm
-            // first — one stray menu tap must not destroy the remark.
-            _confirmDelete(context);
-          }
-        },
-        itemBuilder: (final context) {
-          return [
-            PopupMenuItem(
-              padding: EdgeInsets.zero,
-              value: 'delete',
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Icon(Icons.delete, color: Theme.of(context).iconTheme.color),
-                  Text(AppLocalizations.of(context)!.delete),
-                ],
-              ),
-            ),
-          ];
-        },
-      );
-    }
-    return null;
-  }
-
   @override
   Widget build(final BuildContext context) {
     final AppLocalizations? l10n = AppLocalizations.of(context);
@@ -113,7 +51,6 @@ class RemarkWidget extends StatelessWidget {
         '${l10n?.authorLabel ?? 'Author'}: ${remark.author ?? ''}';
     return ListTile(
       title: SelectableText(remark.text),
-      trailing: getContextMenu(context, remark),
       // WCAG 1.3.1/4.1.2: the 12px author icon + timestamp read as one
       // subtitled unit; the icon alone would be unnamed.
       subtitle: Semantics(

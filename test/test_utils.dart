@@ -44,7 +44,6 @@ class FakeLoreRepo implements LoreRepo {
   Object? throwOnSaveArtifact;
   Object? throwOnLoadRemarks;
   Object? throwOnSaveRemark;
-  Object? throwOnDeleteRemark;
   Object? throwOnAddToFavorites;
   Object? throwOnRemoveFromFavorites;
   Object? throwOnLoadFavorites;
@@ -65,7 +64,6 @@ class FakeLoreRepo implements LoreRepo {
   final List<String> loadedMd5s = [];
   final List<Artifact> savedArtifacts = [];
   final List<Remark> savedRemarks = [];
-  final List<Remark> deletedRemarks = [];
   final List<Artifact> addedToFavorites = [];
   final List<Artifact> removedFavorites = [];
   int loadFavoritesCalls = 0;
@@ -104,12 +102,6 @@ class FakeLoreRepo implements LoreRepo {
   }) async {
     if (throwOnSaveRemark != null) throw throwOnSaveRemark!;
     savedRemarks.add(Remark.simple(text: remark, author: userId));
-  }
-
-  @override
-  Future<void> deleteRemark({required final Remark remark}) async {
-    if (throwOnDeleteRemark != null) throw throwOnDeleteRemark!;
-    deletedRemarks.add(remark);
   }
 
   @override
