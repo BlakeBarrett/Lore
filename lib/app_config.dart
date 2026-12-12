@@ -1,5 +1,5 @@
 // Firebase configuration module — initializes firebase_core and provides access to Auth and Firestore.
-// Replaces the previous Supabase client wrapper in lib/app_config.dart
+// Firebase service configuration and accessors.
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_core/firebase_core.dart';
@@ -52,7 +52,7 @@ class AppConfig {
 
   static late final AppConfig instance;
 
-  // --- Firebase service accessors (replacement for Supabase.instance.client) ---
+  // --- Firebase service accessors ---
 
   /// The Firebase Auth service instance. May be overridden by [setMockServices]
   /// for unit testing.
@@ -66,7 +66,7 @@ class AppConfig {
   /// Current logged-in user, or null if not signed in.
   static User? get currentUser => auth.currentUser;
 
-  /// Stream of authentication state changes (replaces Supabase's `auth.onAuthStateChange`).
+  /// Stream of authentication state changes.
   static Stream<User?> get authStateChanges => auth.authStateChanges();
 
   /// True if the user is currently signed in.
@@ -84,7 +84,7 @@ class AppConfig {
   /// The profile photo URL of the current user.
   static String? get photoURL => currentUser?.photoURL;
 
-  // --- Initialization (replaces Supabase.initialize) ---
+  // --- Initialization ---
 
   /// Initialize Firebase with platform-specific options.
   static Future<void> init({final bool desktop = false}) async {
@@ -97,7 +97,7 @@ class AppConfig {
     );
   }
 
-  // --- Auth helpers (replaces Supabase auth API) ---
+  // --- Auth helpers ---
 
   /// Creates a new user account with email and password.
   static Future<UserCredential> createUserWithEmailAndPassword(
@@ -175,7 +175,7 @@ class AppConfig {
     return await auth.signInWithProvider(provider);
   }
 
-  // --- Email-Link (passwordless) Auth — replaces Supabase JWT recoverSession flow ---
+  // --- Email-Link (passwordless) Auth ---
 
   /// Sends a sign-in magic link to the given email.
   /// The user taps the link and Flutter handles it via dynamic links / deep linking.
@@ -210,7 +210,7 @@ class AppConfig {
     return auth.signInWithEmailLink(email: email, emailLink: url);
   }
 
-  // --- Session persistence (replaces Supabase `recoverSession`) ---
+  // --- Session persistence ---
 
   /// Sets the auth persistence strategy.
   /// LOCAL = persisted across app restarts (mobile: encrypted storage; web: indexedDB)
