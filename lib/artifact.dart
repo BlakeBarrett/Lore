@@ -13,14 +13,6 @@ class Artifact {
     this.remarks,
   });
 
-  factory Artifact.fromMap(final Map<String, dynamic> map) {
-    return Artifact(
-      path: map['name'] as String,
-      md5sum: map['md5'] as String,
-      sha256: map['sha256'] as String?,
-    );
-  }
-
   factory Artifact.fromURI(final Uri uri) {
     final String value = uri.toString().endsWith('/')
         ? uri.toString().substring(0, uri.toString().length - 1)

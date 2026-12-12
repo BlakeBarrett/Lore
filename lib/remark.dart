@@ -1,5 +1,5 @@
 class Remark {
-  const Remark(this.text, this.author, this.timestamp, [this.id = -1]);
+  const Remark(this.text, this.author, this.timestamp, [this.id]);
 
   /// Named constructor for callers that don't carry a positional triple.
   const Remark.simple({
@@ -9,19 +9,10 @@ class Remark {
     this.id,
   });
 
-  factory Remark.fromMap(final Map<String, dynamic> map) {
-    final rawCreated = map['created_at'];
-    final rawId = map['id'];
-    return Remark.simple(
-      text: map['remark'] as String,
-      author: map['user_id'] as String?,
-      timestamp:
-          rawCreated == null ? null : DateTime.parse('$rawCreated').toLocal(),
-      id: rawId is int ? rawId : int.tryParse('${rawId ?? ''}'),
-    );
-  }
-
-  final int? id;
+  /// Firestore document ID of this remark (both repos load it from
+  /// `doc.id`). Deletion keys off this id — remarks are never matched by
+  /// text — so a Remark without one cannot be deleted.
+  final String? id;
   final String text;
   final String? author;
   final DateTime? timestamp;
@@ -48,24 +39,20 @@ class Remark {
         Remark('Cool! I\'ll see you in the comments.', 'You', DateTime.now()),
       ];
 
-  /// Normalized identity for ==/hashCode: id absent (null or the positional
-  /// -1 sentinel) falls back to the timestamp, so a Remark built via the
-  /// positional ctor (id = -1) and one via fromMap (id = null) agree.
+  /// Normalized identity for ==/hashCode: an absent (null) id falls back to
+  /// the timestamp, so locally-built remarks without a document id still
+  /// compare sensibly against each other.
   int get _identityHash {
-    final effectiveId = (id == null || id == -1) ? null : id;
-    return Object.hash(
-        effectiveId == null ? timestamp?.hashCode : effectiveId.hashCode, text);
+    return Object.hash(id == null ? timestamp?.hashCode : id.hashCode, text);
   }
 
   @override
   bool operator ==(final Object other) {
     if (identical(this, other)) return true;
     if (other is! Remark) return false;
-    final mine = (id == null || id == -1) ? null : id;
-    final theirs = (other.id == null || other.id == -1) ? null : other.id;
-    if (mine != theirs) return false;
+    if (id != other.id) return false;
     // Both ids absent: identity falls back to timestamp.
-    if (mine == null && other.timestamp != timestamp) return false;
+    if (id == null && other.timestamp != timestamp) return false;
     return other.text == text;
   }
 
