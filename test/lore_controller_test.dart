@@ -130,9 +130,11 @@ void main() {
   final knownArtifact = Artifact(path: 'known.txt', md5sum: 'deadbeef');
 
   group('artifactFromInput', () {
-    test('Artifact passes straight through', () async {
+    test('Artifact passes straight through, flagged already-stored', () async {
       final repo = FakeLoreRepo();
-      expect(await artifactFromInput(knownArtifact, repo), same(knownArtifact));
+      final resolution = await artifactFromInput(knownArtifact, repo);
+      expect(resolution.artifact, same(knownArtifact));
+      expect(resolution.alreadyStored, isTrue);
       expect(repo.loadedMd5s, isEmpty);
     });
 
@@ -153,7 +155,8 @@ void main() {
         () async {
       final repo = FakeLoreRepo()..artifactToReturn = knownArtifact;
       final found = await artifactFromInput(knownMd5, repo);
-      expect(found, same(knownArtifact));
+      expect(found.artifact, same(knownArtifact));
+      expect(found.alreadyStored, isTrue);
       expect(repo.loadedMd5s, [knownMd5]);
 
       // Regression: a miss used to mint `Artifact(path: '', md5sum: hash)`
@@ -168,17 +171,20 @@ void main() {
 
     test('String uri becomes an Artifact from its URI', () async {
       final repo = FakeLoreRepo();
-      final artifact =
+      final resolution =
           await artifactFromInput('https://example.com/thing', repo);
-      expect(artifact.path, 'https://example.com/thing');
-      expect(artifact.md5sum, md5SumFor('https://example.com/thing'));
+      expect(resolution.artifact.path, 'https://example.com/thing');
+      expect(
+          resolution.artifact.md5sum, md5SumFor('https://example.com/thing'));
+      expect(resolution.alreadyStored, isFalse);
     });
 
     test('plain String is hashed as text', () async {
       final repo = FakeLoreRepo();
-      final artifact = await artifactFromInput('hello lore', repo);
-      expect(artifact.path, 'hello lore');
-      expect(artifact.md5sum, md5SumFor('hello lore'));
+      final resolution = await artifactFromInput('hello lore', repo);
+      expect(resolution.artifact.path, 'hello lore');
+      expect(resolution.artifact.md5sum, md5SumFor('hello lore'));
+      expect(resolution.alreadyStored, isFalse);
     });
 
     test('existing file path hashes the file CONTENTS, not the path string',
@@ -191,20 +197,21 @@ void main() {
       final file = File('${dir.path}/hello.txt')
         ..writeAsStringSync('Hello, world!');
 
-      final artifact = await artifactFromInput(file.path, FakeLoreRepo());
+      final resolution = await artifactFromInput(file.path, FakeLoreRepo());
 
-      expect(artifact.path, file.path);
-      expect(artifact.md5sum, '6cd3556deb0da54bca060b4c39479839');
-      expect(artifact.md5sum, isNot(md5SumFor(file.path)));
-      expect(artifact.sha256, isNotEmpty);
+      expect(resolution.artifact.path, file.path);
+      expect(resolution.artifact.md5sum, '6cd3556deb0da54bca060b4c39479839');
+      expect(resolution.artifact.md5sum, isNot(md5SumFor(file.path)));
+      expect(resolution.artifact.sha256, isNotEmpty);
+      expect(resolution.alreadyStored, isFalse);
     });
 
     test('List takes the first Artifact', () async {
       final repo = FakeLoreRepo();
       final other = Artifact(path: 'b.txt', md5sum: 'b');
-      final artifact =
+      final resolution =
           await artifactFromInput(<Artifact>[knownArtifact, other], repo);
-      expect(artifact, same(knownArtifact));
+      expect(resolution.artifact, same(knownArtifact));
     });
   });
 
@@ -223,6 +230,26 @@ void main() {
       expect(repo.savedArtifacts, hasLength(1));
       expect(controller.lastError, isNull);
       expect(controller.isCalculating, isFalse);
+    });
+
+    test(
+        're-opening a stored artifact never re-saves it (no last-opener rename)',
+        () async {
+      final stored = Artifact(path: 'original-name.png', md5sum: 'deadbeef');
+      final repo = FakeLoreRepo()..artifactToReturn = stored;
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      // MD5 search hit: the stored name/path must win untouched, not this
+      // opener's local copy.
+      await controller.select(knownMd5);
+      expect(controller.artifact, same(stored));
+      expect(repo.savedArtifacts, isEmpty);
+
+      // Re-select straight from the favorites drawer (bare Artifact).
+      await controller.select(stored);
+      expect(controller.artifact, same(stored));
+      expect(repo.savedArtifacts, isEmpty);
     });
 
     test('select error sets lastError and leaves state untouched', () async {

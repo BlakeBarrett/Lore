@@ -12,18 +12,32 @@ import 'md5_utils.dart';
 import 'repo/lore_repo.dart';
 import 'remark.dart';
 
+/// Outcome of [artifactFromInput]: the resolved [artifact], plus whether it
+/// came back from the repo already stored ([alreadyStored]). Callers MUST
+/// skip `saveArtifact` for already-stored resolutions — re-saving lets the
+/// last opener overwrite the stored `name`/`path` with its own local copy
+/// (the "last opener renames the artifact" bug).
+class ArtifactResolution {
+  const ArtifactResolution(this.artifact, {required this.alreadyStored});
+
+  final Artifact artifact;
+  final bool alreadyStored;
+}
+
 /// Resolves the loosely-typed `dynamic` that arrives from the UI (search bar,
-/// app links, file pickers, drag-and-drop) into an [Artifact].
+/// app links, file pickers, drag-and-drop) into an [ArtifactResolution].
 ///
 /// Pure extraction of the old 5-way type cascade in
 /// `_LoreScaffoldWidgetState.onArtifactSelected`, so it is unit-testable
 /// without any widgets: the only collaborator is [repo], which is consulted
 /// solely for the "string that looks like an MD5" branch. Throws whatever the
 /// repo/hashing layer throws — callers decide how to surface failures.
-Future<Artifact> artifactFromInput(
+Future<ArtifactResolution> artifactFromInput(
     final dynamic value, final LoreRepo repo) async {
   if (value is Artifact) {
-    return value;
+    // Every bare Artifact handed to the UI comes from a repo load (favorites
+    // drawer, a previously resolved selection): it is already stored.
+    return ArtifactResolution(value, alreadyStored: true);
   } else if (value is PlatformFile) {
     // file_picker v12+ removed .bytes/.size — must read from stream.
     // If reading fails or yields empty data we fall back to the on-disk path.
@@ -31,29 +45,37 @@ Future<Artifact> artifactFromInput(
     if (bytes.isNotEmpty) {
       final md5sum = await calculateMD5(Stream.fromIterable([bytes]));
       final sha256sum = await sha256FromStream(Stream.fromIterable([bytes]));
-      return Artifact(path: value.name, md5sum: md5sum, sha256: sha256sum);
+      return ArtifactResolution(
+          Artifact(path: value.name, md5sum: md5sum, sha256: sha256sum),
+          alreadyStored: false);
     }
     // File on disk but no in-memory bytes — let the artifact do its own I/O.
-    return Artifact.fromFile(File(value.path!));
+    return ArtifactResolution(await Artifact.fromFile(File(value.path!)),
+        alreadyStored: false);
   } else if (value is String) {
     if (value.isMD5()) {
       // A miss throws: the caller shows a "not found" state rather than
       // selecting a phantom artifact built from the search string alone.
-      return await repo.loadArtifact(value) ??
-          (throw ArtifactNotFoundException(value));
+      // A hit is repo-loaded state: re-saving it would rename it.
+      final stored = await repo.loadArtifact(value);
+      if (stored == null) throw ArtifactNotFoundException(value);
+      return ArtifactResolution(stored, alreadyStored: true);
     } else if (value.isUri()) {
-      return Artifact.fromURI(Uri.parse(value));
+      return ArtifactResolution(Artifact.fromURI(Uri.parse(value)),
+          alreadyStored: false);
     } else if (_existingFile(value) case final File dropped) {
       // Desktop drag-and-drop hands over the dropped path as a plain String.
       // Hash the file's CONTENTS (same as a real file drop), never the path
       // text — two machines dropping the same file must join on one md5.
-      return Artifact.fromFile(dropped);
+      return ArtifactResolution(await Artifact.fromFile(dropped),
+          alreadyStored: false);
     } else {
       // Not a path on this machine: arbitrary text stays hashed-as-text.
-      return Artifact(path: value, md5sum: md5SumFor(value));
+      return ArtifactResolution(Artifact(path: value, md5sum: md5SumFor(value)),
+          alreadyStored: false);
     }
   } else if (value is List) {
-    return value.first as Artifact;
+    return ArtifactResolution(value.first as Artifact, alreadyStored: true);
   } else if (value is Future<({String name, Uint8List bytes})>) {
     // Web dropzone JS `File` handle, already reshaped by the handler into a
     // name+bytes future. Awaiting it *inside* select's try block means a
@@ -62,7 +84,9 @@ Future<Artifact> artifactFromInput(
     final file = await value;
     final md5sum = await calculateMD5(Stream.fromIterable([file.bytes]));
     final sha256sum = await sha256FromStream(Stream.fromIterable([file.bytes]));
-    return Artifact(path: file.name, md5sum: md5sum, sha256: sha256sum);
+    return ArtifactResolution(
+        Artifact(path: file.name, md5sum: md5sum, sha256: sha256sum),
+        alreadyStored: false);
   } else {
     // Unrecognisable drop payload: fail loudly instead of minting a
     // meaningless hash artifact from `value.toString()`.
@@ -204,20 +228,27 @@ class LoreController extends ChangeNotifier {
   }
 
   /// Selects an artifact from any of the loose UI input shapes
-  /// (see [artifactFromInput]): resolves it, saves it, loads its remarks,
-  /// and publishes it. On any failure [lastError] is set and the previously
-  /// selected artifact stays untouched.
+  /// (see [artifactFromInput]): resolves it, saves it when it is genuinely
+  /// new (already-stored artifacts are never re-saved, so a later opener
+  /// cannot rename them), loads its remarks, and publishes it. On any
+  /// failure [lastError] is set and the previously selected artifact stays
+  /// untouched.
   Future<void> select(final dynamic value) async {
     final generation = ++_selectGeneration;
     setCalculating(true);
     try {
-      final artifact = await artifactFromInput(value, repo);
+      final resolution = await artifactFromInput(value, repo);
+      final artifact = resolution.artifact;
       // An empty md5 is a failed hash, not a key: saving it would mint a
       // document every future '' lookup collides with (WP-APP).
       if (artifact.md5sum.isEmpty) {
         throw StateError('Refusing to save an artifact without an md5 key.');
       }
-      await repo.saveArtifact(artifact);
+      // Only genuinely-new artifacts get saved: re-saving a repo-loaded one
+      // lets this opener overwrite the stored name/path with its local copy.
+      if (!resolution.alreadyStored) {
+        await repo.saveArtifact(artifact);
+      }
       artifact.remarks = await repo.loadRemarks(md5sum: artifact.md5sum);
       // Stale-run guard: a newer select (or sign-out) superseded this one
       // while the awaits ran — publishing now would show the wrong artifact.
