@@ -1,0 +1,238 @@
+# Lore server API — constitution §4: versioned spec, published from source
+# control alongside server/ (the implementation lives in server/lib/src/http/).
+# Versioning policy: additive changes only within /v1; breaking changes ship
+# as /v2 with /v1 kept until clients migrate.
+openapi: 3.0.3
+info:
+  title: Lore server API
+  version: 1.0.0-scaffold
+  description: |
+    The Lore Cloud Run service: serves the Flutter web app and a small JSON
+    API over the same Firestore data the app writes directly.
+
+    **Auth model.** Reads are public. Mutations require a Firebase ID token
+    (a Google-signed RS256 JWT) as a bearer credential. The server verifies
+    `iss ∈ {accounts.google.com, https://securetoken.google.com/<project>}`,
+    `aud == <Firebase project id>`, `exp`/`nbf` (±1 min skew), and the
+    signature against Google's published certificates. The acting user is
+    ALWAYS the token's `sub` claim — `userId` fields in request bodies are
+    ignored. Not yet enforced: `auth_time` freshness and sign-in strength.
+
+    **Correlation.** Every response carries `X-Request-Id` (echoed from the
+    request when supplied, generated otherwise); errors repeat it in the
+    envelope.
+
+    **Reserved.** `/mcp` is reserved for the v2 MCP gateway and answers
+    501 today. `/v1/favorites` is planned (the Firestore `favorites`
+    collection already exists); it is not in this version.
+servers:
+  - url: https://lore-server-REPLACE-ME.a.run.app
+    description: Cloud Run (URL exists after first deploy; domain mapping pending)
+  - url: http://localhost:8080
+    description: Local dev (server/bin/server.dart, in-memory backend)
+
+tags:
+  - name: ops
+    description: Liveness/readiness (constitution §8).
+  - name: artifacts
+  - name: remarks
+
+paths:
+  /health:
+    get:
+      tags: [ops]
+      summary: Liveness
+      operationId: health
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  service: { type: string, example: lore_server }
+
+  /ready:
+    get:
+      tags: [ops]
+      summary: Readiness
+      operationId: ready
+      description: |
+        200 when the server can serve traffic. The v1 scaffold performs no
+        Firestore probe here (kept off the request path); backend problems
+        surface on the /v1 routes themselves.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ready }
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+
+  /v1/artifacts/{md5}:
+    get:
+      tags: [artifacts]
+      summary: Load an artifact by md5
+      operationId: getArtifact
+      parameters:
+        - $ref: "#/components/parameters/Md5"
+      responses:
+        "200":
+          description: The artifact.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Artifact" }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "404": { $ref: "#/components/responses/ErrorResponse" }
+        "502": { $ref: "#/components/responses/ErrorResponse" }
+
+  /v1/artifacts/{md5}/remarks:
+    get:
+      tags: [remarks]
+      summary: List remarks for an artifact (newest first)
+      operationId: listRemarks
+      parameters:
+        - $ref: "#/components/parameters/Md5"
+      responses:
+        "200":
+          description: Remarks (possibly empty).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  remarks:
+                    type: array
+                    items: { $ref: "#/components/schemas/Remark" }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "502": { $ref: "#/components/responses/ErrorResponse" }
+    post:
+      tags: [remarks]
+      summary: Create a remark (authenticated)
+      operationId: createRemark
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Md5"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                userId:
+                  type: string
+                  description: IGNORED — the server uses the token's `sub`.
+      responses:
+        "201":
+          description: Stored remark (id + server timestamp assigned).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Remark" }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "401": { $ref: "#/components/responses/ErrorResponse" }
+        "502": { $ref: "#/components/responses/ErrorResponse" }
+
+  /v1/remarks/{id}:
+    delete:
+      tags: [remarks]
+      summary: Delete a remark (author only)
+      operationId: deleteRemark
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+      responses:
+        "204": { description: Deleted. }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "401": { $ref: "#/components/responses/ErrorResponse" }
+        "403":
+          $ref: "#/components/responses/ErrorResponse" # token sub != remark userId
+        "404": { $ref: "#/components/responses/ErrorResponse" }
+        "502": { $ref: "#/components/responses/ErrorResponse" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Firebase ID token from the Google popup sign-in.
+
+  parameters:
+    Md5:
+      name: md5
+      in: path
+      required: true
+      description: Artifact md5 (the Firestore document id).
+      schema:
+        type: string
+        pattern: "^[0-9a-fA-F]{32}$"
+
+  schemas:
+    Artifact:
+      type: object
+      required: [md5]
+      properties:
+        md5: { type: string }
+        name: { type: string, description: File basename. }
+        path: { type: string, description: Path supplied at creation. }
+        sha256: { type: string, nullable: true }
+    Remark:
+      type: object
+      required: [text]
+      properties:
+        id:
+          type: string
+          nullable: true
+          description: Firestore document id — the deletion key.
+        text: { type: string }
+        userId:
+          type: string
+          description: Firebase uid of the author (from token `sub`).
+        timestamp:
+          type: string
+          format: date-time
+          nullable: true
+          description: Server-assigned creation time (UTC).
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - invalid_argument
+                - missing_token
+                - invalid_token
+                - token_expired
+                - auth_unconfigured
+                - forbidden
+                - not_found
+                - not_ready
+                - not_implemented
+                - backend_error
+            message: { type: string }
+            requestId: { type: string }
+
+  responses:
+    ErrorResponse:
+      description: Error envelope (every non-2xx from this service).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
