@@ -335,18 +335,31 @@ void main() {
       expect(controller.favorites, isEmpty);
     });
 
-    test('toggleFavorite without artifact or user is a no-op', () async {
+    test('toggleFavorite: no artifact is silent, a signed-out tap reports',
+        () async {
       final repo = FakeLoreRepo();
       final controller = LoreController(repo: repo);
       addTearDown(controller.dispose);
 
       await controller.toggleFavorite(); // no artifact selected
       expect(repo.addedToFavorites, isEmpty);
+      expect(controller.lastError, isNull);
 
+      // Signed out with an artifact selected: the old code silently returned,
+      // so the heart button looked broken. Now it raises an authRequired
+      // error the view turns into a SnackBar.
       repo.userId = null;
       await controller.select(knownArtifact);
+      var notified = 0;
+      controller.addListener(() => notified++);
+
       await controller.toggleFavorite();
+
       expect(repo.addedToFavorites, isEmpty);
+      expect(controller.lastError, contains('Sign in required'));
+      expect(controller.lastErrorKind, LoreErrorKind.authRequired);
+      expect(controller.errorSerial, 1);
+      expect(notified, greaterThan(0));
     });
 
     test('addRemark updates remarks only on success', () async {

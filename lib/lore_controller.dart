@@ -293,11 +293,20 @@ class LoreController extends ChangeNotifier {
   }
 
   /// Adds/removes the current artifact from favorites. The backend call
-  /// happens first; the local list only changes after it succeeds.
+  /// happens first; the local list only changes after it succeeds (so a
+  /// failure needs no optimistic rollback — the heart never flips on its
+  /// own; see `LoreAppBar._buildFavoriteToggle`).
   Future<void> toggleFavorite() async {
     final artifact = _artifact;
+    if (artifact == null) return;
     final userId = repo.userId;
-    if (artifact == null || userId == null) return;
+    if (userId == null) {
+      // Signed out: a silent return made the heart look broken (WP-APP).
+      // Report it so the view's authRequired SnackBar tells the user why.
+      _fail('Sign in required to update favorites.', LoreErrorKind.authRequired,
+          'signed out');
+      return;
+    }
 
     try {
       if (_favorites.contains(artifact)) {

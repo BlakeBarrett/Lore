@@ -150,7 +150,11 @@ class _LoreAppBarState extends State<LoreAppBar> {
               isLiked: widget.isFavorite,
               onTap: (final bool isLiked) async {
                 widget.onFavoriteTap();
-                return !isLiked;
+                // No optimistic flip (WP-APP): return the CURRENT state and
+                // let the controller's post-backend rebuild of [isFavorite]
+                // move the heart. A failed toggle therefore never needs a
+                // visual rollback.
+                return isLiked;
               },
             ),
           ),
