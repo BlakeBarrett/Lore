@@ -121,7 +121,8 @@ void main() {
       expect(find.text('Could not save. Please try again.'), findsNothing);
 
       repo.throwOnDeleteRemark = StateError('no');
-      await controller.deleteRemark(const Remark.simple(text: 'x', id: 'doc-1'));
+      await controller
+          .deleteRemark(const Remark.simple(text: 'x', id: 'doc-1'));
       await tester.pump();
       // LoreErrorKind.delete → ARB errorDeleting.
       expect(find.text('Could not delete.'), findsOneWidget);
