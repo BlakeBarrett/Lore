@@ -171,9 +171,10 @@ void main() {
   });
 
   group('saveArtifact', () {
-    test('writes the full payload to the document keyed by md5sum', () async {
+    test('creates a missing document with the full payload', () async {
       final docRef = documentRef();
       when(artifacts.doc(testMd5)).thenReturn(docRef);
+      when(docRef.get()).thenAnswer((final _) async => missingDoc());
       FirestoreMap? sent;
       when(docRef.set(any, any)).thenAnswer((final invocation) async {
         sent = invocation.positionalArguments.first as FirestoreMap;
@@ -190,10 +191,23 @@ void main() {
       });
     });
 
+    test('NEVER overwrites an existing artifact (no last-opener rename)',
+        () async {
+      final docRef = documentRef();
+      when(artifacts.doc(testMd5)).thenReturn(docRef);
+      when(docRef.get())
+          .thenAnswer((final _) async => artifactDoc(testMd5, name: 'a.txt'));
+
+      await repo.saveArtifact(Artifact(path: 'b.txt', md5sum: testMd5));
+
+      verifyNever(docRef.set(any, any));
+    });
+
     test('stores a null sha256 as null (older rows may not carry one)',
         () async {
       final docRef = documentRef();
       when(artifacts.doc(testMd5)).thenReturn(docRef);
+      when(docRef.get()).thenAnswer((final _) async => missingDoc());
       FirestoreMap? sent;
       when(docRef.set(any, any)).thenAnswer((final invocation) async {
         sent = invocation.positionalArguments.first as FirestoreMap;
@@ -207,6 +221,7 @@ void main() {
     test('THROWS when the write fails', () async {
       final docRef = documentRef();
       when(artifacts.doc(testMd5)).thenReturn(docRef);
+      when(docRef.get()).thenAnswer((final _) async => missingDoc());
       when(docRef.set(any, any)).thenThrow(FirebaseException(
           plugin: 'cloud-firestore',
           code: 'permission-denied',
@@ -239,7 +254,7 @@ void main() {
       final remarksList = await repo.loadRemarks(md5sum: testMd5);
 
       expect(remarksList.map((final r) => r.text), ['older', 'newer']);
-      expect(remarksList.map((final r) => r.id), [1, 2]);
+      expect(remarksList.map((final r) => r.id), ['1', '2']);
       expect(remarksList.first.author, 'a');
       expect(remarksList.first.timestamp, DateTime.utc(2026, 1, 1).toLocal());
     });
@@ -253,16 +268,16 @@ void main() {
       expect(await repo.loadRemarks(md5sum: testMd5), isEmpty);
     });
 
-    test('leaves id null when the document id is not numeric', () async {
+    test('carries the Firestore doc id verbatim (deletion key)', () async {
       final snap =
-          snapshotOf([remarkDoc(id: 'abc-uuid', text: 'no-numeric-id')]);
+          snapshotOf([remarkDoc(id: 'abc-uuid-style-id', text: 'auto-id')]);
       when(remarks.where('artifactMd5', isEqualTo: testMd5)).thenReturn(query);
       when(query.orderBy('createdAt', descending: true)).thenReturn(query);
       when(query.get()).thenAnswer((final _) async => snap);
 
       final remarksList = await repo.loadRemarks(md5sum: testMd5);
 
-      expect(remarksList.single.id, isNull);
+      expect(remarksList.single.id, 'abc-uuid-style-id');
     });
 
     test('THROWS on a Firestore failure (never swallows)', () async {
@@ -325,6 +340,24 @@ void main() {
       expect(sent?['artifactMd5'], '');
     });
 
+    test('THROWS when signed out (never persists userId: \'\')', () async {
+      when(auth.currentUser).thenReturn(null);
+
+      await expectLater(
+        repo.saveRemark(remark: 'x', md5sum: testMd5, userId: null),
+        throwsA(isA<StateError>()),
+      );
+      verifyNever(remarks.doc());
+    });
+
+    test('THROWS on an explicitly empty userId', () async {
+      await expectLater(
+        repo.saveRemark(remark: 'x', md5sum: testMd5, userId: ''),
+        throwsA(isA<StateError>()),
+      );
+      verifyNever(remarks.doc());
+    });
+
     test('THROWS when the write fails', () async {
       final newDoc = documentRef();
       when(remarks.doc()).thenReturn(newDoc);
@@ -339,58 +372,55 @@ void main() {
   });
 
   group('deleteRemark', () {
-    test('deletes the first document matching the remark text', () async {
-      final target = MockQueryDocumentSnapshot<FirestoreMap>();
+    test('deletes exactly the remark document by its doc id', () async {
       final targetRef = documentRef();
-      final snap = snapshotOf([target]);
-      when(target.reference).thenReturn(targetRef);
-      when(remarks.where('text', isEqualTo: 'bye')).thenReturn(query);
-      when(query.limit(1)).thenReturn(query2);
-      when(query2.get()).thenAnswer((final _) async => snap);
+      when(remarks.doc('remark-doc-7')).thenReturn(targetRef);
       when(targetRef.delete()).thenAnswer((final _) async {});
 
-      await repo.deleteRemark(remark: const Remark.simple(text: 'bye', id: 7));
+      await repo.deleteRemark(
+          remark: const Remark.simple(text: 'bye', id: 'remark-doc-7'));
 
       verify(targetRef.delete()).called(1);
+      // Text-matching lookups could delete someone else's identical remark.
+      verifyNever(remarks.where('text', isEqualTo: anyNamed('isEqualTo')));
     });
 
-    test('makes no delete call when no document matches', () async {
+    test('REFUSES a remark without a doc id (no text-match fallback)',
+        () async {
+      await expectLater(
+        repo.deleteRemark(remark: const Remark.simple(text: 'legacy')),
+        throwsA(isA<StateError>()),
+      );
+      verifyNever(remarks.where('text', isEqualTo: anyNamed('isEqualTo')));
+      verifyNever(remarks.doc(any));
+    });
+
+    test('THROWS when the delete fails', () async {
       final targetRef = documentRef();
-      final snap = snapshotOf([]);
-      when(remarks.where('text', isEqualTo: 'nothing')).thenReturn(query);
-      when(query.limit(1)).thenReturn(query2);
-      when(query2.get()).thenAnswer((final _) async => snap);
-
-      await repo.deleteRemark(
-          remark: const Remark.simple(text: 'nothing', id: 8));
-
-      verifyNever(targetRef.delete());
-    });
-
-    test('THROWS when the lookup fails', () async {
-      when(remarks.where('text', isEqualTo: 'x')).thenReturn(query);
-      when(query.limit(1)).thenReturn(query2);
-      when(query2.get()).thenThrow(FirebaseException(
+      when(remarks.doc('remark-doc-7')).thenReturn(targetRef);
+      when(targetRef.delete()).thenThrow(FirebaseException(
           plugin: 'cloud-firestore',
-          code: 'unavailable',
-          message: 'lookup failed'));
+          code: 'permission-denied',
+          message: 'not yours to delete'));
 
-      expect(repo.deleteRemark(remark: const Remark.simple(text: 'x', id: 7)),
+      expect(
+          repo.deleteRemark(
+              remark: const Remark.simple(text: 'x', id: 'remark-doc-7')),
           throwsA(isA<FirebaseException>()));
     });
   });
 
   group('favorites', () {
-    test('addToFavorites inserts when no favorite exists yet', () async {
-      final emptySnap = snapshotOf([]);
-      when(favorites.where('userId', isEqualTo: userId)).thenReturn(query);
-      when(query.where('artifactMd5', isEqualTo: testMd5)).thenReturn(query2);
-      when(query2.limit(1)).thenReturn(query);
-      when(query.get()).thenAnswer((final _) async => emptySnap);
+    // Deterministic doc id: {uid}_{md5}.
+    final favDocId = '${userId}_$testMd5';
+
+    test('addToFavorites writes the deterministic {uid}_{md5} document',
+        () async {
+      final favRef = documentRef();
+      when(favorites.doc(favDocId)).thenReturn(favRef);
       FirestoreMap? sent;
-      when(favorites.add(any)).thenAnswer((final invocation) async {
+      when(favRef.set(any, any)).thenAnswer((final invocation) async {
         sent = invocation.positionalArguments.first as FirestoreMap;
-        return documentRef();
       });
 
       await repo.addToFavorites(
@@ -399,19 +429,22 @@ void main() {
       expect(sent?['userId'], userId);
       expect(sent?['artifactMd5'], testMd5);
       expect(sent?['createdAt'], isA<FieldValue>());
+      // No check-then-insert race: no pre-flight query at all.
+      verifyNever(favorites.where(any, isEqualTo: anyNamed('isEqualTo')));
     });
 
-    test('addToFavorites skips the insert when the favorite already exists',
+    test('addToFavorites is idempotent (repeat tap hits the same doc)',
         () async {
-      final existingSnap = snapshotOf([favoriteDoc(testMd5)]);
-      when(favorites.where('userId', isEqualTo: userId)).thenReturn(query);
-      when(query.where('artifactMd5', isEqualTo: testMd5)).thenReturn(query2);
-      when(query2.limit(1)).thenReturn(query);
-      when(query.get()).thenAnswer((final _) async => existingSnap);
+      final favRef = documentRef();
+      when(favorites.doc(favDocId)).thenReturn(favRef);
+      when(favRef.set(any, any)).thenAnswer((final _) async {});
 
       await repo.addToFavorites(
           artifact: Artifact(path: 'f.txt', md5sum: testMd5), userId: userId);
+      await repo.addToFavorites(
+          artifact: Artifact(path: 'f.txt', md5sum: testMd5), userId: userId);
 
+      verify(favRef.set(any, any)).called(2);
       verifyNever(favorites.add(any));
     });
 
@@ -420,18 +453,17 @@ void main() {
       await repo.addToFavorites(
           artifact: Artifact(path: 'f', md5sum: testMd5), userId: null);
 
-      verifyNever(favorites.where(any, isEqualTo: anyNamed('isEqualTo')));
+      verifyNever(favorites.doc(any));
       verifyNever(favorites.add(any));
     });
 
-    test('addToFavorites THROWS when the lookup fails', () async {
-      when(favorites.where('userId', isEqualTo: userId)).thenReturn(query);
-      when(query.where('artifactMd5', isEqualTo: testMd5)).thenReturn(query2);
-      when(query2.limit(1)).thenReturn(query);
-      when(query.get()).thenThrow(FirebaseException(
+    test('addToFavorites THROWS when the write fails', () async {
+      final favRef = documentRef();
+      when(favorites.doc(favDocId)).thenReturn(favRef);
+      when(favRef.set(any, any)).thenThrow(FirebaseException(
           plugin: 'cloud-firestore',
           code: 'unavailable',
-          message: 'lookup failed'));
+          message: 'write failed'));
 
       expect(
           repo.addToFavorites(
@@ -439,25 +471,16 @@ void main() {
           throwsA(isA<FirebaseException>()));
     });
 
-    test('removeFromFavorites deletes every matching document', () async {
-      final refA = documentRef();
-      final refB = documentRef();
-      final docA = MockQueryDocumentSnapshot<FirestoreMap>();
-      final docB = MockQueryDocumentSnapshot<FirestoreMap>();
-      final snap = snapshotOf([docA, docB]);
-      when(docA.reference).thenReturn(refA);
-      when(docB.reference).thenReturn(refB);
-      when(favorites.where('userId', isEqualTo: userId)).thenReturn(query);
-      when(query.where('artifactMd5', isEqualTo: testMd5)).thenReturn(query2);
-      when(query2.get()).thenAnswer((final _) async => snap);
-      when(refA.delete()).thenAnswer((final _) async {});
-      when(refB.delete()).thenAnswer((final _) async {});
+    test('removeFromFavorites deletes the exact favorite document', () async {
+      final favRef = documentRef();
+      when(favorites.doc(favDocId)).thenReturn(favRef);
+      when(favRef.delete()).thenAnswer((final _) async {});
 
       await repo.removeFromFavorites(
           artifact: Artifact(path: 'f.txt', md5sum: testMd5), userId: userId);
 
-      verify(refA.delete()).called(1);
-      verify(refB.delete()).called(1);
+      verify(favRef.delete()).called(1);
+      verifyNever(favorites.where(any, isEqualTo: anyNamed('isEqualTo')));
     });
 
     test('removeFromFavorites is a no-op without an artifact or a user',
@@ -466,23 +489,20 @@ void main() {
       await repo.removeFromFavorites(
           artifact: Artifact(path: 'f', md5sum: testMd5), userId: null);
 
-      verifyNever(favorites.where(any, isEqualTo: anyNamed('isEqualTo')));
+      verifyNever(favorites.doc(any));
     });
 
-    test('isFavorite reflects whether a matching document exists', () async {
-      final existing = MockQueryDocumentSnapshot<FirestoreMap>();
-      final responses = [
-        snapshotOf([existing]),
-        snapshotOf([])
-      ];
-      var responseIndex = 0;
-      when(favorites.where('userId', isEqualTo: userId)).thenReturn(query);
-      when(query.where('artifactMd5', isEqualTo: testMd5)).thenReturn(query2);
-      when(query2.limit(1)).thenReturn(query);
-      when(query.get())
-          .thenAnswer((final _) async => responses[responseIndex++]);
+    test('isFavorite reads the deterministic favorite document', () async {
+      final favRef = documentRef();
+      final existsDoc = MockDocumentSnapshot<FirestoreMap>();
+      final missing = missingDoc();
+      when(favorites.doc(favDocId)).thenReturn(favRef);
+      when(favRef.get()).thenAnswer((final _) async => existsDoc);
+      when(existsDoc.exists).thenReturn(true);
 
       expect(await repo.isFavorite(userId, testMd5), isTrue);
+
+      when(favRef.get()).thenAnswer((final _) async => missing);
       expect(await repo.isFavorite(userId, testMd5), isFalse);
     });
   });
@@ -627,6 +647,7 @@ void main() {
 
       expect(remarksList.single.text, 'live');
       expect(remarksList.single.author, 'a');
+      expect(remarksList.single.id, '1');
     });
 
     test('artifactsStream emits the mapped artifact list', () async {

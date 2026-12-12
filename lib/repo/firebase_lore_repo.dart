@@ -45,7 +45,13 @@ class FirebaseLoreRepo implements LoreRepo {
   @override
   Future<void> saveArtifact(final Artifact artifact) async {
     try {
-      await _firestore.collection('artifacts').doc(artifact.md5sum).set({
+      final docRef = _firestore.collection('artifacts').doc(artifact.md5sum);
+      // Create-if-absent: an artifact's name/path are set by its first
+      // creator. An unconditional set() let the last opener rename every
+      // artifact it loaded.
+      final existing = await docRef.get();
+      if (existing.exists) return;
+      await docRef.set({
         'name': artifact.path, // Firebase path = document ID + stored name
         'md5': artifact.md5sum, // Redundant but matches Supabase convention
         'sha256':
@@ -72,13 +78,11 @@ class FirebaseLoreRepo implements LoreRepo {
       return snapshot.docs.map((final doc) {
         final data = doc.data();
         // Map Firestore document → Remark model (using the positional ctor)
-        final effectiveId = int.tryParse(
-            doc.id); // Firestore auto-generated IDs are UUIDs/strings
         return Remark(
           data['text'] as String,
           data['userId'] as String?, // Firebase user ID or username
           (data['createdAt'] as Timestamp?)?.toDate(),
-          effectiveId, // Nullable — only valid if doc ID parses as int
+          doc.id, // Document ID — the only safe deletion key
         );
       }).toList();
     } catch (e) {
@@ -93,11 +97,17 @@ class FirebaseLoreRepo implements LoreRepo {
     required final String? userId,
   }) async {
     try {
+      final effectiveUser = userId ?? AppConfig.uid;
+      if (effectiveUser == null || effectiveUser.isEmpty) {
+        // Anonymous rows were invisible/unclaimable and polluted the
+        // remarks collection; callers must gate on auth.
+        throw StateError(
+            'saveRemark requires a signed-in user (no anonymous remarks).');
+      }
       final docRef = _firestore.collection('remarks').doc(); // Auto-generate ID
       await docRef.set({
         'artifactMd5': md5sum ?? '',
-        'userId':
-            userId ?? AppConfig.uid ?? '', // Fall back to current user UID
+        'userId': effectiveUser,
         'text': remark,
         'createdAt': FieldValue.serverTimestamp(), // Firestore server timestamp
       });
@@ -108,18 +118,15 @@ class FirebaseLoreRepo implements LoreRepo {
 
   @override
   Future<void> deleteRemark({required final Remark remark}) async {
+    final id = remark.id;
+    if (id == null || id.isEmpty) {
+      // Deleting by text match could destroy ANY user's identical remark —
+      // refuse legacy/unknown-id remarks instead of falling back to it.
+      throw StateError('Cannot delete a remark without a Firestore document id '
+          '(text-matching deletion is unsafe).');
+    }
     try {
-      // Find the document by its ID or search via composite key
-      final snapshot = await _firestore
-          .collection('remarks')
-          .where('text', isEqualTo: remark.text)
-          // Note: In production, store the docRef ID alongside remarks for efficient deletion
-          .limit(1)
-          .get();
-
-      if (snapshot.docs.isNotEmpty) {
-        await snapshot.docs.first.reference.delete();
-      }
+      await _firestore.collection('remarks').doc(id).delete();
     } catch (e) {
       rethrow;
     }
@@ -132,25 +139,19 @@ class FirebaseLoreRepo implements LoreRepo {
     required final Artifact? artifact,
     required final String? userId,
   }) async {
+    if (artifact == null || userId == null) return;
     try {
-      if (artifact == null || userId == null) return;
-
-      // Check for existing favorite first to avoid duplicates
-      final existing = await _firestore
+      // Doc ID {uid}_{md5}: the write is atomic and idempotent — a double
+      // tap (or two devices racing) lands on the same document instead of
+      // creating duplicates via check-then-insert.
+      await _firestore
           .collection('favorites')
-          .where('userId', isEqualTo: userId)
-          .where('artifactMd5', isEqualTo: artifact.md5sum)
-          .limit(1)
-          .get();
-
-      if (existing.docs.isEmpty) {
-        // Create new favorite entry with auto-generated document ID
-        await _firestore.collection('favorites').add({
-          'userId': userId,
-          'artifactMd5': artifact.md5sum,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      }
+          .doc(_favoriteDocId(userId, artifact.md5sum))
+          .set({
+        'userId': userId,
+        'artifactMd5': artifact.md5sum,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
     } catch (e) {
       rethrow;
     }
@@ -161,22 +162,19 @@ class FirebaseLoreRepo implements LoreRepo {
     required final Artifact? artifact,
     required final String? userId,
   }) async {
+    if (artifact == null || userId == null) return;
     try {
-      if (artifact == null || userId == null) return;
-
-      final snapshot = await _firestore
+      await _firestore
           .collection('favorites')
-          .where('userId', isEqualTo: userId)
-          .where('artifactMd5', isEqualTo: artifact.md5sum)
-          .get();
-
-      for (final doc in snapshot.docs) {
-        await doc.reference.delete();
-      }
+          .doc(_favoriteDocId(userId, artifact.md5sum))
+          .delete();
     } catch (e) {
       rethrow;
     }
   }
+
+  static String _favoriteDocId(final String userId, final String md5sum) =>
+      '${userId}_$md5sum';
 
   @override
   Future<List<Artifact>> loadFavoritesArtifacts(
@@ -197,29 +195,24 @@ class FirebaseLoreRepo implements LoreRepo {
 
       if (md5SumList.isEmpty) return [];
 
-      // Firestore client-side `get` has a limit of 10 documents per call
-      // — if the user has >10 favorites, paginate or use getAll() for batches of 10
+      // Batch-read artifact documents by their md5sum IDs (Firestore
+      // document IDs). There is no 10-doc get() limit — the earlier
+      // batching around a fake cap only added a dead loop.
+      final docs = await Future.wait(
+        md5SumList.map(
+            (final md5) => _firestore.collection('artifacts').doc(md5).get()),
+      );
+
       final artifacts = <Artifact>[];
+      for (final doc in docs) {
+        if (!doc.exists) continue; // Skip deleted artifacts
 
-      const batchSize = 10; // Firestore client-side get() limit
-      for (var i = 0; i < md5SumList.length; i += batchSize) {
-        final batch = md5SumList.skip(i).take(batchSize).toList();
-        // Batch-read artifact documents by their md5sum IDs (Firestore document IDs)
-        final docs = await Future.wait(
-          batch.map(
-              (final md5) => _firestore.collection('artifacts').doc(md5).get()),
-        );
-
-        for (final doc in docs) {
-          if (!doc.exists) continue; // Skip deleted artifacts
-
-          final data = doc.data()!;
-          artifacts.add(Artifact(
-            path: data['name'] as String,
-            md5sum: doc.id,
-            sha256: data['sha256'] as String?,
-          ));
-        }
+        final data = doc.data()!;
+        artifacts.add(Artifact(
+          path: data['name'] as String,
+          md5sum: doc.id,
+          sha256: data['sha256'] as String?,
+        ));
       }
 
       return artifacts;
@@ -300,6 +293,7 @@ class FirebaseLoreRepo implements LoreRepo {
                 data['text'] as String,
                 data['userId'] as String?, // Firebase user ID or username
                 (data['createdAt'] as Timestamp?)?.toDate(),
+                doc.id, // Document ID — the only safe deletion key
               );
             }).toList());
   }
@@ -322,13 +316,11 @@ class FirebaseLoreRepo implements LoreRepo {
   /// Check if a specific user has favorited a specific artifact.
   Future<bool> isFavorite(final String userId, final String md5sum) async {
     try {
-      final snapshot = await _firestore
+      final doc = await _firestore
           .collection('favorites')
-          .where('userId', isEqualTo: userId)
-          .where('artifactMd5', isEqualTo: md5sum)
-          .limit(1)
+          .doc(_favoriteDocId(userId, md5sum))
           .get();
-      return snapshot.docs.isNotEmpty;
+      return doc.exists;
     } catch (e) {
       rethrow;
     }
