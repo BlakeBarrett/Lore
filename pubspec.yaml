@@ -45,7 +45,7 @@ dependencies:
   regexpattern: ^2.6.0
   file_picker: ^13.1.0
   like_button: ^2.0.5
-  # NEW: Firebase SDK (replaces supabase_flutter)
+  # Firebase SDK
   firebase_core: ^4.15.0
   firebase_auth: ^6.7.0
   cloud_firestore: ^6.10.0

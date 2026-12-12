@@ -1,5 +1,5 @@
 // Firebase-backed implementation of LoreRepo, using Firestore for persistence
-// and firebase_auth for authentication. Replaces SupabaseLoreRepo.
+// and firebase_auth for authentication.
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,9 +9,9 @@ import 'package:lore/artifact.dart';
 import 'package:lore/remark.dart';
 import 'lore_repo.dart';
 
-/// Firestore-backed repository that replaces SupabaseLoreRepo.
+/// Firestore-backed repository implementation for Lore.
 ///
-/// Data model mapping (Supabase → Firestore):
+/// Data model mapping:
 /// - Artifacts table       → collection `artifacts`, document ID = md5sum
 /// - Remarks table         → collection `remarks` with fields: artifactMd5, userId, text, createdAt
 /// - Favorites (RPC)       → collection `favorites` with fields: userId, artifactMd5
@@ -53,7 +53,7 @@ class FirebaseLoreRepo implements LoreRepo {
       if (existing.exists) return;
       await docRef.set({
         'name': artifact.path, // Firebase path = document ID + stored name
-        'md5': artifact.md5sum, // Redundant but matches Supabase convention
+        'md5': artifact.md5sum, // Denormalized copy of the document ID
         'sha256':
             artifact.sha256, // Nullable SHA-256 (older rows may not have it)
         'path': artifact.path, // Full file path for display
@@ -182,7 +182,7 @@ class FirebaseLoreRepo implements LoreRepo {
     try {
       if (userId == null) return [];
 
-      // Step 1: Query favorites for this user — replaces the Supabase RPC call
+      // Step 1: Query favorites for this user
       final favSnap = await _firestore
           .collection('favorites')
           .where('userId', isEqualTo: userId)
@@ -221,12 +221,12 @@ class FirebaseLoreRepo implements LoreRepo {
     }
   }
 
-  // --- Authentication operations (replaces Supabase auth methods) ---
+  // --- Authentication operations ---
 
   @override
   Future<String?> loginWithJwt(final String jwtToken) async {
     try {
-      // Firebase Auth does NOT use JWT recovery tokens like Supabase.
+      // Firebase Auth does not use JWT recovery tokens.
       // Instead, we accept custom tokens from a trusted backend or use email-link flow.
       //
       // Option A: If jwtToken is a Firebase custom token (signed by Admin SDK):
