@@ -129,6 +129,26 @@
             }
         }
     },
+    "artifactNotFound": "No artifact with that hash was found.",
+    "@artifactNotFound": {
+        "description": "Message shown when an explicit MD5 search finds no artifact"
+    },
+    "signInToFavorites": "Please sign in to favorite artifacts.",
+    "@signInToFavorites": {
+        "description": "Feedback when a signed-out user taps the favorite toggle"
+    },
+    "deleteRemarkConfirmTitle": "Delete remark?",
+    "@deleteRemarkConfirmTitle": {
+        "description": "Title of the remark deletion confirmation dialog"
+    },
+    "deleteRemarkConfirmBody": "This remark will be permanently deleted. This cannot be undone.",
+    "@deleteRemarkConfirmBody": {
+        "description": "Body of the remark deletion confirmation dialog"
+    },
+    "cancel": "Cancel",
+    "@cancel": {
+        "description": "Label for the cancel button in confirmation dialogs"
+    },
     "onboardingFirst": "First!",
     "onboardingHowDidIGetHere": "How did I get here?",
     "onboardingHowDoesItWork": "This is cool, how does it work?",

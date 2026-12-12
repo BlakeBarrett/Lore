@@ -156,6 +156,12 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
         return l10n?.errorDeleting ?? 'Could not delete.';
       case LoreErrorKind.auth:
         return l10n?.errorAuth ?? 'Authentication failed. Please try again.';
+      case LoreErrorKind.notFound:
+        return l10n?.artifactNotFound ??
+            'No artifact with that hash was found.';
+      case LoreErrorKind.authRequired:
+        return l10n?.signInToFavorites ??
+            'Please sign in to favorite artifacts.';
       case LoreErrorKind.unknown:
         // Unknown failures get the generic load message, not an auth
         // mislabel (review follow-up: don't imply a login problem).
@@ -170,6 +176,13 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
       return;
     }
     _lastShownErrorSerial = _controller.errorSerial;
+    if (_controller.lastErrorKind == LoreErrorKind.notFound) {
+      // Not a failure with a transient cause: the search DID complete, and
+      // the result is "no such artifact". A dismissable SnackBar would be
+      // the wrong shape — the persistent not-found banner in the body
+      // (keyed off notFoundMd5) is the state announcement.
+      return;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -211,6 +224,24 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
                 isFavorite: artifact != null &&
                     _controller.favorites.contains(artifact),
               ),
+              if (_controller.notFoundMd5 != null)
+                // Explicit hash search missed: say so instead of rendering a
+                // nameless phantom artifact. Live region (WCAG 4.1.3) so the
+                // result is announced without a transient SnackBar.
+                SliverToBoxAdapter(
+                  child: Semantics(
+                    liveRegion: true,
+                    label: AppLocalizations.of(context)?.artifactNotFound ??
+                        'No artifact with that hash was found.',
+                    child: ListTile(
+                      leading: const Icon(Icons.search_off),
+                      title: Text(
+                        AppLocalizations.of(context)?.artifactNotFound ??
+                            'No artifact with that hash was found.',
+                      ),
+                    ),
+                  ),
+                ),
               if (_controller.isCalculating)
                 // Announce the busy state (WCAG 4.1.3 status messages);
                 // the indicator itself is announced live so screen readers

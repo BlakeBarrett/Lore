@@ -37,8 +37,10 @@ Future<Artifact> artifactFromInput(
     return Artifact.fromFile(File(value.path!));
   } else if (value is String) {
     if (value.isMD5()) {
+      // A miss throws: the caller shows a "not found" state rather than
+      // selecting a phantom artifact built from the search string alone.
       return await repo.loadArtifact(value) ??
-          Artifact(path: '', md5sum: value);
+          (throw ArtifactNotFoundException(value));
     } else if (value.isUri()) {
       return Artifact.fromURI(Uri.parse(value));
     } else if (_existingFile(value) case final File dropped) {
@@ -85,12 +87,25 @@ File? _existingFile(final String value) {
   }
 }
 
+/// Thrown by [artifactFromInput] when an explicit MD5 search misses the
+/// repo. Rendering `Artifact(path: '', md5sum: hash)` for a miss made the app
+/// present a nameless phantom artifact as if it existed; a miss is its own
+/// outcome and the controller shows a "not found" state instead.
+class ArtifactNotFoundException implements Exception {
+  const ArtifactNotFoundException(this.md5sum);
+
+  final String md5sum;
+
+  @override
+  String toString() => 'No artifact found for md5 $md5sum';
+}
+
 /// What the user should be told, classically, when a controller operation
 /// fails. The view maps these to ARB keys (errorLoading / errorSaving /
 /// errorDeleting / errorAuth); [LoreController.lastError] stays a
 /// context+detail English string so unit tests and debug logs keep the
 /// actionable specifics without needing a BuildContext.
-enum LoreErrorKind { load, save, delete, auth, unknown }
+enum LoreErrorKind { load, save, delete, auth, notFound, authRequired, unknown }
 
 /// View-model for the whole Lore scaffold: owns the selected [artifact],
 /// the [favorites] list, the [isCalculating] flag, and the latest repo
@@ -150,6 +165,13 @@ class LoreController extends ChangeNotifier {
   int _errorSerial = 0;
   int get errorSerial => _errorSerial;
 
+  /// MD5 of the most recent explicit hash search that missed the repo, or
+  /// null. The view renders a "not found" notice while this is set — the
+  /// phantom `Artifact(path: '', md5sum: hash)` used to render instead.
+  /// Cleared when any later selection succeeds.
+  String? _notFoundMd5;
+  String? get notFoundMd5 => _notFoundMd5;
+
   /// Generation token for [select]: concurrent selections (rapid search
   /// submissions, a drop racing a picker) can complete out of order, and an
   /// older completion must not clobber a newer artifact. Each run captures
@@ -201,7 +223,17 @@ class LoreController extends ChangeNotifier {
       // while the awaits ran — publishing now would show the wrong artifact.
       if (generation != _selectGeneration) return;
       _artifact = artifact;
+      _notFoundMd5 = null;
       _lastError = null;
+    } on ArtifactNotFoundException catch (e) {
+      // Explicit hash miss: a real outcome, not a load failure. Record the
+      // miss for the view's "not found" state; the previously selected
+      // artifact stays untouched.
+      if (generation == _selectGeneration) {
+        _notFoundMd5 = e.md5sum;
+        _fail(
+            'No artifact with that hash was found.', LoreErrorKind.notFound, e);
+      }
     } catch (e) {
       if (generation == _selectGeneration) {
         _fail('Could not open that artifact.', LoreErrorKind.load, e);

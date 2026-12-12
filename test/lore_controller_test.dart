@@ -149,17 +149,21 @@ void main() {
       expect(artifact.sha256, isNotEmpty);
     }); */
 
-    test('String md5 loads from repo, falls back to empty-path artifact',
+    test('String md5 loads from repo; a miss throws ArtifactNotFound',
         () async {
       final repo = FakeLoreRepo()..artifactToReturn = knownArtifact;
       final found = await artifactFromInput(knownMd5, repo);
       expect(found, same(knownArtifact));
       expect(repo.loadedMd5s, [knownMd5]);
 
+      // Regression: a miss used to mint `Artifact(path: '', md5sum: hash)`
+      // and render that phantom as if it existed.
       final missRepo = FakeLoreRepo();
-      final miss = await artifactFromInput(knownMd5, missRepo);
-      expect(miss.md5sum, knownMd5);
-      expect(miss.path, '');
+      await expectLater(
+        artifactFromInput(knownMd5, missRepo),
+        throwsA(isA<ArtifactNotFoundException>()
+            .having((final e) => e.md5sum, 'md5sum', knownMd5)),
+      );
     });
 
     test('String uri becomes an Artifact from its URI', () async {
@@ -238,6 +242,27 @@ void main() {
       expect(controller.artifact, same(before));
       expect(controller.artifact?.remarks, equals(beforeRemarks));
       expect(controller.isCalculating, isFalse);
+    });
+
+    test('select with an unknown md5 sets the not-found state, no phantom',
+        () async {
+      final repo = FakeLoreRepo();
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      await controller.select(knownMd5);
+
+      // No phantom artifact rendered; the miss is exposed as state.
+      expect(controller.artifact, isNull);
+      expect(controller.notFoundMd5, knownMd5);
+      expect(controller.lastErrorKind, LoreErrorKind.notFound);
+      expect(controller.lastError, contains('No artifact with that hash'));
+      expect(controller.isCalculating, isFalse);
+
+      // A later successful selection clears the notice.
+      await controller.select('hello lore');
+      expect(controller.notFoundMd5, isNull);
+      expect(controller.lastError, isNull);
     });
 
     test('select refuses to save an artifact with an empty md5', () async {
