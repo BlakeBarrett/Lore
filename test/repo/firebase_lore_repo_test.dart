@@ -46,7 +46,6 @@ void main() {
   late MockCollectionReference<FirestoreMap> remarks;
   late MockCollectionReference<FirestoreMap> favorites;
   late MockQuery<FirestoreMap> query;
-  late MockQuery<FirestoreMap> query2;
   late FirebaseLoreRepo repo;
 
   setUp(() {
@@ -56,7 +55,6 @@ void main() {
     remarks = MockCollectionReference<FirestoreMap>();
     favorites = MockCollectionReference<FirestoreMap>();
     query = MockQuery<FirestoreMap>();
-    query2 = MockQuery<FirestoreMap>();
     when(firestore.collection('artifacts')).thenReturn(artifacts);
     when(firestore.collection('remarks')).thenReturn(remarks);
     when(firestore.collection('favorites')).thenReturn(favorites);
@@ -412,7 +410,7 @@ void main() {
 
   group('favorites', () {
     // Deterministic doc id: {uid}_{md5}.
-    final favDocId = '${userId}_$testMd5';
+    const favDocId = '${userId}_$testMd5';
 
     test('addToFavorites writes the deterministic {uid}_{md5} document',
         () async {
