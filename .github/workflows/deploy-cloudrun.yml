@@ -46,6 +46,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # server/Dockerfile expects a host-built build/web (pinned Flutter).
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+
+      - name: Build web bundle
+        run: |
+          flutter pub get
+          flutter build web --release --no-tree-shake-icons
+
       # --- auth (pick ONE) ---------------------------------------------
       # Preferred, once Workload Identity Federation is configured:
       # - id: auth

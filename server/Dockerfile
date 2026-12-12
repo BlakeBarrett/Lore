@@ -3,27 +3,13 @@
 # Lore server image: one container that serves the Flutter web build AND
 # the /v1 API (owner decision 2026-12-12, WP-SERVER).
 #
-# BUILD CONTEXT IS THE REPO ROOT (the web stage needs the Flutter app):
-#   docker build -f server/Dockerfile -t lore-server .
+# BUILD CONTEXT IS THE REPO ROOT, and build/web must already exist on the
+# host (built with the pinned Flutter 3.47.5 — same version CI uses):
+#   flutter build web --release && docker build -f server/Dockerfile -t lore-server .
 #
-# NOTE: not built in CI yet — Cloud Run / Artifact Registry are not enabled
-# on lore-5b6b8; first build is part of the console work in the launch plan.
-
-# ---------------------------------------------------------------- web build
-# Pinned Flutter (matches the app's dev SDK 3.47.5). The pubspec-only layer
-# keeps `flutter pub get` cached until dependencies actually change.
-FROM ghcr.io/cirruslabs/flutter:3.47.5 AS web-build
-
-WORKDIR /src
-COPY pubspec.yaml pubspec.lock ./
-RUN --mount=type=cache,target=/root/.pub-cache flutter pub get
-
-# Only the paths `flutter build web` reads — not android/ios/macos/etc.
-COPY web/ ./web/
-COPY lib/ ./lib/
-COPY assets/ ./assets/
-COPY l10n.yaml ./
-RUN flutter build web --release
+# Rationale: the web stage runs on the host/CI (which already builds web for
+# the Firebase Hosting deploy), keeping this image small and the toolchain
+# pin in one place (CI's flutter-version), instead of a 3 GB Flutter image.
 
 # -------------------------------------------------------------- server build
 # Debian-based dart image; the AOT exe below links against its glibc, so the
@@ -31,11 +17,8 @@ RUN flutter build web --release
 FROM dart:3.13.4 AS server-build
 
 WORKDIR /src/server
-COPY server/pubspec.yaml server/pubspec.lock ./
-RUN --mount=type=cache,target=/root/.pub-cache dart pub get
-
 COPY server/ ./
-RUN dart pub get --offline \
+RUN dart pub get \
  && dart analyze --fatal-infos \
  && dart compile exe bin/server.dart -o /tmp/lore_server
 
@@ -48,7 +31,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=server-build /tmp/lore_server /usr/local/bin/lore_server
-COPY --from=web-build /src/build/web /static/web
+# Host/CI-built Flutter web bundle (run `flutter build web --release` first;
+# the deploy-cloudrun workflow does this). Fails loudly if missing.
+COPY build/web /static/web
 
 # Cloud Run injects $PORT; 8080 is the local/docker default.
 ENV PORT=8080 \
