@@ -3,9 +3,9 @@
   "short_name": "Lore",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0175C2",
-  "theme_color": "#0175C2",
-  "description": "A new Flutter project.",
+  "background_color": "#FF9800",
+  "theme_color": "#BF360C",
+  "description": "Lore — the shared source of truth",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [
