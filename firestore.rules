@@ -32,14 +32,15 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Remarks are publicly-readable to any signed-in user (the whole point is
-    // shared commentary on a file), but only their author may create or delete
-    // them; editing a remark after the fact is not supported.
+    // Remarks are readable and addable by any signed-in user — including
+    // anonymous-auth users (the whole point is shared commentary on a file).
+    // Remarks are immutable once posted: no editing, no deleting, owner or
+    // not. The client always stamps userId with the creator's uid, so
+    // createsOwnDoc() also blocks writing a remark under someone else's uid.
     match /remarks/{remarkId} {
       allow read: if signedIn();
       allow create: if createsOwnDoc();
-      allow update: if false;
-      allow delete: if isOwner();
+      allow update, delete: if false;
     }
 
     // Favorites are private to their owner: reads, creates and deletes are all
