@@ -1,0 +1,71 @@
+import 'dart:io';
+
+import 'package:lore_server/lore_server.dart';
+import 'package:shelf/shelf.dart';
+import 'package:test/test.dart';
+
+import 'test_auth.dart';
+
+void main() {
+  late Directory buildDir;
+
+  setUp(() {
+    buildDir = Directory.systemTemp.createTempSync('lore_web_build');
+    File('${buildDir.path}/index.html')
+        .writeAsStringSync('<!doctype html><title>Lore</title>');
+    Directory('${buildDir.path}/assets').createSync();
+    File('${buildDir.path}/assets/app.css').writeAsStringSync('body{}');
+  });
+
+  tearDown(() => buildDir.deleteSync(recursive: true));
+
+  Handler handlerFor(final String staticDir) => buildLoreServer(
+        api: InMemoryLoreApi(),
+        tokenVerifier: FakeTokenVerifier.forUsers(const <String>[]),
+        staticDir: staticDir,
+      );
+
+  Future<Response> get(final Handler handler, final String path) async =>
+      handler(Request('GET', Uri.parse('http://localhost$path')));
+
+  test('serves / with index.html', () async {
+    final response = await get(handlerFor(buildDir.path), '/');
+    expect(response.statusCode, 200);
+    expect((await response.readAsString()), contains('Lore'));
+  });
+
+  test('serves build assets', () async {
+    final response = await get(handlerFor(buildDir.path), '/assets/app.css');
+    expect(response.statusCode, 200);
+    expect(response.headers['content-type'], contains('text/css'));
+  });
+
+  test('SPA deep links fall back to index.html', () async {
+    final response =
+        await get(handlerFor(buildDir.path), '/artifact/0123456789abcdef');
+    expect(response.statusCode, 200);
+    expect((await response.readAsString()), contains('Lore'));
+  });
+
+  test('missing assets 404 (no HTML masquerade)', () async {
+    final response = await get(handlerFor(buildDir.path), '/assets/nope.css');
+    expect(response.statusCode, 404);
+  });
+
+  test('API routes still win over the SPA', () async {
+    final response = await get(handlerFor(buildDir.path), '/health');
+    expect(response.statusCode, 200);
+    expect((await response.readAsString()), contains('lore_server'));
+  });
+
+  test('dev fallback: missing build dir answers the shell URL with a hint',
+      () async {
+    final missing = '${buildDir.path}_absent';
+    final handler = handlerFor(missing);
+    final response = await get(handler, '/');
+    expect(response.statusCode, 503);
+    expect((await response.readAsString()), contains('flutter build web'));
+    // API still works without the build.
+    expect((await get(handler, '/health')).statusCode, 200);
+  });
+}
