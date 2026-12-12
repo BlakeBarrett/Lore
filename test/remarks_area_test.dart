@@ -74,6 +74,58 @@ void main() {
       ));
     });
 
+    testWidgets('deletion is irreversible: menu asks for confirmation first',
+        (final WidgetTester tester) async {
+      final Remark own = Remark('mine', 'me', DateTime.utc(2026), 1);
+      int deleteCalls = 0;
+
+      Future<void> pumpList(final WidgetTester tester) async {
+        await tester.pumpWidget(MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                RemarkList(
+                  remarks: <Remark>[own],
+                  userId: 'me',
+                  onDeleteRemark: (final _) => deleteCalls++,
+                ),
+              ],
+            ),
+          ),
+        ));
+      }
+
+      Future<void> openMenuAndPickDelete(final WidgetTester tester) async {
+        await tester.tap(find.byType(PopupMenuButton<String>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Delete'));
+        await tester.pumpAndSettle();
+      }
+
+      await pumpList(tester);
+
+      // Choose 'Delete' in the menu: the confirm dialog appears, nothing is
+      // deleted yet.
+      await openMenuAndPickDelete(tester);
+      expect(find.text('Delete remark?'), findsOneWidget);
+      expect(deleteCalls, 0);
+
+      // Cancel dismisses without deleting.
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete remark?'), findsNothing);
+      expect(deleteCalls, 0);
+
+      // Confirming performs the deletion.
+      await openMenuAndPickDelete(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete remark?'), findsNothing);
+      expect(deleteCalls, 1);
+    });
+
     testWidgets('delete menu button exposes a tooltip label (WCAG 4.1.2)',
         (final WidgetTester tester) async {
       final Remark own = Remark('mine', 'me', DateTime.utc(2026), 1);
