@@ -12,18 +12,32 @@ import 'md5_utils.dart';
 import 'repo/lore_repo.dart';
 import 'remark.dart';
 
+/// Outcome of [artifactFromInput]: the resolved [artifact], plus whether it
+/// came back from the repo already stored ([alreadyStored]). Callers MUST
+/// skip `saveArtifact` for already-stored resolutions — re-saving lets the
+/// last opener overwrite the stored `name`/`path` with its own local copy
+/// (the "last opener renames the artifact" bug).
+class ArtifactResolution {
+  const ArtifactResolution(this.artifact, {required this.alreadyStored});
+
+  final Artifact artifact;
+  final bool alreadyStored;
+}
+
 /// Resolves the loosely-typed `dynamic` that arrives from the UI (search bar,
-/// app links, file pickers, drag-and-drop) into an [Artifact].
+/// app links, file pickers, drag-and-drop) into an [ArtifactResolution].
 ///
 /// Pure extraction of the old 5-way type cascade in
 /// `_LoreScaffoldWidgetState.onArtifactSelected`, so it is unit-testable
 /// without any widgets: the only collaborator is [repo], which is consulted
 /// solely for the "string that looks like an MD5" branch. Throws whatever the
 /// repo/hashing layer throws — callers decide how to surface failures.
-Future<Artifact> artifactFromInput(
+Future<ArtifactResolution> artifactFromInput(
     final dynamic value, final LoreRepo repo) async {
   if (value is Artifact) {
-    return value;
+    // Every bare Artifact handed to the UI comes from a repo load (favorites
+    // drawer, a previously resolved selection): it is already stored.
+    return ArtifactResolution(value, alreadyStored: true);
   } else if (value is PlatformFile) {
     // file_picker v12+ removed .bytes/.size — must read from stream.
     // If reading fails or yields empty data we fall back to the on-disk path.
@@ -31,21 +45,37 @@ Future<Artifact> artifactFromInput(
     if (bytes.isNotEmpty) {
       final md5sum = await calculateMD5(Stream.fromIterable([bytes]));
       final sha256sum = await sha256FromStream(Stream.fromIterable([bytes]));
-      return Artifact(path: value.name, md5sum: md5sum, sha256: sha256sum);
+      return ArtifactResolution(
+          Artifact(path: value.name, md5sum: md5sum, sha256: sha256sum),
+          alreadyStored: false);
     }
     // File on disk but no in-memory bytes — let the artifact do its own I/O.
-    return Artifact.fromFile(File(value.path!));
+    return ArtifactResolution(await Artifact.fromFile(File(value.path!)),
+        alreadyStored: false);
   } else if (value is String) {
     if (value.isMD5()) {
-      return await repo.loadArtifact(value) ??
-          Artifact(path: '', md5sum: value);
+      // A miss throws: the caller shows a "not found" state rather than
+      // selecting a phantom artifact built from the search string alone.
+      // A hit is repo-loaded state: re-saving it would rename it.
+      final stored = await repo.loadArtifact(value);
+      if (stored == null) throw ArtifactNotFoundException(value);
+      return ArtifactResolution(stored, alreadyStored: true);
     } else if (value.isUri()) {
-      return Artifact.fromURI(Uri.parse(value));
+      return ArtifactResolution(Artifact.fromURI(Uri.parse(value)),
+          alreadyStored: false);
+    } else if (_existingFile(value) case final File dropped) {
+      // Desktop drag-and-drop hands over the dropped path as a plain String.
+      // Hash the file's CONTENTS (same as a real file drop), never the path
+      // text — two machines dropping the same file must join on one md5.
+      return ArtifactResolution(await Artifact.fromFile(dropped),
+          alreadyStored: false);
     } else {
-      return Artifact(path: value, md5sum: md5SumFor(value));
+      // Not a path on this machine: arbitrary text stays hashed-as-text.
+      return ArtifactResolution(Artifact(path: value, md5sum: md5SumFor(value)),
+          alreadyStored: false);
     }
   } else if (value is List) {
-    return value.first as Artifact;
+    return ArtifactResolution(value.first as Artifact, alreadyStored: true);
   } else if (value is Future<({String name, Uint8List bytes})>) {
     // Web dropzone JS `File` handle, already reshaped by the handler into a
     // name+bytes future. Awaiting it *inside* select's try block means a
@@ -54,7 +84,9 @@ Future<Artifact> artifactFromInput(
     final file = await value;
     final md5sum = await calculateMD5(Stream.fromIterable([file.bytes]));
     final sha256sum = await sha256FromStream(Stream.fromIterable([file.bytes]));
-    return Artifact(path: file.name, md5sum: md5sum, sha256: sha256sum);
+    return ArtifactResolution(
+        Artifact(path: file.name, md5sum: md5sum, sha256: sha256sum),
+        alreadyStored: false);
   } else {
     // Unrecognisable drop payload: fail loudly instead of minting a
     // meaningless hash artifact from `value.toString()`.
@@ -62,12 +94,42 @@ Future<Artifact> artifactFromInput(
   }
 }
 
+/// Returns [value] as a [File] when it names an existing regular file on this
+/// machine; null otherwise. Null on web (path strings from the web dropzone
+/// are filenames, not readable paths) and for syntactically invalid paths —
+/// `File` accepts almost any string, so those simply keep the old
+/// hashed-as-text behavior.
+File? _existingFile(final String value) {
+  if (kIsWeb || value.isEmpty) return null;
+  try {
+    if (FileSystemEntity.typeSync(value) != FileSystemEntityType.file) {
+      return null;
+    }
+    return File(value);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Thrown by [artifactFromInput] when an explicit MD5 search misses the
+/// repo. Rendering `Artifact(path: '', md5sum: hash)` for a miss made the app
+/// present a nameless phantom artifact as if it existed; a miss is its own
+/// outcome and the controller shows a "not found" state instead.
+class ArtifactNotFoundException implements Exception {
+  const ArtifactNotFoundException(this.md5sum);
+
+  final String md5sum;
+
+  @override
+  String toString() => 'No artifact found for md5 $md5sum';
+}
+
 /// What the user should be told, classically, when a controller operation
 /// fails. The view maps these to ARB keys (errorLoading / errorSaving /
 /// errorDeleting / errorAuth); [LoreController.lastError] stays a
 /// context+detail English string so unit tests and debug logs keep the
 /// actionable specifics without needing a BuildContext.
-enum LoreErrorKind { load, save, delete, auth, unknown }
+enum LoreErrorKind { load, save, delete, auth, notFound, authRequired, unknown }
 
 /// View-model for the whole Lore scaffold: owns the selected [artifact],
 /// the [favorites] list, the [isCalculating] flag, and the latest repo
@@ -127,6 +189,13 @@ class LoreController extends ChangeNotifier {
   int _errorSerial = 0;
   int get errorSerial => _errorSerial;
 
+  /// MD5 of the most recent explicit hash search that missed the repo, or
+  /// null. The view renders a "not found" notice while this is set — the
+  /// phantom `Artifact(path: '', md5sum: hash)` used to render instead.
+  /// Cleared when any later selection succeeds.
+  String? _notFoundMd5;
+  String? get notFoundMd5 => _notFoundMd5;
+
   /// Generation token for [select]: concurrent selections (rapid search
   /// submissions, a drop racing a picker) can complete out of order, and an
   /// older completion must not clobber a newer artifact. Each run captures
@@ -159,21 +228,43 @@ class LoreController extends ChangeNotifier {
   }
 
   /// Selects an artifact from any of the loose UI input shapes
-  /// (see [artifactFromInput]): resolves it, saves it, loads its remarks,
-  /// and publishes it. On any failure [lastError] is set and the previously
-  /// selected artifact stays untouched.
+  /// (see [artifactFromInput]): resolves it, saves it when it is genuinely
+  /// new (already-stored artifacts are never re-saved, so a later opener
+  /// cannot rename them), loads its remarks, and publishes it. On any
+  /// failure [lastError] is set and the previously selected artifact stays
+  /// untouched.
   Future<void> select(final dynamic value) async {
     final generation = ++_selectGeneration;
     setCalculating(true);
     try {
-      final artifact = await artifactFromInput(value, repo);
-      await repo.saveArtifact(artifact);
+      final resolution = await artifactFromInput(value, repo);
+      final artifact = resolution.artifact;
+      // An empty md5 is a failed hash, not a key: saving it would mint a
+      // document every future '' lookup collides with (WP-APP).
+      if (artifact.md5sum.isEmpty) {
+        throw StateError('Refusing to save an artifact without an md5 key.');
+      }
+      // Only genuinely-new artifacts get saved: re-saving a repo-loaded one
+      // lets this opener overwrite the stored name/path with its local copy.
+      if (!resolution.alreadyStored) {
+        await repo.saveArtifact(artifact);
+      }
       artifact.remarks = await repo.loadRemarks(md5sum: artifact.md5sum);
       // Stale-run guard: a newer select (or sign-out) superseded this one
       // while the awaits ran — publishing now would show the wrong artifact.
       if (generation != _selectGeneration) return;
       _artifact = artifact;
+      _notFoundMd5 = null;
       _lastError = null;
+    } on ArtifactNotFoundException catch (e) {
+      // Explicit hash miss: a real outcome, not a load failure. Record the
+      // miss for the view's "not found" state; the previously selected
+      // artifact stays untouched.
+      if (generation == _selectGeneration) {
+        _notFoundMd5 = e.md5sum;
+        _fail(
+            'No artifact with that hash was found.', LoreErrorKind.notFound, e);
+      }
     } catch (e) {
       if (generation == _selectGeneration) {
         _fail('Could not open that artifact.', LoreErrorKind.load, e);
@@ -202,11 +293,20 @@ class LoreController extends ChangeNotifier {
   }
 
   /// Adds/removes the current artifact from favorites. The backend call
-  /// happens first; the local list only changes after it succeeds.
+  /// happens first; the local list only changes after it succeeds (so a
+  /// failure needs no optimistic rollback — the heart never flips on its
+  /// own; see `LoreAppBar._buildFavoriteToggle`).
   Future<void> toggleFavorite() async {
     final artifact = _artifact;
+    if (artifact == null) return;
     final userId = repo.userId;
-    if (artifact == null || userId == null) return;
+    if (userId == null) {
+      // Signed out: a silent return made the heart look broken (WP-APP).
+      // Report it so the view's authRequired SnackBar tells the user why.
+      _fail('Sign in required to update favorites.', LoreErrorKind.authRequired,
+          'signed out');
+      return;
+    }
 
     try {
       if (_favorites.contains(artifact)) {
@@ -224,10 +324,12 @@ class LoreController extends ChangeNotifier {
   }
 
   /// Saves [text] as a remark on the current artifact, then reloads the
-  /// artifact's remarks. Remarks change only on success.
-  Future<void> addRemark(final String text) async {
+  /// artifact's remarks. Remarks change only on success. Returns whether the
+  /// write succeeded — the remark entry field uses it to decide whether to
+  /// clear the user's draft (a failed save must not eat their text).
+  Future<bool> addRemark(final String text) async {
     final artifact = _artifact;
-    if (artifact == null) return;
+    if (artifact == null) return false;
     // Capture the join key up front: every call below targets THIS artifact,
     // even if the selection changes mid-flight.
     final md5sum = artifact.md5sum;
@@ -246,10 +348,12 @@ class LoreController extends ChangeNotifier {
         artifact.remarks = remarks;
       }
       _lastError = null;
+      _notify();
+      return true;
     } catch (e) {
       _fail('Could not save your remark.', LoreErrorKind.save, e);
+      return false;
     }
-    _notify();
   }
 
   Future<void> deleteRemark(final Remark remark) async {

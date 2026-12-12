@@ -286,6 +286,36 @@ abstract class AppLocalizations {
   /// **'{name} preview'**
   String imagePreviewLabel(String name);
 
+  /// Message shown when an explicit MD5 search finds no artifact
+  ///
+  /// In en, this message translates to:
+  /// **'No artifact with that hash was found.'**
+  String get artifactNotFound;
+
+  /// Feedback when a signed-out user taps the favorite toggle
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in to favorite artifacts.'**
+  String get signInToFavorites;
+
+  /// Title of the remark deletion confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Delete remark?'**
+  String get deleteRemarkConfirmTitle;
+
+  /// Body of the remark deletion confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'This remark will be permanently deleted. This cannot be undone.'**
+  String get deleteRemarkConfirmBody;
+
+  /// Label for the cancel button in confirmation dialogs
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
   /// No description provided for @onboardingFirst.
   ///
   /// In en, this message translates to:

@@ -150,7 +150,11 @@ class _LoreAppBarState extends State<LoreAppBar> {
               isLiked: widget.isFavorite,
               onTap: (final bool isLiked) async {
                 widget.onFavoriteTap();
-                return !isLiked;
+                // No optimistic flip (WP-APP): return the CURRENT state and
+                // let the controller's post-backend rebuild of [isFavorite]
+                // move the heart. A failed toggle therefore never needs a
+                // visual rollback.
+                return isLiked;
               },
             ),
           ),
@@ -226,8 +230,12 @@ class _LoreAppBarState extends State<LoreAppBar> {
           },
         );
       } catch (e) {
+        // Image setup failed: there is NO preview — the flag must go false
+        // (it was set true optimistically above before the try). Keeping it
+        // true rendered the FlexibleSpaceBar background machinery around a
+        // null image.
         maxSize = Size(fullWidth, _kCollapsedAppBarHeight);
-        hasImagePreview = true;
+        hasImagePreview = false;
         previewBackgroundImage = null;
       }
     } else {

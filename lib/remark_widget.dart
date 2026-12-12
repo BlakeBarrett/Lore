@@ -43,6 +43,36 @@ class RemarkWidget extends StatelessWidget {
   static String formatMachine(final DateTime timestamp) =>
       _defaultFormatter.format(timestamp.toLocal());
 
+  /// Blocking confirm before an irreversible remark deletion. The dialog's
+  /// buttons carry their own accessible text labels (WCAG 2.4.6); the
+  /// delete callback runs only on an explicit confirmation.
+  Future<void> _confirmDelete(final BuildContext context) async {
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    final bool confirmed = await showDialog<bool>(
+          context: context,
+          builder: (final BuildContext dialogContext) => AlertDialog(
+            title: Text(l10n?.deleteRemarkConfirmTitle ?? 'Delete remark?'),
+            content: Text(l10n?.deleteRemarkConfirmBody ??
+                'This remark will be permanently deleted. '
+                    'This cannot be undone.'),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n?.cancel ?? 'Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n?.delete ?? 'Delete'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (confirmed) {
+      onDeleteRemark?.call(remark);
+    }
+  }
+
   PopupMenuButton<String>? getContextMenu(
       final BuildContext context, final Remark remark) {
     if (remark.author == currentUser) {
@@ -51,7 +81,9 @@ class RemarkWidget extends StatelessWidget {
         tooltip: AppLocalizations.of(context)?.deleteMenu,
         onSelected: (final value) {
           if (value == 'delete') {
-            onDeleteRemark?.call(remark);
+            // Deletion is irreversible (doc deleted server-side): confirm
+            // first — one stray menu tap must not destroy the remark.
+            _confirmDelete(context);
           }
         },
         itemBuilder: (final context) {

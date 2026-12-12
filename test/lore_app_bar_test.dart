@@ -195,6 +195,54 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets(
+        'favorite heart never flips locally; its state comes from isFavorite',
+        (final WidgetTester tester) async {
+      int taps = 0;
+
+      Future<void> pumpAppBar(final bool isFavorite) => tester.pumpWidget(
+            MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: CustomScrollView(
+                  slivers: [
+                    LoreAppBar(
+                      artifact: Artifact(path: '', md5sum: ''),
+                      onOpenFileTap: () {},
+                      onSearch: (final String query) {},
+                      onFavoriteTap: () => taps++,
+                      isFavorite: isFavorite,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+
+      await pumpAppBar(false);
+
+      final Finder favoriteButton =
+          find.byType(LikeButton, skipOffstage: false).last;
+      await tester.tap(favoriteButton);
+      await tester.pumpAndSettle();
+
+      // The tap reached the controller, but the heart stayed un-liked: it
+      // only flips when the parent re-renders with the backend's answer
+      // (a failed toggle can never leave a stale filled heart).
+      expect(taps, 1);
+      expect(
+        find.byIcon(Icons.favorite),
+        findsNothing,
+        reason: 'LikeButton must not flip optimistically',
+      );
+
+      // Backend success published the favorite: the prop now moves the heart.
+      await pumpAppBar(true);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.favorite), findsWidgets);
+    });
+
     testWidgets('favorite toggle is keyboard-activatable (WCAG 2.1.1)',
         (final WidgetTester tester) async {
       bool isFavoriteTapCalled = false;

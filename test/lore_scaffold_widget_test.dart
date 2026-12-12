@@ -129,6 +129,40 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('a signed-out favorite tap shows the sign-in SnackBar',
+        (final WidgetTester tester) async {
+      // Anonymous repo: the tap must not be a silent no-op (WP-APP).
+      repo = FakeLoreRepo(userId: null);
+      controller.dispose();
+      controller = LoreController(repo: repo);
+      await pumpScaffold(tester);
+      await controller.select(Artifact(path: 'known.txt', md5sum: 'deadbeef'));
+      await tester.pumpAndSettle();
+
+      await controller.toggleFavorite();
+      await tester.pump(); // let the listener fire the SnackBar
+
+      // LoreErrorKind.authRequired → ARB signInToFavorites.
+      expect(
+          find.text('Please sign in to favorite artifacts.'), findsOneWidget);
+    });
+
+    testWidgets(
+        'an unknown-md5 search renders the not-found notice, no SnackBar',
+        (final WidgetTester tester) async {
+      await pumpScaffold(tester);
+
+      await controller.select(
+          '000102030405060708090a0b0c0d0e0f'); // valid md5 shape, repo miss
+      await tester.pumpAndSettle();
+
+      expect(
+          find.text('No artifact with that hash was found.'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      // No phantom artifact rendered: onboarding remarks are still the body.
+      expect(find.text('First!'), findsOneWidget);
+    });
+
     testWidgets(
         'isCalculating shows the LinearProgressIndicator, and it '
         'disappears when the load finishes', (final WidgetTester tester) async {

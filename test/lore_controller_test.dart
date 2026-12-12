@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart' show User;
@@ -129,9 +130,11 @@ void main() {
   final knownArtifact = Artifact(path: 'known.txt', md5sum: 'deadbeef');
 
   group('artifactFromInput', () {
-    test('Artifact passes straight through', () async {
+    test('Artifact passes straight through, flagged already-stored', () async {
       final repo = FakeLoreRepo();
-      expect(await artifactFromInput(knownArtifact, repo), same(knownArtifact));
+      final resolution = await artifactFromInput(knownArtifact, repo);
+      expect(resolution.artifact, same(knownArtifact));
+      expect(resolution.alreadyStored, isTrue);
       expect(repo.loadedMd5s, isEmpty);
     });
 
@@ -148,40 +151,67 @@ void main() {
       expect(artifact.sha256, isNotEmpty);
     }); */
 
-    test('String md5 loads from repo, falls back to empty-path artifact',
+    test('String md5 loads from repo; a miss throws ArtifactNotFound',
         () async {
       final repo = FakeLoreRepo()..artifactToReturn = knownArtifact;
       final found = await artifactFromInput(knownMd5, repo);
-      expect(found, same(knownArtifact));
+      expect(found.artifact, same(knownArtifact));
+      expect(found.alreadyStored, isTrue);
       expect(repo.loadedMd5s, [knownMd5]);
 
+      // Regression: a miss used to mint `Artifact(path: '', md5sum: hash)`
+      // and render that phantom as if it existed.
       final missRepo = FakeLoreRepo();
-      final miss = await artifactFromInput(knownMd5, missRepo);
-      expect(miss.md5sum, knownMd5);
-      expect(miss.path, '');
+      await expectLater(
+        artifactFromInput(knownMd5, missRepo),
+        throwsA(isA<ArtifactNotFoundException>()
+            .having((final e) => e.md5sum, 'md5sum', knownMd5)),
+      );
     });
 
     test('String uri becomes an Artifact from its URI', () async {
       final repo = FakeLoreRepo();
-      final artifact =
+      final resolution =
           await artifactFromInput('https://example.com/thing', repo);
-      expect(artifact.path, 'https://example.com/thing');
-      expect(artifact.md5sum, md5SumFor('https://example.com/thing'));
+      expect(resolution.artifact.path, 'https://example.com/thing');
+      expect(
+          resolution.artifact.md5sum, md5SumFor('https://example.com/thing'));
+      expect(resolution.alreadyStored, isFalse);
     });
 
     test('plain String is hashed as text', () async {
       final repo = FakeLoreRepo();
-      final artifact = await artifactFromInput('hello lore', repo);
-      expect(artifact.path, 'hello lore');
-      expect(artifact.md5sum, md5SumFor('hello lore'));
+      final resolution = await artifactFromInput('hello lore', repo);
+      expect(resolution.artifact.path, 'hello lore');
+      expect(resolution.artifact.md5sum, md5SumFor('hello lore'));
+      expect(resolution.alreadyStored, isFalse);
+    });
+
+    test('existing file path hashes the file CONTENTS, not the path string',
+        () async {
+      // Regression: desktop drag-and-drop forwards paths as Strings; the old
+      // String branch md5'd the path text, so the same file on two machines
+      // produced two different artifacts.
+      final dir = await Directory.systemTemp.createTemp('lore_drop');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/hello.txt')
+        ..writeAsStringSync('Hello, world!');
+
+      final resolution = await artifactFromInput(file.path, FakeLoreRepo());
+
+      expect(resolution.artifact.path, file.path);
+      expect(resolution.artifact.md5sum, '6cd3556deb0da54bca060b4c39479839');
+      expect(resolution.artifact.md5sum, isNot(md5SumFor(file.path)));
+      expect(resolution.artifact.sha256, isNotEmpty);
+      expect(resolution.alreadyStored, isFalse);
     });
 
     test('List takes the first Artifact', () async {
       final repo = FakeLoreRepo();
       final other = Artifact(path: 'b.txt', md5sum: 'b');
-      final artifact =
+      final resolution =
           await artifactFromInput(<Artifact>[knownArtifact, other], repo);
-      expect(artifact, same(knownArtifact));
+      expect(resolution.artifact, same(knownArtifact));
     });
   });
 
@@ -202,6 +232,26 @@ void main() {
       expect(controller.isCalculating, isFalse);
     });
 
+    test(
+        're-opening a stored artifact never re-saves it (no last-opener rename)',
+        () async {
+      final stored = Artifact(path: 'original-name.png', md5sum: 'deadbeef');
+      final repo = FakeLoreRepo()..artifactToReturn = stored;
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      // MD5 search hit: the stored name/path must win untouched, not this
+      // opener's local copy.
+      await controller.select(knownMd5);
+      expect(controller.artifact, same(stored));
+      expect(repo.savedArtifacts, isEmpty);
+
+      // Re-select straight from the favorites drawer (bare Artifact).
+      await controller.select(stored);
+      expect(controller.artifact, same(stored));
+      expect(repo.savedArtifacts, isEmpty);
+    });
+
     test('select error sets lastError and leaves state untouched', () async {
       final repo = FakeLoreRepo();
       final controller = LoreController(repo: repo);
@@ -218,6 +268,42 @@ void main() {
       expect(controller.errorSerial, 1);
       expect(controller.artifact, same(before));
       expect(controller.artifact?.remarks, equals(beforeRemarks));
+      expect(controller.isCalculating, isFalse);
+    });
+
+    test('select with an unknown md5 sets the not-found state, no phantom',
+        () async {
+      final repo = FakeLoreRepo();
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      await controller.select(knownMd5);
+
+      // No phantom artifact rendered; the miss is exposed as state.
+      expect(controller.artifact, isNull);
+      expect(controller.notFoundMd5, knownMd5);
+      expect(controller.lastErrorKind, LoreErrorKind.notFound);
+      expect(controller.lastError, contains('No artifact with that hash'));
+      expect(controller.isCalculating, isFalse);
+
+      // A later successful selection clears the notice.
+      await controller.select('hello lore');
+      expect(controller.notFoundMd5, isNull);
+      expect(controller.lastError, isNull);
+    });
+
+    test('select refuses to save an artifact with an empty md5', () async {
+      // An '' md5 means hashing failed (or was never done); saving it would
+      // create a document every future empty-key lookup collides with.
+      final repo = FakeLoreRepo();
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      await controller.select(Artifact(path: 'x.txt', md5sum: ''));
+
+      expect(repo.savedArtifacts, isEmpty);
+      expect(controller.artifact, isNull);
+      expect(controller.lastError, contains('without an md5 key'));
       expect(controller.isCalculating, isFalse);
     });
 
@@ -249,18 +335,31 @@ void main() {
       expect(controller.favorites, isEmpty);
     });
 
-    test('toggleFavorite without artifact or user is a no-op', () async {
+    test('toggleFavorite: no artifact is silent, a signed-out tap reports',
+        () async {
       final repo = FakeLoreRepo();
       final controller = LoreController(repo: repo);
       addTearDown(controller.dispose);
 
       await controller.toggleFavorite(); // no artifact selected
       expect(repo.addedToFavorites, isEmpty);
+      expect(controller.lastError, isNull);
 
+      // Signed out with an artifact selected: the old code silently returned,
+      // so the heart button looked broken. Now it raises an authRequired
+      // error the view turns into a SnackBar.
       repo.userId = null;
       await controller.select(knownArtifact);
+      var notified = 0;
+      controller.addListener(() => notified++);
+
       await controller.toggleFavorite();
+
       expect(repo.addedToFavorites, isEmpty);
+      expect(controller.lastError, contains('Sign in required'));
+      expect(controller.lastErrorKind, LoreErrorKind.authRequired);
+      expect(controller.errorSerial, 1);
+      expect(notified, greaterThan(0));
     });
 
     test('addRemark updates remarks only on success', () async {

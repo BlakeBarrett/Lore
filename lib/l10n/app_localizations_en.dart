@@ -108,6 +108,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get artifactNotFound => 'No artifact with that hash was found.';
+
+  @override
+  String get signInToFavorites => 'Please sign in to favorite artifacts.';
+
+  @override
+  String get deleteRemarkConfirmTitle => 'Delete remark?';
+
+  @override
+  String get deleteRemarkConfirmBody =>
+      'This remark will be permanently deleted. This cannot be undone.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
   String get onboardingFirst => 'First!';
 
   @override
