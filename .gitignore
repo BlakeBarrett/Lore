@@ -129,3 +129,7 @@ app.*.symbols
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 !/dev/ci/**/Gemfile.lock
 local.properties
+
+# The deployable server service pins its deps for reproducible
+# container builds (matches the tracked root pubspec.lock).
+!server/pubspec.lock

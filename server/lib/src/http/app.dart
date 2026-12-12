@@ -1,0 +1,272 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:logging/logging.dart';
+import 'package:shelf/shelf.dart';
+import 'package:shelf/shelf_io.dart' as shelf_io;
+import 'package:shelf_router/shelf_router.dart';
+import 'package:shelf_static/shelf_static.dart';
+
+import '../api/lore_api.dart';
+import '../auth/auth_middleware.dart';
+import '../auth/token_verifier.dart';
+import 'errors.dart';
+import 'middleware.dart';
+
+/// Full assembled handler: request-id → logging → (/v1 + /health + /ready
+/// router | static SPA). Extracted from `bin/server.dart` so tests drive
+/// the whole stack in-process (no sockets, no credentials).
+Handler buildLoreServer({
+  required final LoreApi api,
+  required final TokenVerifier tokenVerifier,
+  final String? staticDir,
+  final Logger? logger,
+}) {
+  final log = logger ?? Logger('lore_server');
+  final router = _buildRouter(api: api, tokenVerifier: tokenVerifier);
+
+  final apiHandler = const Pipeline()
+      .addMiddleware(requestId())
+      .addMiddleware(requestLogger(log))
+      .addHandler(router.call);
+
+  var cascade = Cascade().add(apiHandler);
+  final staticHandler = _staticHandler(staticDir, log);
+  if (staticHandler != null) {
+    cascade = cascade.add(staticHandler);
+  } else if (staticDir != null) {
+    // Dev fallback: the build dir is absent — answer the app shell URL
+    // with a pointer instead of a bare 404.
+    cascade = cascade.add((final Request request) {
+      if (request.url.path.isNotEmpty) return Response.notFound('no route');
+      return Response(
+        503,
+        body: 'No web build in "$staticDir".\n'
+            'Run `flutter build web` in the repo root, then restart with '
+            'STATIC_DIR pointing at build/web (the default in Docker).',
+        headers: <String, String>{'content-type': 'text/plain; charset=utf-8'},
+      );
+    });
+  }
+  return cascade.handler;
+}
+
+/// Convenience: bind [handler] on `0.0.0.0:$port` (Cloud Run sends PORT).
+Future<HttpServer> serveLoreServer({
+  required final Handler handler,
+  required final int port,
+}) =>
+    shelf_io.serve(handler, '0.0.0.0', port);
+
+Router _buildRouter({
+  required final LoreApi api,
+  required final TokenVerifier tokenVerifier,
+}) {
+  final router = Router(
+    notFoundHandler: (final Request request) => errorResponse(404, 'not_found',
+        'no route for ${request.requestedUri.path}', requestIdOf(request)),
+  );
+
+  // ---------------------------------------------------------- health/ready
+  router.get(
+      '/health',
+      (final Request request) => jsonResponse(<String, dynamic>{
+            'status': 'ok',
+            'service': 'lore_server',
+          }));
+
+  router.get('/ready', (final Request request) async {
+    final problem = await api.readinessProblem();
+    if (problem != null) {
+      return errorResponse(503, 'not_ready', problem, requestIdOf(request));
+    }
+    return jsonResponse(<String, dynamic>{'status': 'ready'});
+  });
+
+  // ------------------------------------------------------------------ v1
+  router.get('/v1/artifacts/<md5>', (final Request request) async {
+    final md5 = pathParam(request, 'md5');
+    if (!_isMd5(md5)) {
+      return errorResponse(400, 'invalid_argument',
+          'md5 must be 32 hex characters', requestIdOf(request));
+    }
+    return _guard(requestIdOf(request), () async {
+      final artifact = await api.loadArtifact(md5.toLowerCase());
+      if (artifact == null) {
+        return errorResponse(
+            404, 'not_found', 'artifact $md5 not found', requestIdOf(request));
+      }
+      return jsonResponse(artifact.toJson());
+    });
+  });
+
+  router.get('/v1/artifacts/<md5>/remarks', (final Request request) async {
+    final md5 = pathParam(request, 'md5');
+    if (!_isMd5(md5)) {
+      return errorResponse(400, 'invalid_argument',
+          'md5 must be 32 hex characters', requestIdOf(request));
+    }
+    return _guard(requestIdOf(request), () async {
+      final remarks = await api.loadRemarks(md5.toLowerCase());
+      return jsonResponse(<String, dynamic>{
+        'remarks': remarks.map((final r) => r.toJson()).toList(),
+      });
+    });
+  });
+
+  // Mutations require a verified ID token; userId comes from token.sub —
+  // a userId field in the body is ignored, never trusted.
+  final auth = requireAuth(tokenVerifier);
+
+  router.post(
+    '/v1/artifacts/<md5>/remarks',
+    auth.addHandler((final Request request) async {
+      final md5 = pathParam(request, 'md5');
+      if (!_isMd5(md5)) {
+        return errorResponse(400, 'invalid_argument',
+            'md5 must be 32 hex characters', requestIdOf(request));
+      }
+      final body = await _readJsonBody(request);
+      if (body is! Map<String, dynamic>) {
+        return errorResponse(400, 'invalid_argument',
+            'body must be a JSON object', requestIdOf(request));
+      }
+      final text = body['text'];
+      if (text is! String || text.trim().isEmpty) {
+        return errorResponse(400, 'invalid_argument',
+            'text must be a non-empty string', requestIdOf(request));
+      }
+      if (text.length > _maxRemarkLength) {
+        return errorResponse(400, 'invalid_argument',
+            'text exceeds $_maxRemarkLength characters', requestIdOf(request));
+      }
+      // The acting user is the token's sub — never a body field.
+      final userId = verifiedTokenOf(request).userId;
+      return _guard(requestIdOf(request), () async {
+        final created = await api.createRemark(
+            md5sum: md5.toLowerCase(), userId: userId, text: text);
+        return jsonResponse(created.toJson(), status: 201);
+      });
+    }),
+  );
+
+  router.delete(
+    '/v1/remarks/<id>',
+    auth.addHandler((final Request request) async {
+      final id = pathParam(request, 'id');
+      if (!_isRemarkId(id)) {
+        return errorResponse(400, 'invalid_argument',
+            'remark id must be 1-64 URL-safe characters', requestIdOf(request));
+      }
+      final userId = verifiedTokenOf(request).userId;
+      return _guard(requestIdOf(request), () async {
+        final remark = await api.loadRemark(id);
+        if (remark == null) {
+          return errorResponse(
+              404, 'not_found', 'remark $id not found', requestIdOf(request));
+        }
+        // Server-side ownership: the token's sub must own the remark.
+        if (remark.userId != userId) {
+          return errorResponse(
+              403,
+              'forbidden',
+              'remarks may only be deleted by their author',
+              requestIdOf(request));
+        }
+        await api.deleteRemark(id);
+        return Response(204);
+      });
+    }),
+  );
+
+  // MCP surface is reserved for a later version (docs/openapi.yaml).
+  router.all(
+      '/mcp',
+      (final Request request) => errorResponse(
+          501,
+          'not_implemented',
+          'the /mcp surface is reserved for a later release',
+          requestIdOf(request)));
+
+  return router;
+}
+
+const int _maxRemarkLength = 4096;
+
+/// shelf_router path parameter [name] ('' when absent).
+String pathParam(final Request request, final String name) {
+  final params = request.context['shelf_router/params'];
+  if (params is Map && params[name] is String) return params[name]! as String;
+  return '';
+}
+
+/// Maps backend failures onto the error envelope.
+Future<Response> _guard(
+    final String? requestId, final Future<Response> Function() body) async {
+  try {
+    return await body();
+  } on LoreApiException catch (e) {
+    if (e.statusCode == 404) {
+      return errorResponse(404, 'not_found', e.message, requestId);
+    }
+    if (e.statusCode == 400) {
+      return errorResponse(400, 'invalid_argument', e.message, requestId);
+    }
+    if (e.statusCode == 403) {
+      return errorResponse(403, 'forbidden', e.message, requestId);
+    }
+    return errorResponse(502, 'backend_error',
+        'Firestore request failed (${e.statusCode})', requestId);
+  }
+}
+
+Future<Object?> _readJsonBody(final Request request) async {
+  final raw = await request.readAsString();
+  if (raw.trim().isEmpty) return null;
+  if (raw.length > 64 * 1024) return 'too_large';
+  try {
+    return jsonDecode(raw);
+  } on FormatException {
+    return 'bad_json';
+  }
+}
+
+bool _isMd5(final String value) => RegExp(r'^[0-9a-fA-F]{32}$').hasMatch(value);
+
+bool _isRemarkId(final String value) =>
+    RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(value);
+
+/// Serves the Flutter web build from [staticDir] with SPA index fallback;
+/// null when the directory does not exist (dev without a build — the
+/// Cascade then answers the app shell URL with a dev hint).
+Handler? _staticHandler(final String? staticDir, final Logger logger) {
+  if (staticDir == null) return null;
+  if (!Directory(staticDir).existsSync()) {
+    logger.warning('static dir $staticDir does not exist — '
+        'serving API only (run `flutter build web` for the app shell)');
+    return null;
+  }
+  final files = createStaticHandler(staticDir, defaultDocument: 'index.html');
+  final indexPath = '$staticDir/index.html';
+  return (final Request request) async {
+    if (request.method != 'GET' && request.method != 'HEAD') {
+      return Response.notFound('not found');
+    }
+    final response = await files(request);
+    if (response.statusCode != 404 || _looksLikeAsset(request.url.path)) {
+      return response;
+    }
+    // SPA deep link (/artifact/<md5>, /favorites, …): serve index.html so
+    // client-side routing owns the path.
+    final index = File(indexPath);
+    if (!index.existsSync()) return response;
+    return Response.ok(index.readAsBytesSync(), headers: <String, String>{
+      'content-type': 'text/html; charset=utf-8',
+    });
+  };
+}
+
+/// A dotted final path segment is a build asset (main.dart.js, fonts, …);
+/// 404ing those is correct — only extensionless routes get the index
+/// fallback, so a bad asset URL never masquerades as HTML.
+bool _looksLikeAsset(final String path) => path.split('/').last.contains('.');
