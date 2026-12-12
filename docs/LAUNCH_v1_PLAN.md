@@ -95,12 +95,15 @@ Work packages (each = one or more conventional commits on `main-2.0`):
 
 ## WP-SERVER — Cloud Run "Lore server" (Blake's decision 2026-12-12: Cloud Run hosts
 ## the app container and answers OAuth/API/MCP; NOT on the Dec-31 launch critical path)
-- [ ] Scaffold `server/` (own Dart package): shelf server serving the web build +
-      `/health` + `/v1` REST API (artifacts/remarks/favorites) backed by Firestore
-      (service-account creds); Firebase ID token verification middleware (Google-signed
-      OIDC — the OAuth client being provisioned now); OpenAPI spec in `docs/openapi.yaml`.
-- [ ] Dockerfile (multi-stage: flutter build web + dart compile exe) and
-      `workflow_dispatch` deploy to Cloud Run via Artifact Registry.
+- [x] Scaffold `server/` DONE (merged): shelf server serves web build + `/health`/`/ready`
+      + `/v1` artifacts/remarks API backed by Firestore (ADC service account) with
+      InMemory dev/test mode; Firebase ID-token middleware (RS256 via Google certs,
+      iss/aud checks, injectable for tests); `userId` always taken from `token.sub`;
+      OpenAPI 3 spec in `docs/openapi.yaml` (`/mcp` reserved, answers 501). 57 server tests.
+- [x] `server/Dockerfile` (multi-stage Flutter-web build → AOT Dart → slim runtime) and
+      `deploy-cloudrun.yml` (`workflow_dispatch` only; GCP_PROJECT/GCP_SA_KEY secrets
+      documented). **Needs live infra to verify:** docker build, AR repo `lore`, APIs
+      enabled, secrets set.
 - [ ] Console (**user/Hermes**): upgrade `lore-5b6b8` to Blaze plan (Cloud Run requires
       billing; free tier should cover launch traffic), enable Cloud Run + Artifact
       Registry APIs, choose a custom domain for Cloud Run mapping (or accept the
