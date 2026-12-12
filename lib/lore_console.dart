@@ -118,8 +118,10 @@ class LoreConsole {
 
     stdout.writeln('Artifact: ${artifact.path} (${artifact.md5sum})');
 
-    final List<Remark>? remarks = artifact.remarks;
-    if (remarks != null && remarks.isNotEmpty) {
+    // artifact.remarks is never populated by loadArtifact — the remarks
+    // must be fetched explicitly or `lore get` silently prints nothing.
+    final List<Remark> remarks = await api.loadRemarks(md5sum: artifact.md5sum);
+    if (remarks.isNotEmpty) {
       stdout.writeln('\nRemarks:');
       for (final remark in remarks) {
         stdout.writeln('- ${remark.text} (by: ${remark.author})');
