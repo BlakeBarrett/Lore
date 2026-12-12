@@ -230,8 +230,12 @@ class _LoreAppBarState extends State<LoreAppBar> {
           },
         );
       } catch (e) {
+        // Image setup failed: there is NO preview — the flag must go false
+        // (it was set true optimistically above before the try). Keeping it
+        // true rendered the FlexibleSpaceBar background machinery around a
+        // null image.
         maxSize = Size(fullWidth, _kCollapsedAppBarHeight);
-        hasImagePreview = true;
+        hasImagePreview = false;
         previewBackgroundImage = null;
       }
     } else {
