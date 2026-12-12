@@ -10,7 +10,11 @@ class RemarkEntryWidget extends StatefulWidget {
       this.onLogin});
 
   final bool enabled;
-  final void Function(String value) onSubmitted;
+
+  /// Persists the draft; resolves to whether the save succeeded. The field
+  /// only clears its text when the save actually landed, and blocks re-entry
+  /// while a save is in flight.
+  final Future<bool> Function(String value) onSubmitted;
   final void Function()? onTap;
   final void Function()? onLogin;
 
@@ -20,6 +24,11 @@ class RemarkEntryWidget extends StatefulWidget {
 
 class _RemarkEntryWidgetState extends State<RemarkEntryWidget> {
   late final TextEditingController _controller;
+
+  /// True while a save is awaiting its backend outcome: suppresses duplicate
+  /// submits (double Enter / double send-action) for the same draft.
+  bool _submitting = false;
+
   @override
   void initState() {
     super.initState();
@@ -32,6 +41,19 @@ class _RemarkEntryWidgetState extends State<RemarkEntryWidget> {
     // widget tree.
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleSubmit(final String value) async {
+    if (_submitting) return; // submit disabled while a save is in flight
+    setState(() => _submitting = true);
+    final bool saved = await widget.onSubmitted(value);
+    if (!mounted) return;
+    setState(() {
+      _submitting = false;
+      // Clear only on success: on failure the error SnackBar explains the
+      // retry that the still-visible draft enables.
+      if (saved) _controller.clear();
+    });
   }
 
   @override
@@ -51,16 +73,29 @@ class _RemarkEntryWidgetState extends State<RemarkEntryWidget> {
                 controller: _controller,
                 enabled: widget.enabled,
                 textInputAction: TextInputAction.send,
-                onSubmitted: (final value) async {
-                  widget.onSubmitted(value);
-                  _controller.clear();
-                },
+                onSubmitted: _handleSubmit,
                 onTap: widget.onTap,
                 // WCAG 3.3.2: a persistent label, independent of the hint.
+                // The busy state is announced via the live-region progress
+                // affordance below (WCAG 4.1.3 status messages).
                 decoration: InputDecoration(
                   labelText: l10n?.addRemark,
                   hintText: l10n?.addRemarkTooltip,
                   border: const OutlineInputBorder(),
+                  suffixIcon: _submitting
+                      ? Semantics(
+                          liveRegion: true,
+                          label: l10n?.loadingArtifact ?? 'Working...',
+                          child: const Padding(
+                            padding: EdgeInsets.all(12.0),
+                            child: SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
               ),
             )));

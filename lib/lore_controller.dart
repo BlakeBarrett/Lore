@@ -324,10 +324,12 @@ class LoreController extends ChangeNotifier {
   }
 
   /// Saves [text] as a remark on the current artifact, then reloads the
-  /// artifact's remarks. Remarks change only on success.
-  Future<void> addRemark(final String text) async {
+  /// artifact's remarks. Remarks change only on success. Returns whether the
+  /// write succeeded — the remark entry field uses it to decide whether to
+  /// clear the user's draft (a failed save must not eat their text).
+  Future<bool> addRemark(final String text) async {
     final artifact = _artifact;
-    if (artifact == null) return;
+    if (artifact == null) return false;
     // Capture the join key up front: every call below targets THIS artifact,
     // even if the selection changes mid-flight.
     final md5sum = artifact.md5sum;
@@ -346,10 +348,12 @@ class LoreController extends ChangeNotifier {
         artifact.remarks = remarks;
       }
       _lastError = null;
+      _notify();
+      return true;
     } catch (e) {
       _fail('Could not save your remark.', LoreErrorKind.save, e);
+      return false;
     }
-    _notify();
   }
 
   Future<void> deleteRemark(final Remark remark) async {

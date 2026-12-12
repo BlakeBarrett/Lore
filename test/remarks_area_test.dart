@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:lore/remark.dart';
 import 'package:lore/remark_entry_widget.dart';
 import 'package:lore/remark_list_widget.dart';
@@ -154,58 +156,108 @@ void main() {
     });
 
     group('CommentInputArea', () {
+      Future<void> pumpEntry(
+        final WidgetTester tester,
+        final RemarkEntryWidget widget,
+      ) =>
+          tester.pumpWidget(MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: widget),
+          ));
+
       testWidgets('CommentInputArea calls onSubmitted with correct value',
           (final WidgetTester tester) async {
         String testValue = '';
-        String onSubmitted(final String value) => testValue = value;
+        Future<bool> onSubmitted(final String value) async {
+          testValue = value;
+          return true;
+        }
 
-        // Build the CommentInputArea in a testable widget.
-        await tester.pumpWidget(MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: RemarkEntryWidget(
-              onSubmitted: onSubmitted,
-            ),
-          ),
-        ));
+        await pumpEntry(tester, RemarkEntryWidget(onSubmitted: onSubmitted));
 
         // Enter text into the CommentInputArea.
         await tester.enterText(find.byType(TextField), 'Test remark');
 
         // Submit the remark.
         await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
 
-        // Verify that onSubmitted was called with the correct value.
+        // Verify that onSubmitted was called with the correct value, and a
+        // successful save clears the field.
         expect(testValue, 'Test remark');
+        expect(
+            tester.widget<TextField>(find.byType(TextField)).controller?.text,
+            isEmpty);
       });
+
+      testWidgets('a failed save keeps the draft text',
+          (final WidgetTester tester) async {
+        final List<String> submitted = [];
+        Future<bool> onSubmitted(final String value) async {
+          submitted.add(value);
+          return false; // backend rejected the remark
+        }
+
+        await pumpEntry(tester, RemarkEntryWidget(onSubmitted: onSubmitted));
+        await tester.enterText(find.byType(TextField), 'My draft');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+
+        expect(submitted, ['My draft']);
+        // Regression: the old code cleared the field before the save
+        // resolved, so a failure silently destroyed the user's text.
+        expect(
+            tester.widget<TextField>(find.byType(TextField)).controller?.text,
+            'My draft');
+      });
+
+      testWidgets('submits are blocked while a save is in flight',
+          (final WidgetTester tester) async {
+        final List<String> submitted = [];
+        final gate = Completer<bool>();
+        Future<bool> onSubmitted(final String value) async {
+          submitted.add(value);
+          return gate.future;
+        }
+
+        await pumpEntry(tester, RemarkEntryWidget(onSubmitted: onSubmitted));
+        await tester.enterText(find.byType(TextField), 'Once only');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump(); // submit accepted, save in flight
+
+        // A second submit while in flight must be ignored.
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+        expect(submitted, ['Once only']);
+
+        gate.complete(true);
+        await tester.pumpAndSettle();
+        expect(submitted, ['Once only']);
+        expect(
+            tester.widget<TextField>(find.byType(TextField)).controller?.text,
+            isEmpty);
+      });
+
       testWidgets(
           'CommentInputArea calls onLogin when tapped and enabled is false',
           (final WidgetTester tester) async {
         final MockFunction onLogin = MockFunction();
-        final MockFunction onSubmitted = MockFunction();
 
-        // Build the CommentInputArea in a testable widget.
-        await tester.pumpWidget(MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: RemarkEntryWidget(
-              enabled: false, // CommentInputArea is disabled
-              onLogin: onLogin.call,
-              onSubmitted: (final _) => onSubmitted.call, // Mocked function
-            ),
+        await pumpEntry(
+          tester,
+          RemarkEntryWidget(
+            enabled: false, // CommentInputArea is disabled
+            onLogin: onLogin.call,
+            onSubmitted: (final _) async => true,
           ),
-        ));
+        );
 
         // Tap the CommentInputArea.
         await tester.tap(find.byType(TextField));
 
         // Verify that the onLogin function is called.
         verify(onLogin()).called(1);
-
-        // Verify that onSubmitted is not called.
-        verifyNever(onSubmitted());
       });
     });
   });
