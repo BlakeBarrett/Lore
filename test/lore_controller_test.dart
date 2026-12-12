@@ -219,7 +219,7 @@ void main() {
     test('select happy path saves artifact, loads remarks, clears error',
         () async {
       final repo = FakeLoreRepo()
-        ..remarksToReturn = [const Remark.simple(text: 'nice', id: 1)];
+        ..remarksToReturn = [const Remark.simple(text: 'nice', id: 'doc-1')];
       final controller = LoreController(repo: repo);
       addTearDown(controller.dispose);
 
@@ -377,16 +377,16 @@ void main() {
       expect(repo.savedRemarks, isEmpty);
 
       repo.throwOnSaveRemark = null;
-      repo.remarksToReturn = [const Remark.simple(text: 'saved', id: 7)];
+      repo.remarksToReturn = [const Remark.simple(text: 'saved', id: 'doc-7')];
       await controller.addRemark('saved');
       expect(controller.lastError, isNull);
       expect(repo.savedRemarks, hasLength(1));
       expect(controller.artifact?.remarks,
-          [const Remark.simple(text: 'saved', id: 7)]);
+          [const Remark.simple(text: 'saved', id: 'doc-7')]);
     });
 
     test('deleteRemark removes locally only after the repo succeeds', () async {
-      const remark = Remark.simple(text: 'delete me', id: 3);
+      const remark = Remark.simple(text: 'delete me', id: 'doc-3');
       final repo = FakeLoreRepo()..remarksToReturn = [remark];
       final controller = LoreController(repo: repo);
       addTearDown(controller.dispose);
@@ -422,7 +422,7 @@ void main() {
       // Let addRemark pass into its gated loadRemarks, then free any
       // LATER loads (the new selection's own load must not park).
       repo.loadRemarksGate = null;
-      repo.remarksToReturn = [const Remark.simple(text: 'stale', id: 9)];
+      repo.remarksToReturn = [const Remark.simple(text: 'stale', id: 'doc-9')];
 
       // The user selects a different artifact while the add is in flight.
       final second = Artifact(path: 'second.txt', md5sum: 'second');

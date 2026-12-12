@@ -99,18 +99,21 @@ void main() {
     // A real 32-hex-char MD5 so the console treats it as a hash, not text.
     const testMd5 = '1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d';
 
-    test('with an MD5 hash fetches the artifact and exits 0', () async {
-      final testArtifact = Artifact(
-        path: 'test/path.txt',
-        md5sum: testMd5,
-        remarks: [const Remark.simple(text: 'Test remark', author: 'user123')],
-      );
+    test('with an MD5 hash fetches the artifact, prints its remarks, exits 0',
+        () async {
+      // Regression: the console used to read artifact.remarks, which
+      // loadArtifact never populates — remarks were silently dropped.
+      final testArtifact = Artifact(path: 'test/path.txt', md5sum: testMd5);
       when(mockApi.loadArtifact(testMd5))
           .thenAnswer((final _) async => testArtifact);
+      when(mockApi.loadRemarks(md5sum: testMd5)).thenAnswer((final _) async => [
+            const Remark.simple(text: 'Test remark', author: 'user123'),
+          ]);
 
       await LoreConsole(['get', testMd5]).done;
 
       verify(mockApi.loadArtifact(testMd5)).called(1);
+      verify(mockApi.loadRemarks(md5sum: testMd5)).called(1);
       verify(mockStdout.writeln(contains('Fetching artifact: $testMd5')))
           .called(1);
       verify(mockStdout.writeln(contains('Artifact: test/path.txt'))).called(1);
@@ -118,8 +121,22 @@ void main() {
       expect(exitCodes, <int>[0]);
     });
 
+    test('prints the empty state when the artifact has no remarks', () async {
+      when(mockApi.loadArtifact(any)).thenAnswer(
+          (final _) async => Artifact(path: 'p.txt', md5sum: testMd5));
+      when(mockApi.loadRemarks(md5sum: anyNamed('md5sum')))
+          .thenAnswer((final _) async => <Remark>[]);
+
+      await LoreConsole(['get', testMd5]).done;
+
+      verify(mockStdout.writeln('\nNo remarks found.')).called(1);
+      expect(exitCodes, <int>[0]);
+    });
+
     test('with plain text hashes it first', () async {
       when(mockApi.loadArtifact(any)).thenAnswer((final _) async => null);
+      when(mockApi.loadRemarks(md5sum: anyNamed('md5sum')))
+          .thenAnswer((final _) async => <Remark>[]);
 
       await LoreConsole(['get', 'hello lore']).done;
 

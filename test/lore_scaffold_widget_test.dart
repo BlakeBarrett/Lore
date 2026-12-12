@@ -64,8 +64,8 @@ void main() {
     testWidgets('controller.select updates the title area and remarks list',
         (final WidgetTester tester) async {
       repo.remarksToReturn = [
-        const Remark.simple(text: 'a great find', id: 1),
-        const Remark.simple(text: 'agreed', id: 2),
+        const Remark.simple(text: 'a great find', id: 'doc-1'),
+        const Remark.simple(text: 'agreed', id: 'doc-2'),
       ];
       await pumpScaffold(tester);
 
@@ -121,7 +121,8 @@ void main() {
       expect(find.text('Could not save. Please try again.'), findsNothing);
 
       repo.throwOnDeleteRemark = StateError('no');
-      await controller.deleteRemark(const Remark.simple(text: 'x', id: 1));
+      await controller
+          .deleteRemark(const Remark.simple(text: 'x', id: 'doc-1'));
       await tester.pump();
       // LoreErrorKind.delete → ARB errorDeleting.
       expect(find.text('Could not delete.'), findsOneWidget);

@@ -130,7 +130,7 @@ void main() {
 
     testWidgets('delete menu button exposes a tooltip label (WCAG 4.1.2)',
         (final WidgetTester tester) async {
-      final Remark own = Remark('mine', 'me', DateTime.utc(2026), 1);
+      final Remark own = Remark('mine', 'me', DateTime.utc(2026), 'doc-1');
 
       await tester.pumpWidget(MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

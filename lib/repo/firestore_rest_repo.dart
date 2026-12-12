@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'dart:io' show File, Platform, Process;
+import 'dart:ffi';
+import 'dart:io' show File, FileSystemException, Platform, pid;
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
@@ -105,6 +106,7 @@ class RestLoreRepo implements LoreRepo {
                   as Map<String, dynamic>?)?['rawId']) as String? ??
           '',
       email: json['email'] as String?,
+      apiKey: apiKey ?? _session?.apiKey,
       path: _sessionPath,
     );
     _session!.persist();
@@ -130,7 +132,7 @@ class RestLoreRepo implements LoreRepo {
     final session = _session;
     if (session == null) return null;
     if (session.idTokenExpired) {
-      await session.refresh(httpClient: _client);
+      await session.refresh(httpClient: _client, apiKey: apiKey);
       session.persist();
     }
     return session.idToken;
@@ -147,14 +149,32 @@ class RestLoreRepo implements LoreRepo {
 
   @override
   Future<void> saveArtifact(final Artifact artifact) async {
-    await _firestore('PATCH', '$_docsRoot/artifacts/${artifact.md5sum}', body: {
-      'fields': encodeFields({
-        'name': artifact.path,
-        'md5': artifact.md5sum,
-        'sha256': artifact.sha256,
-        'path': artifact.path,
-      }),
-    });
+    final docPath = '$_docsRoot/artifacts/${artifact.md5sum}';
+    // Create-if-absent: an artifact's name/path belong to its first
+    // creator — the old unconditional PATCH let the last opener rename it.
+    if (await _firestore('GET', docPath) != null) return;
+    try {
+      // exists:false precondition makes the create atomic against races.
+      await _firestore('POST', '$_docsRoot:commit', body: {
+        'writes': [
+          {
+            'update': {
+              'name': docPath,
+              'fields': encodeFields({
+                'name': artifact.path,
+                'md5': artifact.md5sum,
+                'sha256': artifact.sha256,
+                'path': artifact.path,
+              }),
+            },
+            'currentDocument': {'exists': false},
+          },
+        ],
+      });
+    } on FirestoreRestException catch (e) {
+      if (e.statusCode == 409) return; // another creator won the race
+      rethrow;
+    }
   }
 
   // --------------------------------------------------------------- remarks
@@ -180,7 +200,13 @@ class RestLoreRepo implements LoreRepo {
     required final String? md5sum,
     required final String? userId,
   }) async {
-    final effectiveUser = userId ?? this.userId ?? '';
+    final effectiveUser = userId ?? this.userId;
+    if (effectiveUser == null || effectiveUser.isEmpty) {
+      // Anonymous rows were invisible/unclaimable and polluted the
+      // remarks collection; callers must gate on auth.
+      throw StateError(
+          'saveRemark requires a signed-in user (no anonymous remarks).');
+    }
     final name = '$_docsRoot/remarks/${generateFirestoreId()}';
     await _firestore('POST', '$_docsRoot:commit', body: {
       'writes': [
@@ -210,14 +236,14 @@ class RestLoreRepo implements LoreRepo {
 
   @override
   Future<void> deleteRemark({required final Remark remark}) async {
-    final docs = await _runQuery(
-      collection: 'remarks',
-      where: fieldEquals('text', remark.text),
-      limit: 1,
-    );
-    for (final doc in docs) {
-      await _firestore('DELETE', deletePath(doc));
+    final id = remark.id;
+    if (id == null || id.isEmpty) {
+      // Deleting by text match could destroy ANY user's identical remark —
+      // refuse legacy/unknown-id remarks instead of falling back to it.
+      throw StateError('Cannot delete a remark without a Firestore document id '
+          '(text-matching deletion is unsafe).');
     }
+    await _firestore('DELETE', '$_docsRoot/remarks/$id');
   }
 
   // ------------------------------------------------------------- favorites
@@ -228,38 +254,37 @@ class RestLoreRepo implements LoreRepo {
     required final String? userId,
   }) async {
     if (artifact == null || userId == null) return;
-    final existing = await _runQuery(
-      collection: 'favorites',
-      where: and(
-        fieldEquals('userId', userId),
-        fieldEquals('artifactMd5', artifact.md5sum),
-      ),
-      limit: 1,
-    );
-    if (existing.isNotEmpty) return; // already favorited
-    final name = '$_docsRoot/favorites/${generateFirestoreId()}';
-    await _firestore('POST', '$_docsRoot:commit', body: {
-      'writes': [
-        {
-          'update': {
-            'name': name,
-            'fields': encodeFields({
-              'userId': userId,
-              'artifactMd5': artifact.md5sum,
-            }),
+    // Doc ID {uid}_{md5} + exists:false precondition: atomic and
+    // idempotent — a double tap (or two devices racing) lands on the same
+    // document; a 409 means it already exists.
+    final name = '$_docsRoot/favorites/${userId}_${artifact.md5sum}';
+    try {
+      await _firestore('POST', '$_docsRoot:commit', body: {
+        'writes': [
+          {
+            'update': {
+              'name': name,
+              'fields': encodeFields({
+                'userId': userId,
+                'artifactMd5': artifact.md5sum,
+              }),
+            },
+            'currentDocument': {'exists': false},
           },
-          'currentDocument': {'exists': false},
-        },
-        {
-          'transform': {
-            'document': name,
-            'fieldTransforms': [
-              {'fieldPath': 'createdAt', 'setToServerValue': 'REQUEST_TIME'}
-            ],
-          }
-        },
-      ],
-    });
+          {
+            'transform': {
+              'document': name,
+              'fieldTransforms': [
+                {'fieldPath': 'createdAt', 'setToServerValue': 'REQUEST_TIME'}
+              ],
+            }
+          },
+        ],
+      });
+    } on FirestoreRestException catch (e) {
+      if (e.statusCode == 409) return; // already favorited
+      rethrow;
+    }
   }
 
   @override
@@ -268,16 +293,9 @@ class RestLoreRepo implements LoreRepo {
     required final String? userId,
   }) async {
     if (artifact == null || userId == null) return;
-    final docs = await _runQuery(
-      collection: 'favorites',
-      where: and(
-        fieldEquals('userId', userId),
-        fieldEquals('artifactMd5', artifact.md5sum),
-      ),
-    );
-    for (final doc in docs) {
-      await _firestore('DELETE', deletePath(doc));
-    }
+    // Delete the exact favorite document (404 → no-op via _firestore).
+    await _firestore(
+        'DELETE', '$_docsRoot/favorites/${userId}_${artifact.md5sum}');
   }
 
   @override
@@ -295,17 +313,22 @@ class RestLoreRepo implements LoreRepo {
         .whereType<String>()
         .toList();
     if (md5sums.isEmpty) return const [];
-    final batch = await _firestore('POST', '$_docsRoot:batchGet', body: {
-      'documents': [
-        for (final md5 in md5sums) '$_docsRoot/artifacts/$md5',
-      ],
-    });
-    final received =
-        batch?['receivedDocs'] as List<dynamic>? ?? const <dynamic>[];
-    return received
-        .map((final row) => artifactFromDocument(
-            (row as Map<String, dynamic>)['document']! as Map<String, dynamic>))
-        .toList();
+    // Firestore's batchGet accepts at most 100 documents per request.
+    const chunkSize = 100;
+    final artifacts = <Artifact>[];
+    for (var i = 0; i < md5sums.length; i += chunkSize) {
+      final chunk = md5sums.skip(i).take(chunkSize).toList();
+      final batch = await _firestore('POST', '$_docsRoot:batchGet', body: {
+        'documents': [
+          for (final md5 in chunk) '$_docsRoot/artifacts/$md5',
+        ],
+      });
+      final received =
+          batch?['receivedDocs'] as List<dynamic>? ?? const <dynamic>[];
+      artifacts.addAll(received.map((final row) => artifactFromDocument(
+          (row as Map<String, dynamic>)['document']! as Map<String, dynamic>)));
+    }
+    return artifacts;
   }
 
   // ------------------------------------------------------------- plumbing
@@ -335,7 +358,7 @@ class RestLoreRepo implements LoreRepo {
       throw FirestoreRestException(0, 'transport failure: $e');
     }
     if (response.statusCode == 401 && retryOn401 && _session != null) {
-      await _session!.refresh(httpClient: _client);
+      await _session!.refresh(httpClient: _client, apiKey: apiKey);
       _session!.persist();
       return _firestore(method, path, body: body, retryOn401: false);
     }
@@ -431,20 +454,21 @@ class RestLoreRepo implements LoreRepo {
 
   // ------------------------------------------------------- model mapping
 
-  /// REST document JSON → [Artifact] (id is the md5 join key, matching
-  /// FirebaseLoreRepo's mapping).
+  /// REST document JSON → [Artifact] (the doc id IS the md5 join key,
+  /// same mapping as FirebaseLoreRepo — never the mutable `md5` field).
   static Artifact artifactFromDocument(final Map<String, dynamic> doc) {
     final fields =
         decodeFields(doc['fields'] as Map<String, dynamic>?) ?? const {};
     return Artifact(
       path: fields['name'] as String? ?? '',
-      md5sum: fields['md5'] as String? ?? documentId(doc),
+      md5sum: documentId(doc),
       sha256: fields['sha256'] as String?,
     );
   }
 
-  /// REST document JSON → [Remark] (numeric doc ids parse like the plugin
-  /// path; createdAt arrives as a RFC3339 timestampValue).
+  /// REST document JSON → [Remark]. The doc id is carried verbatim — it is
+  /// the only safe deletion key (createdAt arrives as a RFC3339
+  /// timestampValue).
   static Remark remarkFromDocument(final Map<String, dynamic> doc) {
     final fields =
         decodeFields(doc['fields'] as Map<String, dynamic>?) ?? const {};
@@ -452,7 +476,7 @@ class RestLoreRepo implements LoreRepo {
       text: fields['text'] as String? ?? '',
       author: fields['userId'] as String?,
       timestamp: (fields['createdAt'] as DateTime?)?.toLocal(),
-      id: int.tryParse(documentId(doc)),
+      id: documentId(doc),
     );
   }
 
@@ -550,6 +574,7 @@ class LoreCliSession {
     required this.refreshToken,
     required this.uid,
     this.email,
+    this.apiKey,
     this.path,
   });
 
@@ -557,6 +582,11 @@ class LoreCliSession {
   final String refreshToken;
   final String uid;
   final String? email;
+
+  /// Firebase web API key captured at login. securetoken refresh requires
+  /// it as `?key=`; persisting it keeps refresh working in later CLI
+  /// invocations even when FIREBASE_WEB_API_KEY is unset.
+  final String? apiKey;
 
   /// Where this session persists (null = memory-only, for tests).
   final String? path;
@@ -587,11 +617,23 @@ class LoreCliSession {
   }
 
   /// Exchanges the refresh token for a fresh ID token
-  /// (securetoken.googleapis.com v1 token endpoint).
-  Future<void> refresh({final http.Client? httpClient}) async {
+  /// (securetoken.googleapis.com v1 token endpoint). The endpoint requires
+  /// the Firebase web API key as a `?key=` query parameter.
+  Future<void> refresh({
+    final http.Client? httpClient,
+    final String? apiKey,
+  }) async {
     final client = httpClient ?? http.Client();
+    final key = apiKey ?? this.apiKey;
+    if (key == null || key.isEmpty) {
+      throw FirestoreRestException(
+          0,
+          'session refresh needs a Firebase web API key — set '
+          'FIREBASE_WEB_API_KEY (or log in with it set) and run '
+          '`lore login` again');
+    }
     final response = await client.post(
-      Uri.https('securetoken.googleapis.com', '/v1/token'),
+      Uri.https('securetoken.googleapis.com', '/v1/token', {'key': key}),
       headers: {'content-type': 'application/json'},
       body: jsonEncode({
         'grant_type': 'refresh_token',
@@ -606,21 +648,44 @@ class LoreCliSession {
     idToken = json['id_token'] as String;
   }
 
+  /// Writes the session (bearer credentials!) with 0600 from the first
+  /// byte: no world-readable TOCTOU window, no external chmod process.
   void persist() {
-    final file = path == null ? null : File(path!);
-    if (file == null) return;
-    file.createSync(recursive: true);
-    file.writeAsStringSync(jsonEncode({
+    final p = path;
+    if (p == null) return;
+    final file = File(p);
+    final encoded = jsonEncode({
       'idToken': idToken,
       'refreshToken': refreshToken,
       'uid': uid,
       'email': email,
-    }));
+      if (apiKey != null && apiKey!.isNotEmpty) 'apiKey': apiKey,
+    });
+    // Tighten the process umask so newly-created files are 0600 (POSIX;
+    // Windows ACLs are managed by the directory, and the exclusive create
+    // below still prevents clobbering a live session).
+    final previousUmask = _restrictUmask();
+    // Stage under a unique temp name and rename over the target: rename(2)
+    // is atomic and inherits the temp file's 0600 mode; an exclusive
+    // create can never overwrite an existing (possibly looser) file.
+    final staged = File('$p.$pid.tmp');
     try {
-      // 0600: tokens are bearer credentials.
-      Process.runSync('chmod', ['600', file.path]);
-    } on Exception {
-      // Windows or missing chmod: tolerate.
+      staged.createSync(recursive: true, exclusive: true);
+      staged.writeAsStringSync(encoded, flush: true);
+      if (Platform.isWindows && file.existsSync()) {
+        // Dart's rename does not replace an existing file on Windows.
+        file.deleteSync();
+      }
+      staged.renameSync(file.path);
+    } finally {
+      _restoreUmask(previousUmask);
+      if (staged.existsSync()) {
+        try {
+          staged.deleteSync();
+        } on FileSystemException {
+          // Best-effort cleanup of the staging file.
+        }
+      }
     }
   }
 
@@ -634,10 +699,41 @@ class LoreCliSession {
         refreshToken: json['refreshToken'] as String,
         uid: json['uid'] as String? ?? '',
         email: json['email'] as String?,
+        apiKey: json['apiKey'] as String?,
         path: path,
       );
     } on Exception {
       return null; // corrupt file == signed out
     }
   }
+}
+
+typedef _UmaskNative = Int32 Function(Int32);
+typedef _UmaskDart = int Function(int);
+
+bool _umaskResolved = false;
+_UmaskDart? _umaskFn;
+
+/// libc `umask(2)` via FFI (null where unavailable: Windows, or a runtime
+/// without the symbol). Used only around session-file creation.
+_UmaskDart? _umaskFunction() {
+  if (!_umaskResolved) {
+    _umaskResolved = true;
+    if (!Platform.isWindows) {
+      try {
+        _umaskFn = DynamicLibrary.process()
+            .lookupFunction<_UmaskNative, _UmaskDart>('umask');
+      } on ArgumentError {
+        _umaskFn = null; // no libc umask: fall back to default file mode
+      }
+    }
+  }
+  return _umaskFn;
+}
+
+/// Sets the umask to 0077 (new files: 0600) and returns the previous value.
+int? _restrictUmask() => _umaskFunction()?.call(0x077);
+
+void _restoreUmask(final int? previous) {
+  if (previous != null) _umaskFunction()?.call(previous);
 }
