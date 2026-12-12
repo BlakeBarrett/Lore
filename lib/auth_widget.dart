@@ -2,31 +2,29 @@ import 'package:lore/app_config.dart';
 import 'package:lore/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
+/// The v1 sign-in screen: Google Sign-In is the ONLY auth method.
+///
+/// The widget owns the interactive loop — busy state while the OAuth popup is
+/// pending, route close on success, and a localized error SnackBar on failure
+/// (the user stays on the screen, signed out). The callback itself only talks
+/// to the backend; LoreController reacts to the resulting sign-in through the
+/// FirebaseAuth auth-state stream already wired in `lore_app.dart`.
 class AuthWidget extends StatefulWidget {
   const AuthWidget({
     super.key,
-    required this.onEmailSubmitted,
-    required this.onOtpSubmitted,
+    required this.onSignInWithGoogle,
   });
 
-  /// Notified when the user submits an e-mail. Returns whether a sign-in link
-  /// was actually sent: on `false` the widget UNLOCKS the e-mail field again so
-  /// the user can correct the address and retry (a failed send means no link
-  /// exists to click, so keeping the field locked would trap them).
-  final Future<bool> Function(String email) onEmailSubmitted;
-
-  /// Notified when the user submits a password (password-based auth stage) or
-  /// an email-link URL that was captured from the deep link (link-flow stage).
-  final void Function(String passwordOrLinkUrl) onOtpSubmitted;
+  /// Starts the Google sign-in flow. Throws (or completes with an error) if
+  /// the popup was cancelled or the provider rejected the sign-in — the
+  /// widget then re-enables the button and shows the error SnackBar.
+  final Future<void> Function() onSignInWithGoogle;
 
   @override
   State<StatefulWidget> createState() => _AuthWidgetState();
 
-  /// Presents the Firebase auth modal sheet. Supports two flows:
-  /// * **Email/password** — standard email + password entry
-  /// * **Email-link (passwordless)** — sends a magic link via
-  ///   [AppConfig.sendSignInEmailLink] and signs in via
-  ///   [AppConfig.signInWithEmailLink].
+  /// Presents the sign-in route. Kept under its historical name: callers
+  /// (drawer, remark FAB) just want "show the sign-in flow".
   static void showFirebaseAuthWidget(final BuildContext context) {
     Navigator.of(context).push(PageRouteBuilder(
       transitionsBuilder: (final BuildContext context,
@@ -48,25 +46,8 @@ class AuthWidget extends StatefulWidget {
       pageBuilder: (final BuildContext context,
           final Animation<double> animation,
           final Animation<double> secondaryAnimation) {
-        String email = '';
-
-        void showError(final String message) {
-          // showError runs after an async gap (sendSignInLinkToEmail /
-          // createUserWithEmailAndPassword / signInWithEmailAndPassword):
-          // the page may already have been popped, and its captured
-          // pageBuilder context may be defunct by then. Callers debugPrint
-          // the raw error before calling this.
-          if (!context.mounted) return;
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(message),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-
-        return Scaffold(
+        return Builder(
+          builder: (final BuildContext context) => Scaffold(
             backgroundColor: Theme.of(context).colorScheme.surface,
             appBar: AppBar(
               backgroundColor: Theme.of(context).primaryColor,
@@ -76,54 +57,54 @@ class AuthWidget extends StatefulWidget {
                   overflow: TextOverflow.fade,
                   style: Theme.of(context).primaryTextTheme.displaySmall),
             ),
-            body: AuthWidget(onEmailSubmitted: (final String value) async {
-              email = value;
-              try {
-                // Attempt passwordless sign-in via magic link.
-                // The user taps the link to complete auth.
-                await AppConfig.sendSignInEmailLink(email: value);
-              } catch (e) {
-                debugPrint('sendSignInEmailLink failed: $e');
-                if (context.mounted) {
-                  showError(AppLocalizations.of(context)?.errorAuth ??
-                      'Authentication failed. Please try again.');
-                }
-                return false; // no link sent — unlock the e-mail field
-              }
-              return true;
-            }, onOtpSubmitted: (final String link) async {
-              // The user has tapped the magic link in their email client.
-              // Firebase handles the deep-link completion automatically when
-              // actionCodeSettings.handleCodeInApp is true and the URL matches.
-              // If we're here via a programmatic capture, use email-link sign in:
-              try {
-                final userCred = await AppConfig.signInWithEmailLink(
-                  email: email,
-                  url: link,
-                );
-                debugPrint('Signed in via email link: ${userCred.user?.email}');
-              } catch (e) {
-                debugPrint('signInWithEmailLink failed: $e');
-                if (context.mounted) {
-                  showError(AppLocalizations.of(context)?.errorAuth ??
-                      'Authentication failed. Please try again.');
-                }
-                return;
-              }
-              if (context.mounted) {
-                Navigator.of(context).pop();
-              }
-            }));
+            body: AuthWidget(
+              onSignInWithGoogle: () async {
+                await AppConfig.signInWithGoogle();
+              },
+            ),
+          ),
+        );
       },
     ));
   }
 }
 
 class _AuthWidgetState extends State<AuthWidget> {
-  /// The e-mail the sign-in link was (attempted to be) sent for. Non-empty while
-  /// the link stage is active; cleared again when a send fails so the user can
-  /// correct the address and retry.
-  String _email = '';
+  /// True while the OAuth popup flow is in flight: the button is disabled and
+  /// a busy indicator is shown (WCAG 4.1.3 status + 2.4.3 no double-tap).
+  bool _busy = false;
+
+  Future<void> _signIn() async {
+    setState(() {
+      _busy = true;
+    });
+    Object? error;
+    try {
+      await widget.onSignInWithGoogle();
+    } catch (e) {
+      error = e;
+      debugPrint('Google sign-in failed: $e');
+    }
+    if (!mounted) return;
+    if (error == null) {
+      // Signed in — the auth-state stream drives the rest of the UI; just
+      // dismiss this screen. (Leave _busy set: this State is being dropped.)
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _busy = false;
+    });
+    // The user stays signed out on this screen with a retry-able button;
+    // the SnackBar is the failure announcement (WCAG 4.1.3).
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)?.signInFailed ??
+            'Sign-in failed. Please try again.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
   @override
   Widget build(final BuildContext context) {
@@ -136,58 +117,30 @@ class _AuthWidgetState extends State<AuthWidget> {
           mainAxisAlignment: MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n?.emailPrompt ??
-                      'To which e-mail address should we send a sign-in link?',
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-                TextField(
-                  style: Theme.of(context).textTheme.labelLarge,
-                  textInputAction: TextInputAction.send,
-                  readOnly: _email != '',
-                  onSubmitted: (final String value) async {
-                    // Placeholder == submitted value: the field locks while
-                    // the send is in flight. If the send fails the callback
-                    // resolves false and we roll back to editable, so a
-                    // typo'd address can be corrected and retried.
-                    setState(() {
-                      _email = value;
-                    });
-                    final sent = await widget.onEmailSubmitted(value);
-                    if (mounted && !sent) {
-                      setState(() {
-                        _email = '';
-                      });
-                    }
-                  },
-                  // WCAG 3.3.2: persistent labelText; the hint stays.
-                  decoration: InputDecoration(
-                    labelText: l10n?.emailAddress ?? 'e-mail address',
-                    hintText: l10n?.emailAddress ?? 'e-mail address',
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ),
-            if (_email.isNotEmpty) ...[
-              const SizedBox(height: 20.0),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Sign-in link sent. Check your email and tap the link.',
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                  Text(
-                    'Once you tap the link on another device or browser, this screen will close automatically.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+            if (_busy)
+              // Busy announcement for screen readers (WCAG 4.1.3); the
+              // spinner itself is decorative next to the label.
+              Semantics(
+                liveRegion: true,
+                label: l10n?.signInBusy ?? 'Signing in…',
+                child: const SizedBox.shrink(),
               ),
-            ],
+            FilledButton.icon(
+              // WCAG 2.4.3: focus lands on the only action when the route
+              // opens; the button stays the single tab stop throughout.
+              autofocus: true,
+              onPressed: _busy ? null : _signIn,
+              icon: _busy
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.login),
+              label: Text(_busy
+                  ? l10n?.signInBusy ?? 'Signing in…'
+                  : l10n?.signInWithGoogle ?? 'Sign in with Google'),
+            ),
           ],
         ),
       ),

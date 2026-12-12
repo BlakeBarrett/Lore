@@ -42,23 +42,19 @@
     },
     "authenticate": "Authenticate",
     "@authenticate": {
-        "description": "Button label for the authenticate button"
+        "description": "Title of the sign-in (Google Sign-In) screen"
     },
-    "emailPrompt": "To which e-mail address should we send a one time password?",
-    "@emailPrompt": {
-        "description": "Prompt asking for the e-mail address to send the one time password"
+    "signInWithGoogle": "Sign in with Google",
+    "@signInWithGoogle": {
+        "description": "Label for the Google Sign-In button (v1's only sign-in method)"
     },
-    "emailAddress": "e-mail address",
-    "@emailAddress": {
-        "description": "Label for the e-mail address field"
+    "signInBusy": "Signing in...",
+    "@signInBusy": {
+        "description": "Label shown on the sign-in button while the Google popup is pending"
     },
-    "otpPrompt": "Now enter the one-time-password we sent.",
-    "@otpPrompt": {
-        "description": "Prompt asking for the one time password that was sent"
-    },
-    "oneTimePassword": "One Time Password...",
-    "@oneTimePassword": {
-        "description": "Label for the one time password field"
+    "signInFailed": "Sign-in failed. Please try again.",
+    "@signInFailed": {
+        "description": "Error message shown when Google Sign-In fails or is cancelled"
     },
     "avatarsByGravatar": "Avatars by Gravatar",
     "@avatarsByGravatar": {

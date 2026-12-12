@@ -598,6 +598,15 @@ void main() {
       expect(File(path).statSync().modeString(), 'rw-------');
     });
 
+    test('signInWithGoogle is unsupported — the CLI keeps its token flow',
+        () async {
+      final repo = buildRepo(null);
+      expect(
+          () => repo.signInWithGoogle(),
+          throwsA(isA<UnsupportedError>().having((final e) => e.message,
+              'message', contains('lore login <google-id-token>'))));
+    });
+
     test('loginWithJwt THROWS on an invalid token', () async {
       final repo = buildRepo((final s) => [
             (

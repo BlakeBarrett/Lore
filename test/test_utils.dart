@@ -143,4 +143,14 @@ class FakeLoreRepo implements LoreRepo {
 
   @override
   Future<String?> loginWithJwt(final String jwt) async => userEmail;
+
+  /// Scripted failure for [signInWithGoogle]; call count recorded too.
+  Object? throwOnSignInWithGoogle;
+  int signInWithGoogleCalls = 0;
+
+  @override
+  Future<void> signInWithGoogle() async {
+    if (throwOnSignInWithGoogle != null) throw throwOnSignInWithGoogle!;
+    signInWithGoogleCalls++;
+  }
 }

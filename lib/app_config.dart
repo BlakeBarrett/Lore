@@ -163,59 +163,17 @@ class AppConfig {
 
   // --- Google / Apple OAuth sign-in ---
 
-  /// Signs in via Google OAuth (works on mobile and web).
+  /// Signs in via Google OAuth — v1's only interactive sign-in. Opens the
+  /// provider popup (web: browser popup; mobile: the federated
+  /// implementation backs the same call with its native flow).
   static Future<UserCredential> signInWithGoogle() async {
     final GoogleAuthProvider provider = GoogleAuthProvider();
-    return await auth.signInWithProvider(provider);
+    return await auth.signInWithPopup(provider);
   }
 
   /// Signs in via Apple OAuth (iOS / macOS only).
   static Future<UserCredential> signInWithApple() async {
     final AppleAuthProvider provider = AppleAuthProvider();
     return await auth.signInWithProvider(provider);
-  }
-
-  // --- Email-Link (passwordless) Auth ---
-
-  /// Sends a sign-in magic link to the given email.
-  /// The user taps the link and Flutter handles it via dynamic links / deep linking.
-  static Future<void> sendSignInEmailLink({required final String email}) async {
-    final ActionCodeSettings actionCodeSettings = ActionCodeSettings(
-      url:
-          'https://lore.app/signin', // Replace with your authorized domain + route
-      handleCodeInApp: true,
-      iOSBundleId: 'com.yourbundleid.lore', // Override with actual bundle ID
-      androidPackageName:
-          'com.yourpackage.lore', // Override with actual package name
-      androidInstallApp: true,
-      androidMinimumVersion: '12',
-    );
-
-    await auth.sendSignInLinkToEmail(
-      email: email,
-      actionCodeSettings: actionCodeSettings,
-    );
-  }
-
-  /// Checks whether the provided URL is an email-link sign-in link.
-  static bool isSignInWithEmailLink(final String url) {
-    return auth.isSignInWithEmailLink(url);
-  }
-
-  /// Completes sign-in using the email link that was sent to the user.
-  static Future<UserCredential> signInWithEmailLink({
-    required final String email,
-    required final String url, // Full deep-link URL including the action code
-  }) {
-    return auth.signInWithEmailLink(email: email, emailLink: url);
-  }
-
-  // --- Session persistence ---
-
-  /// Sets the auth persistence strategy.
-  /// LOCAL = persisted across app restarts (mobile: encrypted storage; web: indexedDB)
-  /// NONE = only lives in memory
-  static Future<void> setPersistence(final Persistence persistence) {
-    return auth.setPersistence(persistence);
   }
 }

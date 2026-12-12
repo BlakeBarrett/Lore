@@ -242,6 +242,18 @@ class FirebaseLoreRepo implements LoreRepo {
   }
 
   @override
+  Future<void> signInWithGoogle() async {
+    // signInWithPopup is web-first but the federated mobile implementations
+    // back the same call with their native provider flow, so this single
+    // path covers web (launch platform) and mobile without branching.
+    try {
+      await _auth.signInWithPopup(GoogleAuthProvider());
+    } catch (e) {
+      rethrow; // Popup closed/cancelled or provider error — caller surfaces it
+    }
+  }
+
+  @override
   String? get userId => AppConfig.uid;
 
   @override

@@ -113,6 +113,14 @@ class RestLoreRepo implements LoreRepo {
     return _session!.email;
   }
 
+  /// The CLI has no browser popup to open; it keeps its token flow.
+  @override
+  Future<void> signInWithGoogle() async {
+    throw UnsupportedError('The CLI cannot open a Google sign-in popup — run '
+        '`lore login <google-id-token>` with an ID token from the Google '
+        'OAuth flow instead.');
+  }
+
   @override
   String? get userId => _session?.uid.isEmpty ?? true ? null : _session?.uid;
 

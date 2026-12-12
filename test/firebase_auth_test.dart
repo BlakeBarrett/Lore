@@ -176,9 +176,9 @@ void main() {
   });
 
   group('OAuth providers', () {
-    test('signInWithGoogle signs in with a Google provider', () async {
+    test('signInWithGoogle opens a popup with a Google provider', () async {
       AuthProvider? sentProvider;
-      when(auth.signInWithProvider(any)).thenAnswer((final invocation) async {
+      when(auth.signInWithPopup(any)).thenAnswer((final invocation) async {
         sentProvider = invocation.positionalArguments.single as AuthProvider;
         return userCredential;
       });
@@ -187,6 +187,16 @@ void main() {
 
       expect(result, same(userCredential));
       expect(sentProvider, isA<GoogleAuthProvider>());
+      verify(auth.signInWithPopup(any)).called(1);
+    });
+
+    test('signInWithGoogle propagates popup failures', () async {
+      when(auth.signInWithPopup(any)).thenThrow(FirebaseException(
+          plugin: 'firebase_auth',
+          code: 'popup-closed-by-user',
+          message: 'popup closed'));
+
+      expect(AppConfig.signInWithGoogle(), throwsA(isA<FirebaseException>()));
     });
 
     test('signInWithApple signs in with an Apple provider', () async {
@@ -200,54 +210,6 @@ void main() {
 
       expect(result, same(userCredential));
       expect(sentProvider, isA<AppleAuthProvider>());
-    });
-  });
-
-  group('email-link (passwordless) flow', () {
-    test('sendSignInEmailLink sends the link with action-code settings',
-        () async {
-      when(auth.sendSignInLinkToEmail(
-              email: anyNamed('email'),
-              actionCodeSettings: anyNamed('actionCodeSettings')))
-          .thenAnswer((final _) async {});
-
-      await AppConfig.sendSignInEmailLink(email: 'u@example.com');
-
-      verify(auth.sendSignInLinkToEmail(
-              email: 'u@example.com',
-              actionCodeSettings: argThat(isA<ActionCodeSettings>(),
-                  named: 'actionCodeSettings')))
-          .called(1);
-    });
-
-    test('isSignInWithEmailLink delegates to FirebaseAuth', () {
-      when(auth.isSignInWithEmailLink('https://x'))
-          .thenAnswer((final _) => true);
-
-      expect(AppConfig.isSignInWithEmailLink('https://x'), isTrue);
-    });
-
-    test('signInWithEmailLink signs in with e-mail and link', () async {
-      when(auth.signInWithEmailLink(
-              email: 'u@example.com',
-              emailLink: 'https://lore.app/signin?oob=x'))
-          .thenAnswer((final _) async => userCredential);
-
-      final result = await AppConfig.signInWithEmailLink(
-          email: 'u@example.com', url: 'https://lore.app/signin?oob=x');
-
-      expect(result, same(userCredential));
-    });
-  });
-
-  group('persistence', () {
-    test('setPersistence delegates with the strategy', () async {
-      when(auth.setPersistence(Persistence.LOCAL))
-          .thenAnswer((final _) async {});
-
-      await AppConfig.setPersistence(Persistence.LOCAL);
-
-      verify(auth.setPersistence(Persistence.LOCAL)).called(1);
     });
   });
 }

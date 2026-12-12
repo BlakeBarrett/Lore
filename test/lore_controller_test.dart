@@ -123,6 +123,9 @@ class FakeLoreRepo implements LoreRepo {
 
   @override
   Future<String?> loginWithJwt(final String jwt) async => userEmail;
+
+  @override
+  Future<void> signInWithGoogle() async {}
 }
 
 void main() {

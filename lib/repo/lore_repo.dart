@@ -39,6 +39,12 @@ abstract class LoreRepo {
   /// user's e-mail address. Throws if the token is invalid.
   Future<String?> loginWithJwt(final String jwt);
 
+  /// Signs the user in with Google (v1's only interactive auth method).
+  /// Interactive implementations open an OAuth popup/redirect; on success the
+  /// repo's auth-state stream emits and callers react through it. Throws if
+  /// the flow fails or the user cancels.
+  Future<void> signInWithGoogle();
+
   String? get userId;
 
   String? get userEmail;

@@ -45,17 +45,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authenticate => 'Authenticate';
 
   @override
-  String get emailPrompt =>
-      'To which e-mail address should we send a one time password?';
+  String get signInWithGoogle => 'Sign in with Google';
 
   @override
-  String get emailAddress => 'e-mail address';
+  String get signInBusy => 'Signing in...';
 
   @override
-  String get otpPrompt => 'Now enter the one-time-password we sent.';
-
-  @override
-  String get oneTimePassword => 'One Time Password...';
+  String get signInFailed => 'Sign-in failed. Please try again.';
 
   @override
   String get avatarsByGravatar => 'Avatars by Gravatar';

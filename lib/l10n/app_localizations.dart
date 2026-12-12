@@ -160,35 +160,29 @@ abstract class AppLocalizations {
   /// **'Lore'**
   String get appTitle;
 
-  /// Button label for the authenticate button
+  /// Title of the sign-in (Google Sign-In) screen
   ///
   /// In en, this message translates to:
   /// **'Authenticate'**
   String get authenticate;
 
-  /// Prompt asking for the e-mail address to send the one time password
+  /// Label for the Google Sign-In button (v1's only sign-in method)
   ///
   /// In en, this message translates to:
-  /// **'To which e-mail address should we send a one time password?'**
-  String get emailPrompt;
+  /// **'Sign in with Google'**
+  String get signInWithGoogle;
 
-  /// Label for the e-mail address field
+  /// Label shown on the sign-in button while the Google popup is pending
   ///
   /// In en, this message translates to:
-  /// **'e-mail address'**
-  String get emailAddress;
+  /// **'Signing in...'**
+  String get signInBusy;
 
-  /// Prompt asking for the one time password that was sent
+  /// Error message shown when Google Sign-In fails or is cancelled
   ///
   /// In en, this message translates to:
-  /// **'Now enter the one-time-password we sent.'**
-  String get otpPrompt;
-
-  /// Label for the one time password field
-  ///
-  /// In en, this message translates to:
-  /// **'One Time Password...'**
-  String get oneTimePassword;
+  /// **'Sign-in failed. Please try again.'**
+  String get signInFailed;
 
   /// Attribution label for avatars provided by Gravatar
   ///

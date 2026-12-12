@@ -594,6 +594,32 @@ void main() {
           repo.loginWithJwt('not-a-token'), throwsA(isA<FirebaseException>()));
     });
 
+    test(
+        'signInWithGoogle opens a popup with a Google provider and returns void',
+        () async {
+      AuthProvider? sentProvider;
+      final userCredential = MockUserCredential();
+      when(auth.signInWithPopup(any)).thenAnswer((final invocation) async {
+        sentProvider = invocation.positionalArguments.single as AuthProvider;
+        return userCredential;
+      });
+
+      await repo.signInWithGoogle();
+
+      expect(sentProvider, isA<GoogleAuthProvider>());
+      verify(auth.signInWithPopup(any)).called(1);
+    });
+
+    test('signInWithGoogle THROWS when the popup fails or is cancelled',
+        () async {
+      when(auth.signInWithPopup(any)).thenThrow(FirebaseException(
+          plugin: 'firebase_auth',
+          code: 'popup-closed-by-user',
+          message: 'popup closed'));
+
+      expect(repo.signInWithGoogle(), throwsA(isA<FirebaseException>()));
+    });
+
     test('userId and userEmail mirror the current auth user', () async {
       final user = MockUser();
       when(user.uid).thenReturn('uid-1');
