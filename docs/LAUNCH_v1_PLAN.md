@@ -37,24 +37,25 @@ Work packages (each = one or more conventional commits on `main-2.0`):
 - [x] Fix app-bar image preview flag bug (`lib/lore_app_bar.dart:228-231` sets
       `hasImagePreview = true` in the catch).
 
-## WP-DATA — Data layer & CLI
-- [ ] **Delete remarks by document ID, not by remark text.** Populate `Remark.id`
-      from Firestore `doc.id` in both repos (`lib/repo/firebase_lore_repo.dart:75-81`,
-      `lib/repo/firestore_rest_repo.dart:455`); delete via `doc(doc.id).delete()`
-      (`firebase_lore_repo.dart:113-121`, `firestore_rest_repo.dart:213-220`).
-- [ ] Reject `userId: ''` rows: require auth client-side before `saveRemark`
-      (`firebase_lore_repo.dart:99-100`, `firestore_rest_repo.dart:183`).
-- [ ] Favorites: use doc ID `{uid}_{md5}` for atomic add / idempotent toggle
-      (`firebase_lore_repo.dart:139-153`, `firestore_rest_repo.dart:231-262`);
-      fix REST batchGet 100-doc cap by chunking (`firestore_rest_repo.dart:298-302`).
-- [ ] REST `Artifact.md5sum` must always key off doc id, same as plugin path
-      (`firestore_rest_repo.dart:441` vs `firebase_lore_repo.dart:37`).
-- [ ] CLI token refresh: add required `?key=<apiKey>` param
-      (`lib/repo/firestore_rest_repo.dart:591-607`); write session file 0600 atomically
-      (no world-readable TOCTOU window, `firestore_rest_repo.dart:609-625`).
-- [ ] Delete dead Supabase-schema decoders `Artifact.fromMap`, `Remark.fromMap`
-      (+ their tests); remove `md5Convert` (`lib/md5_utils.dart:27-31`).
-- [ ] Keep plugin and REST repo behavior aligned; update tests in `test/repo/`.
+## WP-DATA — Data layer & CLI (DONE on main-2.0)
+- [x] **Delete remarks by document ID, not by remark text.** `Remark.id` is now the
+      Firestore doc id (String) in both repos; null-id deletes refuse (no text-match
+      fallback).
+- [x] Reject `userId: ''` rows: `saveRemark` throws when unsigned in both repos.
+- [x] saveArtifact create-if-absent in both repos (plugin get-then-set; REST commit
+      with `exists:false` precondition, 409 tolerated).
+- [x] Favorites: doc ID `{uid}_{md5}` for atomic/idempotent add, exact-doc delete;
+      REST batchGet chunked at 100.
+- [x] REST `Artifact.md5sum` always keyed off doc id (matches plugin path).
+- [x] CLI token refresh sends `?key=<apiKey>`; session file written 0600 atomically
+      (no chmod subprocess). NOTE: `?key=` and commit document-name format need a
+      live-API smoke test once Firestore is provisioned.
+- [x] CLI `lore get` loads and prints remarks.
+- [x] Dead Supabase decoders + `md5Convert` deleted.
+- [x] `test/repo/**` updated/extended (suite now 204 tests).
+- [ ] One-time cleanup path for legacy favorites docs with auto-generated ids
+      (won't match new `{uid}_{md5}` exact-doc lookups). Low priority — backend
+      has no data yet; only matters if legacy rows are ever imported.
 
 ## WP-INFRA — Backend config, CI, cleanup
 - [x] Commit `firestore.rules` (auth required; writes/deletes scoped to
