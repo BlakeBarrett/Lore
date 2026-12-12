@@ -121,8 +121,12 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
       _ownsController = false;
     } else {
       final FirebaseLoreRepo repo = FirebaseLoreRepo();
+      // Production must pass the same auth stream the controller tests inject:
+      // favorites load on sign-in and clear on sign-out only while the
+      // controller actually sees auth events (WP-APP).
       _controller = LoreController(
         repo: repo,
+        authStateChanges: AppConfig.authStateChanges,
       );
     }
     _controller.addListener(_showErrorIfNeeded);
