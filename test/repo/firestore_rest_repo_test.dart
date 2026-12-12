@@ -121,39 +121,58 @@ void main() {
   });
 
   group('saveArtifact', () {
-    test('PATCHes the full encoded field payload', () async {
-      final repo = buildRepo((final s) => [(200, '{}')]);
+    test('creates a missing document via commit with exists:false', () async {
+      final repo = buildRepo((final s) => s.endsWith('documents:commit')
+          ? [(200, '{"writeResults":[{}]}')]
+          : [(404, '{"error":{"message":"not found"}}')]);
 
       await repo.saveArtifact(
           Artifact(path: 'file.txt', md5sum: testMd5, sha256: 'sha-abc'));
 
-      final request = sent.single;
-      expect(request.method, 'PATCH');
-      expect(request.url.path.endsWith('/artifacts/$testMd5'), isTrue);
-      final body = jsonDecode(bodies.single) as Map<String, dynamic>;
-      final fields = body['fields'] as Map<String, dynamic>;
+      expect(sent.first.method, 'GET');
+      final request = sent[1];
+      expect(request.method, 'POST');
+      expect(request.url.path.endsWith('documents:commit'), isTrue);
+      final writes = ((jsonDecode(bodies[1]) as Map<String, dynamic>)['writes']
+              as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      final update = writes[0]['update'] as Map<String, dynamic>;
+      final fields = update['fields'] as Map<String, dynamic>;
       expect(fields['name'], {'stringValue': 'file.txt'});
       expect(fields['md5'], {'stringValue': testMd5});
       expect(fields['sha256'], {'stringValue': 'sha-abc'});
+      expect(writes[0]['currentDocument'], {'exists': false});
     });
 
-    test('encodes a missing sha256 as nullValue', () async {
-      final repo = buildRepo((final s) => [(200, '{}')]);
+    test('NEVER overwrites an existing artifact (no last-opener rename)',
+        () async {
+      final repo = buildRepo((final s) => s.endsWith('documents:commit')
+          ? [(200, '{"writeResults":[{}]}')]
+          : [(200, artifactDocJson(testMd5, name: 'first-owner.txt'))]);
 
-      await repo.saveArtifact(Artifact(path: 'file.txt', md5sum: testMd5));
+      await repo.saveArtifact(Artifact(path: 'b.txt', md5sum: testMd5));
 
-      final body = jsonDecode(bodies.single) as Map<String, dynamic>;
-      expect((body['fields'] as Map<String, dynamic>)['sha256'],
-          contains('nullValue'));
+      expect(sent, hasLength(1)); // GET only — no create attempted
+    });
+
+    test('tolerates losing the create race (409 == already exists)', () async {
+      final repo = buildRepo((final s) => s.endsWith('documents:commit')
+          ? [(409, '{"error":{"message":"ALREADY_EXISTS"}}')]
+          : [(404, '{"error":{"message":"not found"}}')]);
+
+      await repo.saveArtifact(Artifact(path: 'f', md5sum: testMd5));
+      // No throw: the document exists, created by a concurrent opener.
     });
 
     test('THROWS on a rule rejection', () async {
-      final repo = buildRepo((final s) => [
-            (
-              403,
-              '{"error":{"code":403,"message":"Missing or invalid credentials."}}'
-            )
-          ]);
+      final repo = buildRepo((final s) => s.endsWith('documents:commit')
+          ? [
+              (
+                403,
+                '{"error":{"code":403,"message":"Missing or invalid credentials."}}'
+              )
+            ]
+          : [(404, '{"error":{"message":"not found"}}')]);
       expect(repo.saveArtifact(Artifact(path: 'f', md5sum: testMd5)),
           throwsA(isA<FirestoreRestException>()));
     });
@@ -207,7 +226,8 @@ void main() {
           (structured['orderBy']! as List<dynamic>)[0] as Map<String, dynamic>;
       expect(orderByEntry['direction'], 'DESCENDING');
       expect(remarks.map((final r) => r.text), ['older', 'newer']);
-      expect(remarks.map((final r) => r.id), [7, 8]);
+      // The Firestore doc id is carried verbatim — it is the deletion key.
+      expect(remarks.map((final r) => r.id), ['7', '8']);
       expect(remarks.first.author, 'a');
       expect(remarks.first.timestamp,
           DateTime.parse('2026-01-01T00:00:00Z').toLocal());
@@ -284,76 +304,80 @@ void main() {
       expect(repo.saveRemark(remark: 'x', md5sum: testMd5, userId: 'u'),
           throwsA(isA<FirestoreRestException>()));
     });
+
+    test('THROWS when signed out (never persists userId: \'\')', () async {
+      final repo = buildRepo((final s) => [(200, '{}')]);
+
+      await expectLater(
+        repo.saveRemark(remark: 'x', md5sum: testMd5, userId: null),
+        throwsA(isA<StateError>()),
+      );
+      expect(sent, isEmpty);
+    });
+
+    test('THROWS on an explicitly empty userId', () async {
+      final repo = buildRepo((final s) => [(200, '{}')]);
+
+      await expectLater(
+        repo.saveRemark(remark: 'x', md5sum: testMd5, userId: ''),
+        throwsA(isA<StateError>()),
+      );
+      expect(sent, isEmpty);
+    });
   });
 
   group('deleteRemark', () {
-    test('deletes the first matching document', () async {
-      final repo = buildRepo((final s) => s.endsWith('documents:runQuery')
-          ? [
-              (
-                200,
-                '[{"document":{"name":"projects/$projectId/databases/(default)/documents/remarks/42","fields":{}}}]'
-              )
-            ]
-          : [(200, '{}')]);
+    test('deletes exactly the remark document by its doc id', () async {
+      final repo = buildRepo((final s) => [(200, '{}')]);
 
-      await repo.deleteRemark(remark: const Remark.simple(text: 'bye', id: 7));
+      await repo.deleteRemark(
+          remark: const Remark.simple(text: 'bye', id: 'remark-doc-42'));
 
-      expect(sent, hasLength(2));
-      expect(sent[0].method, 'POST');
-      expect(sent[1].method, 'DELETE');
-      expect(sent[1].url.path,
-          '/v1/projects/$projectId/databases/(default)/documents/remarks/42');
+      expect(sent, hasLength(1)); // no text-match query
+      expect(sent.single.method, 'DELETE');
+      expect(sent.single.url.path,
+          '/v1/projects/$projectId/databases/(default)/documents/remarks/remark-doc-42');
     });
 
-    test('makes no DELETE when nothing matches', () async {
-      final repo = buildRepo((final s) => [(200, '[]')]);
+    test('REFUSES a remark without a doc id (no text-match fallback)',
+        () async {
+      final repo = buildRepo((final s) => [(200, '{}')]);
 
-      await repo.deleteRemark(remark: const Remark.simple(text: 'gone', id: 7));
-
-      expect(sent, hasLength(1));
-      expect(sent.single.method, 'POST');
+      await expectLater(
+        repo.deleteRemark(remark: const Remark.simple(text: 'legacy')),
+        throwsA(isA<StateError>()),
+      );
+      expect(sent, isEmpty);
     });
   });
 
   group('favorites', () {
-    test('addToFavorites commits only when no favorite exists yet', () async {
-      final repo = buildRepo((final s) => s.endsWith('documents:runQuery')
-          ? [(200, '[]')]
-          : [(200, '{"writeResults":[{}]}')]);
+    test('addToFavorites commits the deterministic {uid}_{md5} doc', () async {
+      final repo = buildRepo((final s) => [(200, '{"writeResults":[{}]}')]);
 
       await repo.addToFavorites(
           artifact: Artifact(path: 'f.txt', md5sum: testMd5), userId: 'u-1');
 
-      expect(sent, hasLength(2));
-      final structured = (jsonDecode(bodies.first)
-          as Map<String, dynamic>)['structuredQuery'] as Map<String, dynamic>;
-      final composite =
-          ((structured['where']! as Map<String, dynamic>)['compositeFilter']!
-              as Map<String, dynamic>)['filters']! as List<dynamic>;
-      expect(composite, hasLength(2));
-      expect(sent[1].url.path.endsWith('documents:commit'), isTrue);
-      final writes = ((jsonDecode(bodies[1]) as Map<String, dynamic>)['writes']
-              as List<dynamic>)
+      expect(sent, hasLength(1)); // no check-then-insert query
+      expect(sent.single.url.path.endsWith('documents:commit'), isTrue);
+      final writes = ((jsonDecode(bodies.single)
+              as Map<String, dynamic>)['writes'] as List<dynamic>)
           .cast<Map<String, dynamic>>();
-      final fields = (writes[0]['update'] as Map<String, dynamic>)['fields']
-          as Map<String, dynamic>;
+      final update = writes[0]['update'] as Map<String, dynamic>;
+      expect(update['name'], endsWith('/favorites/u-1_$testMd5'));
+      expect(writes[0]['currentDocument'], {'exists': false});
+      final fields = update['fields'] as Map<String, dynamic>;
       expect(fields['userId'], {'stringValue': 'u-1'});
       expect(fields['artifactMd5'], {'stringValue': testMd5});
     });
 
-    test('addToFavorites skips the commit when the favorite exists', () async {
-      final repo = buildRepo((final s) => [
-            (
-              200,
-              '[{"document":{"name":"projects/$projectId/databases/(default)/documents/favorites/zz","fields":{}}}]'
-            )
-          ]);
+    test('addToFavorites is idempotent (409 == already favorited)', () async {
+      final repo = buildRepo(
+          (final s) => [(409, '{"error":{"message":"ALREADY_EXISTS"}}')]);
 
       await repo.addToFavorites(
           artifact: Artifact(path: 'f.txt', md5sum: testMd5), userId: 'u-1');
-
-      expect(sent, hasLength(1)); // query only, no commit
+      // No throw: the favorite already exists.
     });
 
     test('addToFavorites/removeFromFavorites are no-ops without artifact/user',
@@ -368,21 +392,15 @@ void main() {
       expect(sent, isEmpty);
     });
 
-    test('removeFromFavorites deletes every matching document', () async {
-      final repo = buildRepo((final s) => s.endsWith('documents:runQuery')
-          ? [
-              (
-                200,
-                '[{"document":{"name":"projects/$projectId/databases/(default)/documents/favorites/a","fields":{}}},'
-                    '{"document":{"name":"projects/$projectId/databases/(default)/documents/favorites/b","fields":{}}}]'
-              )
-            ]
-          : [(200, '{}')]);
+    test('removeFromFavorites deletes the exact favorite document', () async {
+      final repo = buildRepo((final s) => [(200, '{}')]);
 
       await repo.removeFromFavorites(
           artifact: Artifact(path: 'f.txt', md5sum: testMd5), userId: 'u-1');
 
-      expect(sent.where((final r) => r.method == 'DELETE'), hasLength(2));
+      expect(sent, hasLength(1)); // no query
+      expect(sent.single.method, 'DELETE');
+      expect(sent.single.url.path, endsWith('/favorites/u-1_$testMd5'));
     });
   });
 
@@ -442,6 +460,47 @@ void main() {
       expect(await repo.loadFavoritesArtifacts(userId: 'u-1'), isEmpty);
       expect(sent, hasLength(1)); // favorites query only
     });
+
+    test('chunks batchGet at the 100-document REST cap', () async {
+      final favDocs = <String>[
+        for (var i = 0; i < 150; i++)
+          jsonEncode({
+            'document': {
+              'name':
+                  'projects/$projectId/databases/(default)/documents/favorites/f$i',
+              'fields': {
+                'artifactMd5': {'stringValue': 'md5-$i'}
+              },
+            }
+          }),
+      ];
+      final batchGetBodies = <List<dynamic>>[];
+      final mock = MockClient((final request) async {
+        if (request.url.path.endsWith('documents:runQuery')) {
+          return http.Response('[${favDocs.join(',')}]', 200,
+              headers: {'content-type': 'application/json'});
+        }
+        if (request.url.path.endsWith('documents:batchGet')) {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final documents = body['documents'] as List<dynamic>;
+          batchGetBodies.add(documents);
+          return http.Response(jsonEncode({'receivedDocs': []}), 200,
+              headers: {'content-type': 'application/json'});
+        }
+        return http.Response('{}', 200);
+      });
+      final repo = RestLoreRepo(
+        projectId: projectId,
+        client: mock,
+        sessionPath: sessionPathFor('chunking'),
+      );
+
+      await repo.loadFavoritesArtifacts(userId: 'u-1');
+
+      expect(batchGetBodies, hasLength(2));
+      expect(batchGetBodies[0], hasLength(100));
+      expect(batchGetBodies[1], hasLength(50));
+    });
   });
 
   group('login + session persistence', () {
@@ -485,10 +544,58 @@ void main() {
       expect(repo.userEmail, 'jwt@example.com');
       expect(repo.accessToken, isNotNull);
 
+      // Bearer credentials: 0600 from the start, no leftover staging files.
+      expect(File(path).statSync().modeString(), 'rw-------');
+      expect(
+          tempDir
+              .listSync()
+              .whereType<File>()
+              .where((final f) => f.path.endsWith('.tmp')),
+          isEmpty);
+      // The web API key persists so later refreshes work without env.
+      expect(
+          (jsonDecode(File(path).readAsStringSync())
+              as Map<String, dynamic>)['apiKey'],
+          'test-web-key');
+
       // A fresh repo instance reads the session back from disk.
       final reloaded = buildRepo((final s) => [(200, '{}')], sessionPath: path);
       expect(reloaded.userEmail, 'jwt@example.com');
       expect(reloaded.accessToken, isNotNull);
+    });
+
+    test('a rewrite of a loose legacy session tightens it back to 0600',
+        () async {
+      final path = sessionPathFor('legacy-mode');
+      File(path)
+        ..createSync(recursive: true)
+        ..writeAsStringSync(jsonEncode({
+          'idToken': fakeJwt(expiresInSecs: 3600),
+          'refreshToken': 'refresh-1',
+          'uid': 'u-1',
+          'email': 'u@example.com',
+          'apiKey': 'test-web-key',
+        }))
+        ..writeAsStringSync(''); // ensure something to replace
+      // World-readable on purpose (the old bug's leftover state).
+      Process.runSync('chmod', ['644', path]);
+      expect(File(path).statSync().modeString(), contains('r--'));
+
+      final repo = buildRepo(
+          (final s) => [
+                (
+                  200,
+                  jsonEncode({
+                    'idToken': fakeJwt(expiresInSecs: 3600),
+                    'refreshToken': 'refresh-1',
+                    'localId': 'jwt-uid',
+                  })
+                )
+              ],
+          sessionPath: path);
+      await repo.loginWithJwt('google-id-token');
+
+      expect(File(path).statSync().modeString(), 'rw-------');
     });
 
     test('loginWithJwt THROWS on an invalid token', () async {
@@ -535,6 +642,32 @@ void main() {
           .lastWhere((final r) => r.url.host == 'firestore.googleapis.com')
           .headers['authorization'];
       expect(firestoreAuth, isNotNull);
+
+      // securetoken requires the web API key as ?key=<apiKey>.
+      final tokenRequest = sent
+          .firstWhere((final r) => r.url.host == 'securetoken.googleapis.com');
+      expect(tokenRequest.url.queryParameters['key'], 'test-web-key');
+    });
+
+    test('refresh without any API key fails loudly, not with a 403', () async {
+      final path = sessionPathFor('no-key');
+      File(path)
+        ..createSync(recursive: true)
+        ..writeAsStringSync(jsonEncode({
+          'idToken': fakeJwt(expiresInSecs: -60),
+          'refreshToken': 'refresh-1',
+          'uid': 'u-1',
+          'email': 'u@example.com',
+        }));
+      // No apiKey on the repo and none persisted in the session.
+      final repo = RestLoreRepo(
+        projectId: projectId,
+        client: MockClient((final request) async => http.Response('{}', 200)),
+        sessionPath: path,
+      );
+
+      await expectLater(
+          repo.loadArtifact(testMd5), throwsA(isA<FirestoreRestException>()));
     });
 
     test('a 401 mid-request triggers one refresh-and-retry', () async {
@@ -546,6 +679,7 @@ void main() {
           'refreshToken': 'refresh-1',
           'uid': 'u-1',
           'email': 'u@example.com',
+          'apiKey': 'persisted-web-key',
         }));
 
       var firestoreCalls = 0;
@@ -583,6 +717,34 @@ void main() {
       expect(repo.userId, isNull);
       expect(repo.userEmail, isNull);
       expect(repo.accessToken, isNull);
+    });
+  });
+
+  group('model mapping', () {
+    test('artifactFromDocument always keys md5sum off the doc id', () {
+      // Never the mutable md5 FIELD: a row whose field drifted from the
+      // doc id must not split the artifact across two join keys.
+      final artifact = RestLoreRepo.artifactFromDocument({
+        'name':
+            'projects/$projectId/databases/(default)/documents/artifacts/doc-key-md5',
+        'fields': {
+          'name': {'stringValue': 'n.txt'},
+          'md5': {'stringValue': 'DIFFERENT-FIELD-VALUE'},
+        },
+      });
+      expect(artifact.md5sum, 'doc-key-md5');
+      expect(artifact.path, 'n.txt');
+    });
+
+    test('remarkFromDocument carries the doc id verbatim', () {
+      final remark = RestLoreRepo.remarkFromDocument({
+        'name':
+            'projects/$projectId/databases/(default)/documents/remarks/auto-id-xyz',
+        'fields': {
+          'text': {'stringValue': 'hi'},
+        },
+      });
+      expect(remark.id, 'auto-id-xyz');
     });
   });
 
