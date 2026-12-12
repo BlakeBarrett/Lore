@@ -78,7 +78,7 @@ void main() {
 
     testWidgets('deletion is irreversible: menu asks for confirmation first',
         (final WidgetTester tester) async {
-      final Remark own = Remark('mine', 'me', DateTime.utc(2026), 1);
+      final Remark own = Remark('mine', 'me', DateTime.utc(2026), 'doc-1');
       int deleteCalls = 0;
 
       Future<void> pumpList(final WidgetTester tester) async {
