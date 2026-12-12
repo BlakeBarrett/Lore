@@ -46,6 +46,8 @@ void main() {
             onLogout: onLogout.call,
             onShowAuthWidget: MockFunction().call,
             onShowArtifact: (final _) => MockFunction().call,
+            onShowPrivacyPolicy: MockFunction().call,
+            onRequestDeleteAccount: MockFunction().call,
           ),
         ),
       ));
@@ -78,6 +80,8 @@ void main() {
             onShowAuthWidget: onShowAuthWidget.call, // Mocked function
             onLogout: MockFunction().call,
             onShowArtifact: (final _) => MockFunction().call,
+            onShowPrivacyPolicy: MockFunction().call,
+            onRequestDeleteAccount: MockFunction().call,
           ),
         ),
       ));
@@ -106,6 +110,8 @@ void main() {
             onLogout: MockFunction().call,
             onShowAuthWidget: onShowAuthWidget.call, // Mocked function
             onShowArtifact: (final _) => MockFunction().call,
+            onShowPrivacyPolicy: MockFunction().call,
+            onRequestDeleteAccount: MockFunction().call,
           ),
         ),
       ));
@@ -133,6 +139,8 @@ void main() {
             onShowAuthWidget: MockFunction().call,
             onLogout: MockFunction().call,
             onShowArtifact: (final _) => MockFunction().call,
+            onShowPrivacyPolicy: MockFunction().call,
+            onRequestDeleteAccount: MockFunction().call,
           ),
         ),
       ));
@@ -142,6 +150,85 @@ void main() {
       // Empty state instead of a silent blank list.
       expect(find.text('No favorite artifacts yet.'), findsOneWidget);
       semantics.dispose();
+    });
+
+    testWidgets(
+        'privacy policy item is present signed-out and invokes '
+        'its callback (policy is readable before signing in)',
+        (final WidgetTester tester) async {
+      final MockFunction onShowPrivacyPolicy = MockFunction();
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: DrawerWidget(
+            userEmail: '',
+            authenticated: false,
+            favorites: const [],
+            onShowAuthWidget: MockFunction().call,
+            onLogout: MockFunction().call,
+            onShowArtifact: (final _) => MockFunction().call,
+            onShowPrivacyPolicy: onShowPrivacyPolicy.call,
+            onRequestDeleteAccount: MockFunction().call,
+          ),
+        ),
+      ));
+
+      await tester.tap(find.text('Privacy Policy'));
+      verify(onShowPrivacyPolicy()).called(1);
+    });
+
+    testWidgets(
+        'delete account item is enabled and invokes its callback '
+        'while authenticated', (final WidgetTester tester) async {
+      final MockFunction onRequestDeleteAccount = MockFunction();
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: DrawerWidget(
+            userEmail: '',
+            authenticated: true,
+            favorites: const [],
+            onShowAuthWidget: MockFunction().call,
+            onLogout: MockFunction().call,
+            onShowArtifact: (final _) => MockFunction().call,
+            onShowPrivacyPolicy: MockFunction().call,
+            onRequestDeleteAccount: onRequestDeleteAccount.call,
+          ),
+        ),
+      ));
+
+      await tester.tap(find.text('Delete account'));
+      verify(onRequestDeleteAccount()).called(1);
+    });
+
+    testWidgets(
+        'delete account item is disabled while signed out '
+        '(tapping does not start the flow)', (final WidgetTester tester) async {
+      final MockFunction onRequestDeleteAccount = MockFunction();
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: DrawerWidget(
+            userEmail: '',
+            authenticated: false,
+            favorites: const [],
+            onShowAuthWidget: MockFunction().call,
+            onLogout: MockFunction().call,
+            onShowArtifact: (final _) => MockFunction().call,
+            onShowPrivacyPolicy: MockFunction().call,
+            onRequestDeleteAccount: onRequestDeleteAccount.call,
+          ),
+        ),
+      ));
+
+      // The item is visible but inert while signed out.
+      expect(find.text('Delete account'), findsOneWidget);
+      await tester.tap(find.text('Delete account'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      verifyZeroInteractions(onRequestDeleteAccount);
     });
   });
 }

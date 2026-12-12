@@ -1,9 +1,11 @@
+import 'package:lore/account_deletion.dart';
 import 'package:lore/app_config.dart';
 import 'package:lore/auth_widget.dart';
 import 'package:lore/drawer_widget.dart';
 import 'package:lore/file_drop_handlers.dart';
 import 'package:lore/lore_app_bar.dart';
 import 'package:lore/lore_controller.dart';
+import 'package:lore/privacy_policy_screen.dart';
 import 'package:lore/repo/firebase_lore_repo.dart';
 import 'package:lore/remark_entry_widget.dart';
 import 'package:lore/remark_list_widget.dart';
@@ -160,10 +162,38 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
       case LoreErrorKind.authRequired:
         return l10n?.signInToFavorites ??
             'Please sign in to favorite artifacts.';
+      case LoreErrorKind.accountDelete:
+        return l10n?.accountDeleteFailed ??
+            'Could not delete your account. Please try again.';
+      case LoreErrorKind.recentLoginRequired:
+        return l10n?.accountDeleteRequiresRecentLogin ??
+            'For security, deleting your account requires a recent sign-in. '
+                'Please sign out, sign back in, and try again.';
       case LoreErrorKind.unknown:
         // Unknown failures get the generic load message, not an auth
         // mislabel (review follow-up: don't imply a login problem).
         return l10n?.errorLoading ?? 'Could not load.';
+    }
+  }
+
+  /// Drawer "Delete account": gate the destructive sequence behind the
+  /// plainly-worded confirmation dialog, then run
+  /// [LoreController.deleteAccount] (favorites, then the Auth user). The
+  /// auth-state stream clears session state on success; failures reach the
+  /// user through the existing kind → ARB SnackBar path (including the
+  /// `requires-recent-login` guidance).
+  Future<void> _deleteAccountFlow() async {
+    final confirmed = await showAccountDeletionConfirmation(context);
+    if (!confirmed || !mounted) return;
+    final deleted = await _controller.deleteAccount();
+    if (deleted && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)?.accountDeleted ??
+              'Your account has been deleted.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -211,6 +241,8 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
               Navigator.of(context).pop();
               await _controller.select(artifact);
             },
+            onShowPrivacyPolicy: () => PrivacyPolicyScreen.show(context),
+            onRequestDeleteAccount: _deleteAccountFlow,
           ),
           body: CustomScrollView(
             slivers: [

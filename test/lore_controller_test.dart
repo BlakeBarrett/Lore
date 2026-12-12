@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:lore/app_config.dart';
 import 'package:lore/artifact.dart';
 import 'package:lore/lore_controller.dart';
 import 'package:lore/md5_utils.dart';
@@ -510,6 +511,90 @@ void main() {
       expect(controller.lastError, isNull);
     });
 
+    // Account deletion: repo favorites bulk-delete FIRST (the auth user is
+    // still signed in to authorize those writes), then AppConfig.deleteUser
+    // through the setMockServices seam. Firebase's `requires-recent-login`
+    // gets its own error kind so the view can give the retry guidance.
+    group('deleteAccount', () {
+      late FakeLoreRepo repo;
+      late FakeUser user;
+      late LoreController controller;
+      late List<String> callLog;
+
+      setUp(() {
+        callLog = [];
+        repo = FakeLoreRepo(callLog: callLog);
+        user = FakeUser(callLog: callLog);
+        AppConfig.setMockServices(auth: FakeFirebaseAuth(currentUser: user));
+        controller = LoreController(repo: repo);
+      });
+
+      tearDown(() {
+        controller.dispose();
+        AppConfig.clearMockServices();
+      });
+
+      test('deletes favorites then the auth user, clearing local state',
+          () async {
+        repo.favoritesToReturn = [knownArtifact];
+        await controller.loadFavorites();
+        expect(controller.favorites, hasLength(1));
+
+        final deleted = await controller.deleteAccount();
+
+        expect(deleted, isTrue);
+        expect(controller.lastError, isNull);
+        expect(user.deleteCalls, 1);
+        // Ordering: favorites must go while the account can still authorize.
+        expect(callLog, ['repo.deleteUserFavorites', 'auth.delete']);
+        expect(controller.favorites, isEmpty);
+      });
+
+      test('signed out: refuses without touching repo or auth', () async {
+        repo = FakeLoreRepo(userId: null, callLog: callLog);
+        controller.dispose();
+        controller = LoreController(repo: repo);
+
+        final deleted = await controller.deleteAccount();
+
+        expect(deleted, isFalse);
+        expect(controller.lastErrorKind, LoreErrorKind.authRequired);
+        expect(callLog, isEmpty);
+        expect(user.deleteCalls, 0);
+      });
+
+      test('requires-recent-login surfaces its own error kind', () async {
+        user = FakeUser(
+          callLog: callLog,
+          deleteError: FirebaseAuthException(
+            code: 'requires-recent-login',
+            message: 'This operation is sensitive and requires recent '
+                'authentication.',
+          ),
+        );
+        AppConfig.setMockServices(auth: FakeFirebaseAuth(currentUser: user));
+
+        final deleted = await controller.deleteAccount();
+
+        expect(deleted, isFalse);
+        expect(controller.lastErrorKind, LoreErrorKind.recentLoginRequired);
+        expect(controller.lastError, contains('requires-recent-login'));
+        // Favorites were already deleted — the retry (after re-sign-in) is
+        // idempotent, so partial completion is safe.
+        expect(repo.deleteUserFavoritesCalls, 1);
+      });
+
+      test('a favorites-delete backend failure aborts before auth delete',
+          () async {
+        repo.throwOnDeleteUserFavorites = StateError('db down');
+
+        final deleted = await controller.deleteAccount();
+
+        expect(deleted, isFalse);
+        expect(controller.lastErrorKind, LoreErrorKind.accountDelete);
+        expect(user.deleteCalls, 0);
+      });
+    });
   });
 }
 

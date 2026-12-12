@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lore/app_config.dart';
 import 'package:lore/auth_widget.dart';
 import 'package:lore/l10n/app_localizations.dart';
+import 'package:lore/privacy_policy_screen.dart';
 import 'package:mockito/mockito.dart';
 
 import 'firebase_auth_test.mocks.dart';
@@ -132,6 +133,21 @@ void main() {
       await tester.tap(find.text('Sign in with Google'));
       await tester.pumpAndSettle();
       expect(calls, 2);
+    });
+
+    testWidgets(
+        'links to the privacy policy (readable before any Google '
+        'account is shared)', (final tester) async {
+      await tester.pumpWidget(localized(
+          Scaffold(body: AuthWidget(onSignInWithGoogle: () async {}))));
+
+      expect(find.text('Privacy Policy'), findsOneWidget);
+
+      await tester.tap(find.text('Privacy Policy'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PrivacyPolicyScreen), findsOneWidget);
+      expect(find.textContaining('Last updated:'), findsOneWidget);
     });
   });
 

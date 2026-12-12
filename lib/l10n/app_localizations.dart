@@ -321,6 +321,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cool! I\'ll see you in the comments.'**
   String get onboardingSeeYouInTheComments;
+
+  /// Drawer/sign-in-screen link to the in-app privacy policy screen
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyPolicy;
+
+  /// Effective/last-updated date line at the top of the privacy policy (DRAFT — owner must set the real launch date)
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated: December 12, 2026'**
+  String get privacyEffectiveDate;
+
+  /// Privacy policy: intro paragraph
+  ///
+  /// In en, this message translates to:
+  /// **'Lore is a small app for having conversations about files. This policy explains what Lore stores about you, why, where, and for how long.'**
+  String get privacyIntro;
+
+  /// Privacy policy: heading for the data-collection section
+  ///
+  /// In en, this message translates to:
+  /// **'What we collect'**
+  String get privacyCollectionHeading;
+
+  /// Privacy policy: what data is collected
+  ///
+  /// In en, this message translates to:
+  /// **'When you sign in with Google, Lore receives your name, email address, and profile photo from your Google account through Firebase Authentication. When you use the app, Lore stores what you post: the file metadata you open (the file itself is never uploaded — only its hash and name), the remarks you write, and the artifacts you mark as favorites.'**
+  String get privacyCollectionBody;
+
+  /// Privacy policy: heading for the purpose section
+  ///
+  /// In en, this message translates to:
+  /// **'Why we collect it'**
+  String get privacyPurposeHeading;
+
+  /// Privacy policy: why the data is collected
+  ///
+  /// In en, this message translates to:
+  /// **'Your account identity is used only to attribute your posts, show you your own favorites, and keep your session signed in. Posted remarks and favorites exist to be shown to other Lore users — the app\'s whole purpose is a shared conversation around a file.'**
+  String get privacyPurposeBody;
+
+  /// Privacy policy: heading for the storage section
+  ///
+  /// In en, this message translates to:
+  /// **'Where your data is stored'**
+  String get privacyStorageHeading;
+
+  /// Privacy policy: where data is stored (Google Cloud / Firebase, project region)
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication data lives in Firebase Authentication and your posts live in Cloud Firestore, both operated by Google in the Google Cloud region selected for this project when its database was created (a choice fixed for the life of the project). Lore does not replicate your data to any other provider.'**
+  String get privacyStorageBody;
+
+  /// Privacy policy: heading for the auth provider section
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with Google'**
+  String get privacyAuthProviderHeading;
+
+  /// Privacy policy: what the Google auth provider shares
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in is handled by Google via Firebase Authentication. When you sign in, Google shares your name, email address, and profile photo with Lore; your Google password is never visible to Lore. Avatars are rendered from your email address via Gravatar.'**
+  String get privacyAuthProviderBody;
+
+  /// Privacy policy: heading for the retention section
+  ///
+  /// In en, this message translates to:
+  /// **'How long we keep it'**
+  String get privacyRetentionHeading;
+
+  /// Privacy policy: retention, including the plain disclosure that posted remarks are permanent and survive account deletion
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. IMPORTANT: remarks are permanent by design. Once you post a remark it cannot be edited or deleted by you or by us, and it remains publicly visible — attributed to your account\'s user ID — even after you delete your account. Please don\'t post anything you would want removed later.'**
+  String get privacyRetentionBody;
+
+  /// Privacy policy: heading for the ads/analytics section
+  ///
+  /// In en, this message translates to:
+  /// **'No ads, no third-party analytics'**
+  String get privacyAdsHeading;
+
+  /// Privacy policy: no ads/analytics yet; Crashlytics mentioned as forthcoming error reporting
+  ///
+  /// In en, this message translates to:
+  /// **'Lore shows no ads and runs no third-party analytics or tracking scripts. The operator may add crash reporting (Firebase Crashlytics) to collect technical error reports — device and stack-trace information, not your posts or browsing — when that service is enabled.'**
+  String get privacyAdsBody;
+
+  /// Privacy policy: heading for the security section
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get privacySecurityHeading;
+
+  /// Privacy policy: security posture (Firestore security rules)
+  ///
+  /// In en, this message translates to:
+  /// **'Lore\'s database enforces access rules on every read and write: favorites are readable and deletable only by their owner, remarks can only be posted under your own identity, and the app\'s keys are restricted to this site. No system is perfect, so please treat anything you post as public.'**
+  String get privacySecurityBody;
+
+  /// Privacy policy: heading for the contact section
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get privacyContactHeading;
+
+  /// Privacy policy: contact placeholder the owner must replace with a real email before launch
+  ///
+  /// In en, this message translates to:
+  /// **'Questions about this policy or your data: contact the site operator at [OWNER CONTACT EMAIL — to be added before launch].'**
+  String get privacyContactBody;
+
+  /// Drawer item that starts account deletion (destructive action)
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// Title of the account-deletion confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountDialogTitle;
+
+  /// Body of the account-deletion confirmation dialog — must state plainly that posted remarks remain permanent after deletion
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your sign-in and all of your favorites. It cannot be undone.\n\nYour posted remarks are NOT deleted: they remain permanently, attributed to your account\'s user ID, and will stay visible to everyone after your account is gone.'**
+  String get deleteAccountDialogBody;
+
+  /// Confirm button in the account-deletion dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccountConfirmButton;
+
+  /// Cancel button in the account-deletion dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get deleteAccountCancelButton;
+
+  /// Confirmation shown after a successful account deletion
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get accountDeleted;
+
+  /// Error shown when account deletion fails for a general reason
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete your account. Please try again.'**
+  String get accountDeleteFailed;
+
+  /// Guidance shown when Firebase rejects account deletion with 'requires recent login'
+  ///
+  /// In en, this message translates to:
+  /// **'For security, deleting your account requires a recent sign-in. Please sign out, sign back in, and try again.'**
+  String get accountDeleteRequiresRecentLogin;
 }
 
 class _AppLocalizationsDelegate

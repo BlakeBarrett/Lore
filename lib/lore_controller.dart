@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:regexpattern/regexpattern.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'app_config.dart';
 import 'artifact.dart';
 import 'hash_utils.dart';
 import 'md5_utils.dart';
@@ -134,6 +135,15 @@ enum LoreErrorKind {
   auth,
   notFound,
   authRequired,
+
+  /// A backend operation (account deletion) failed in a way the user can
+  /// retry — generic retry guidance, not a sign-in prompt.
+  accountDelete,
+
+  /// Firebase rejected a sensitive operation with `requires-recent-login`.
+  /// Distinct from [authRequired] (which means "sign in first"): here the
+  /// user IS signed in but must sign out and back in before retrying.
+  recentLoginRequired,
   unknown,
 }
 
@@ -381,6 +391,53 @@ class LoreController extends ChangeNotifier {
       }
     }
     _notify();
+  }
+
+  /// Deletes the signed-in user's account: first every favorite they own
+  /// (owner-deletable per the security rules), then the Firebase Auth user
+  /// itself. Remarks are NOT deleted — the owner's rules make them immutable
+  /// and non-deletable, and the privacy policy + confirmation dialog both
+  /// disclose that they outlive the account.
+  ///
+  /// Favorites go first because once the auth user is gone the client can
+  /// no longer authenticate its own favorites. Firebase may reject
+  /// [User.delete] with `requires-recent-login` for a stale session: that
+  /// surfaces as [LoreErrorKind.recentLoginRequired] so the view can give
+  /// the specific "sign out, sign back in, retry" guidance (a full
+  /// re-auth flow is deliberately NOT built for v1 — the favorites work is
+  /// already done and idempotent, so a retry is safe).
+  ///
+  /// Returns true only on full success; failures follow the existing
+  /// [lastError]/[errorSerial] pattern and touch no other state.
+  Future<bool> deleteAccount() async {
+    final userId = repo.userId;
+    if (userId == null) {
+      _fail('Sign in required to delete your account.',
+          LoreErrorKind.authRequired, 'signed out');
+      return false;
+    }
+    try {
+      await repo.deleteUserFavorites(userId: userId);
+      // Our own copy is gone with the account; do the same locally so the
+      // drawer can't show them while the auth stream settles.
+      _favorites.clear();
+      _favoritesOwner = null;
+      await AppConfig.deleteUser();
+      _lastError = null;
+      _notify();
+      return true;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        _fail('Account deletion requires a recent sign-in.',
+            LoreErrorKind.recentLoginRequired, e);
+      } else {
+        _fail('Could not delete your account.', LoreErrorKind.accountDelete, e);
+      }
+      return false;
+    } catch (e) {
+      _fail('Could not delete your account.', LoreErrorKind.accountDelete, e);
+      return false;
+    }
   }
 
   /// Drop-target entry point. The handlers forward their raw dropped

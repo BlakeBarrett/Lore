@@ -126,4 +126,97 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingSeeYouInTheComments =>
       'Cool! I\'ll see you in the comments.';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get privacyEffectiveDate => 'Last updated: December 12, 2026';
+
+  @override
+  String get privacyIntro =>
+      'Lore is a small app for having conversations about files. This policy explains what Lore stores about you, why, where, and for how long.';
+
+  @override
+  String get privacyCollectionHeading => 'What we collect';
+
+  @override
+  String get privacyCollectionBody =>
+      'When you sign in with Google, Lore receives your name, email address, and profile photo from your Google account through Firebase Authentication. When you use the app, Lore stores what you post: the file metadata you open (the file itself is never uploaded — only its hash and name), the remarks you write, and the artifacts you mark as favorites.';
+
+  @override
+  String get privacyPurposeHeading => 'Why we collect it';
+
+  @override
+  String get privacyPurposeBody =>
+      'Your account identity is used only to attribute your posts, show you your own favorites, and keep your session signed in. Posted remarks and favorites exist to be shown to other Lore users — the app\'s whole purpose is a shared conversation around a file.';
+
+  @override
+  String get privacyStorageHeading => 'Where your data is stored';
+
+  @override
+  String get privacyStorageBody =>
+      'Authentication data lives in Firebase Authentication and your posts live in Cloud Firestore, both operated by Google in the Google Cloud region selected for this project when its database was created (a choice fixed for the life of the project). Lore does not replicate your data to any other provider.';
+
+  @override
+  String get privacyAuthProviderHeading => 'Signing in with Google';
+
+  @override
+  String get privacyAuthProviderBody =>
+      'Sign-in is handled by Google via Firebase Authentication. When you sign in, Google shares your name, email address, and profile photo with Lore; your Google password is never visible to Lore. Avatars are rendered from your email address via Gravatar.';
+
+  @override
+  String get privacyRetentionHeading => 'How long we keep it';
+
+  @override
+  String get privacyRetentionBody =>
+      'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. IMPORTANT: remarks are permanent by design. Once you post a remark it cannot be edited or deleted by you or by us, and it remains publicly visible — attributed to your account\'s user ID — even after you delete your account. Please don\'t post anything you would want removed later.';
+
+  @override
+  String get privacyAdsHeading => 'No ads, no third-party analytics';
+
+  @override
+  String get privacyAdsBody =>
+      'Lore shows no ads and runs no third-party analytics or tracking scripts. The operator may add crash reporting (Firebase Crashlytics) to collect technical error reports — device and stack-trace information, not your posts or browsing — when that service is enabled.';
+
+  @override
+  String get privacySecurityHeading => 'Security';
+
+  @override
+  String get privacySecurityBody =>
+      'Lore\'s database enforces access rules on every read and write: favorites are readable and deletable only by their owner, remarks can only be posted under your own identity, and the app\'s keys are restricted to this site. No system is perfect, so please treat anything you post as public.';
+
+  @override
+  String get privacyContactHeading => 'Contact';
+
+  @override
+  String get privacyContactBody =>
+      'Questions about this policy or your data: contact the site operator at [OWNER CONTACT EMAIL — to be added before launch].';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountDialogTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountDialogBody =>
+      'This permanently deletes your sign-in and all of your favorites. It cannot be undone.\n\nYour posted remarks are NOT deleted: they remain permanently, attributed to your account\'s user ID, and will stay visible to everyone after your account is gone.';
+
+  @override
+  String get deleteAccountConfirmButton => 'Delete account';
+
+  @override
+  String get deleteAccountCancelButton => 'Cancel';
+
+  @override
+  String get accountDeleted => 'Your account has been deleted.';
+
+  @override
+  String get accountDeleteFailed =>
+      'Could not delete your account. Please try again.';
+
+  @override
+  String get accountDeleteRequiresRecentLogin =>
+      'For security, deleting your account requires a recent sign-in. Please sign out, sign back in, and try again.';
 }

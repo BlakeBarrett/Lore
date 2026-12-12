@@ -1,5 +1,6 @@
 import 'package:lore/app_config.dart';
 import 'package:lore/l10n/app_localizations.dart';
+import 'package:lore/privacy_policy_screen.dart';
 import 'package:flutter/material.dart';
 
 /// The v1 sign-in screen: Google Sign-In is the ONLY auth method.
@@ -126,8 +127,8 @@ class _AuthWidgetState extends State<AuthWidget> {
                 child: const SizedBox.shrink(),
               ),
             FilledButton.icon(
-              // WCAG 2.4.3: focus lands on the only action when the route
-              // opens; the button stays the single tab stop throughout.
+              // WCAG 2.4.3: focus lands on the primary action when the
+              // route opens (the privacy link stays a secondary tab stop).
               autofocus: true,
               onPressed: _busy ? null : _signIn,
               icon: _busy
@@ -140,6 +141,14 @@ class _AuthWidgetState extends State<AuthWidget> {
               label: Text(_busy
                   ? l10n?.signInBusy ?? 'Signing in…'
                   : l10n?.signInWithGoogle ?? 'Sign in with Google'),
+            ),
+            const SizedBox(height: 8),
+            // Sign-up disclosure: the policy is one tap from the moment a
+            // Google account is about to be shared with us (WCAG 2.4.4 —
+            // the link text says where it goes).
+            TextButton(
+              onPressed: () => PrivacyPolicyScreen.show(context),
+              child: Text(l10n?.privacyPolicy ?? 'Privacy Policy'),
             ),
           ],
         ),

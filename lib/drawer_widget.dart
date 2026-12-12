@@ -29,7 +29,9 @@ class DrawerWidget extends StatelessWidget {
       required this.favorites,
       required this.onLogout,
       required this.onShowAuthWidget,
-      required this.onShowArtifact});
+      required this.onShowArtifact,
+      required this.onShowPrivacyPolicy,
+      required this.onRequestDeleteAccount});
 
   final bool authenticated;
   final String? userEmail;
@@ -37,6 +39,14 @@ class DrawerWidget extends StatelessWidget {
   final void Function() onLogout;
   final void Function() onShowAuthWidget;
   final void Function(Artifact artifact) onShowArtifact;
+
+  /// Opens the in-app privacy policy screen (available to everyone,
+  /// signed-out users included — it's what they're consenting to).
+  final void Function() onShowPrivacyPolicy;
+
+  /// Starts the account-deletion flow (host shows the confirmation
+  /// dialog; the drawer itself never deletes anything).
+  final void Function() onRequestDeleteAccount;
 
   List<Widget> getFavoriteWidgets(
       final BuildContext context, final List<Artifact> favorites) {
@@ -142,6 +152,32 @@ class DrawerWidget extends StatelessWidget {
             onTap: () {
               Navigator.of(context).pop(context);
               onLogout();
+            },
+          ),
+          // Privacy policy: reachable by everyone, including signed-out
+          // visitors (the sign-in screen links here too).
+          ListTile(
+            title: Text(l10n?.privacyPolicy ?? 'Privacy Policy'),
+            onTap: () {
+              Navigator.of(context).pop(context);
+              onShowPrivacyPolicy();
+            },
+          ),
+          // Destructive action, styled as such (WCAG 1.4.1: icon + text,
+          // not color alone). Enabled only while signed in.
+          ListTile(
+            enabled: authenticated,
+            leading: Icon(
+              Icons.delete_forever,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            title: Text(
+              l10n?.deleteAccount ?? 'Delete account',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            onTap: () {
+              Navigator.of(context).pop(context);
+              onRequestDeleteAccount();
             },
           ),
           AboutListTile(

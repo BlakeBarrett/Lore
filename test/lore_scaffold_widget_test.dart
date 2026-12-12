@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lore/app_config.dart';
 import 'package:lore/artifact.dart';
 import 'package:lore/lore_app.dart';
 import 'package:lore/lore_controller.dart';
 import 'package:lore/l10n/app_localizations.dart';
+import 'package:lore/privacy_policy_screen.dart';
 import 'package:lore/remark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +183,136 @@ void main() {
 
       expect(find.byType(Drawer), findsOneWidget);
       expect(find.text('No favorite artifacts yet.'), findsOneWidget);
+    });
+
+    testWidgets('privacy policy is reachable from the drawer',
+        (final WidgetTester tester) async {
+      // email: '' → placeholder avatar, no Gravatar network fetch.
+      repo = FakeLoreRepo(email: '');
+      controller.dispose();
+      controller = LoreController(repo: repo);
+      await pumpScaffold(tester);
+      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Privacy Policy'));
+      await tester.pumpAndSettle();
+
+      // The policy screen replaced the scaffold on the same navigator…
+      expect(find.byType(PrivacyPolicyScreen), findsOneWidget);
+      // …and the load-bearing disclosure (remarks outlive everything) is
+      // rendered in plain text.
+      expect(find.text('Privacy Policy'), findsOneWidget);
+      expect(find.textContaining('remarks are permanent by design'),
+          findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(PrivacyPolicyScreen), findsNothing);
+    });
+  });
+
+  // Account deletion, exercised through the real wiring: drawer item →
+  // confirmation dialog → LoreController.deleteAccount (favorites via the
+  // fake repo, then AppConfig.deleteUser through the mocked FirebaseAuth).
+  group('account deletion (root view)', () {
+    late FakeUser user;
+    late List<String> callLog;
+
+    /// Signs the AppConfig seam in: currentUser → [FakeUser] so
+    /// AppConfig.isLoggedIn is true and user.delete() is observable.
+    /// `email: ''` keeps the drawer header on the placeholder icon (no
+    /// Gravatar network image in the test zone).
+    Future<void> pumpSignedInScaffold(final WidgetTester tester) async {
+      callLog = [];
+      user = FakeUser(callLog: callLog);
+      repo = FakeLoreRepo(email: '', callLog: callLog);
+      controller.dispose();
+      controller = LoreController(repo: repo);
+      AppConfig.setMockServices(auth: FakeFirebaseAuth(currentUser: user));
+      addTearDown(() => AppConfig.setMockServices(auth: FakeFirebaseAuth()));
+      await pumpScaffold(tester);
+      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('cancel in the dialog gates the destructive action',
+        (final WidgetTester tester) async {
+      await pumpSignedInScaffold(tester);
+
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+
+      // The consequence-stating dialog is up before anything happens.
+      expect(find.text('Delete your account?'), findsOneWidget);
+      expect(
+          find.textContaining(
+              'they remain permanently, attributed to your account'),
+          findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(repo.deleteUserFavoritesCalls, 0);
+      expect(user.deleteCalls, 0);
+    });
+
+    testWidgets('confirming deletes favorites then the auth user',
+        (final WidgetTester tester) async {
+      await pumpSignedInScaffold(tester);
+
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      // The confirm button shares its label with the (now-popped) drawer
+      // item; the drawer is gone so the dialog owns the text.
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+
+      expect(repo.deleteUserFavoritesCalls, 1);
+      expect(user.deleteCalls, 1);
+      expect(callLog, ['repo.deleteUserFavorites', 'auth.delete']);
+      expect(find.text('Your account has been deleted.'), findsOneWidget);
+
+      // Let the success SnackBar time out so no pending timer leaks.
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+        'requires-recent-login surfaces the localized re-sign-in '
+        'guidance', (final WidgetTester tester) async {
+      callLog = [];
+      user = FakeUser(
+        callLog: callLog,
+        deleteError: FirebaseAuthException(
+          code: 'requires-recent-login',
+          message: 'This operation is sensitive and requires recent '
+              'authentication.',
+        ),
+      );
+      repo = FakeLoreRepo(email: '', callLog: callLog);
+      controller.dispose();
+      controller = LoreController(repo: repo);
+      AppConfig.setMockServices(auth: FakeFirebaseAuth(currentUser: user));
+      addTearDown(() => AppConfig.setMockServices(auth: FakeFirebaseAuth()));
+      await pumpScaffold(tester);
+      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+
+      expect(
+          find.text('For security, deleting your account requires a recent '
+              'sign-in. Please sign out, sign back in, and try again.'),
+          findsOneWidget);
+      // Favorites work was already done; the retry after re-sign-in is safe.
+      expect(repo.deleteUserFavoritesCalls, 1);
+
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
     });
   });
 }
