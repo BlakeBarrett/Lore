@@ -41,7 +41,13 @@ Future<Artifact> artifactFromInput(
           Artifact(path: '', md5sum: value);
     } else if (value.isUri()) {
       return Artifact.fromURI(Uri.parse(value));
+    } else if (_existingFile(value) case final File dropped) {
+      // Desktop drag-and-drop hands over the dropped path as a plain String.
+      // Hash the file's CONTENTS (same as a real file drop), never the path
+      // text — two machines dropping the same file must join on one md5.
+      return Artifact.fromFile(dropped);
     } else {
+      // Not a path on this machine: arbitrary text stays hashed-as-text.
       return Artifact(path: value, md5sum: md5SumFor(value));
     }
   } else if (value is List) {
@@ -59,6 +65,23 @@ Future<Artifact> artifactFromInput(
     // Unrecognisable drop payload: fail loudly instead of minting a
     // meaningless hash artifact from `value.toString()`.
     throw ArgumentError('Cannot open dropped value: $value');
+  }
+}
+
+/// Returns [value] as a [File] when it names an existing regular file on this
+/// machine; null otherwise. Null on web (path strings from the web dropzone
+/// are filenames, not readable paths) and for syntactically invalid paths —
+/// `File` accepts almost any string, so those simply keep the old
+/// hashed-as-text behavior.
+File? _existingFile(final String value) {
+  if (kIsWeb || value.isEmpty) return null;
+  try {
+    if (FileSystemEntity.typeSync(value) != FileSystemEntityType.file) {
+      return null;
+    }
+    return File(value);
+  } catch (_) {
+    return null;
   }
 }
 

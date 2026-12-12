@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart' show User;
@@ -174,6 +175,24 @@ void main() {
       final artifact = await artifactFromInput('hello lore', repo);
       expect(artifact.path, 'hello lore');
       expect(artifact.md5sum, md5SumFor('hello lore'));
+    });
+
+    test('existing file path hashes the file CONTENTS, not the path string',
+        () async {
+      // Regression: desktop drag-and-drop forwards paths as Strings; the old
+      // String branch md5'd the path text, so the same file on two machines
+      // produced two different artifacts.
+      final dir = await Directory.systemTemp.createTemp('lore_drop');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/hello.txt')
+        ..writeAsStringSync('Hello, world!');
+
+      final artifact = await artifactFromInput(file.path, FakeLoreRepo());
+
+      expect(artifact.path, file.path);
+      expect(artifact.md5sum, '6cd3556deb0da54bca060b4c39479839');
+      expect(artifact.md5sum, isNot(md5SumFor(file.path)));
+      expect(artifact.sha256, isNotEmpty);
     });
 
     test('List takes the first Artifact', () async {
