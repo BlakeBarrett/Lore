@@ -1,0 +1,19 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "remarks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "artifactMd5",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
