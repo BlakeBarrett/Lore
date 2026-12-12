@@ -57,30 +57,30 @@ Work packages (each = one or more conventional commits on `main-2.0`):
 - [ ] Keep plugin and REST repo behavior aligned; update tests in `test/repo/`.
 
 ## WP-INFRA — Backend config, CI, cleanup
-- [ ] Commit `firestore.rules` (auth required; writes/deletes scoped to
+- [x] Commit `firestore.rules` (auth required; writes/deletes scoped to
       `request.auth.uid == resource.data.userId`; remarks readable by signed-in users;
-      artifacts: create allowed, `name`/`path` set-once — no renames by later openers)
-      and `firestore.indexes.json` (composite: `remarks.artifactMd5 ASC, createdAt DESC`);
-      wire both into `firebase.json` and a CI deploy step.
+      artifacts create-only, update/delete denied — immutable) and
+      `firestore.indexes.json` (composite: `remarks.artifactMd5 ASC, createdAt DESC`);
+      wired into `firebase.json`.
 - [ ] Add rules unit tests (`@firebase/rules-unit-testing` or Dart-side equivalent;
-      document in CI if emulator is required).
-- [ ] Commit `.firebaserc` (un-ignore `**/.firebaserc` in `.gitignore`; root-level
-      `!.firebaserc` exception is fine).
-- [ ] Purge Supabase remnants: remove `supabase.env` asset declaration
-      (`pubspec.yaml:100`), remove `flutter_dotenv` dep, delete CI placeholder steps
-      (`.github/workflows/ci.yml`), delete local `supabase.env` file.
-- [ ] CI: build `web` in CI; add `firebase hosting deploy` job (token via secrets);
-      fix push triggers (currently `[main, qwen3.8-27b-code-review]` — add
-      `main-2.0`, drop stale branch); deploy `firestore.rules`/indexes.
-- [ ] Un-ignore + restore Android Gradle wrapper (`gradlew`, `gradle-wrapper.jar`)
-      so a clean checkout can assemble an APK later.
-- [ ] `FIREBASE_MIGRATION_INSTRUCTIONS.md` → move to `docs/firebase-setup.md`
-      (dodges the `*FIREBASE*.md` gitignore pattern), commit it, update README links.
-- [ ] Web shell: real title/description/theme colors in `web/index.html` and
-      `web/manifest.json` (currently "A new Flutter project.").
-- [ ] Move `android/app/src/main/kotlin/com/example/lore/MainActivity.kt` →
-      `com/blakebarrett/lore/`.
-- [ ] Version to `1.0.0+2`; add `CHANGELOG.md`.
+      document in CI if emulator is required). **OPEN — needs emulator/Node setup.**
+- [x] Commit `.firebaserc` (default project `lore-5b6b8` — placeholder until Firestore
+      is provisioned; `**/.firebaserc` removed from `.gitignore`).
+- [x] Purge Supabase remnants: `supabase.env` asset declaration and `flutter_dotenv`
+      removed from pubspec; CI placeholder steps deleted. NOTE: local `supabase.env`
+      (gitignored, contains live-looking key) intentionally left on disk — owner to
+      decide on deletion.
+- [x] CI: push triggers now `[main, main-2.0]`; `flutter build web --release` added.
+      Deploy job is **manual `workflow_dispatch` only** (gated on `FIREBASE_TOKEN`),
+      not auto-on-push, until the backend is provisioned and secrets configured.
+- [ ] Restore Android Gradle wrapper binaries (`gradlew`, `gradle-wrapper.jar`):
+      gitignore lines removed, but binaries exist in neither checkout and `gradle`
+      isn't installed here. **OPEN — run `gradle wrapper` (Gradle 8.2) once and commit.**
+- [x] `FIREBASE_MIGRATION_INSTRUCTIONS.md` → `docs/firebase-setup.md`, README links updated.
+- [x] Web shell: real description + brand theme colors in `web/index.html` /
+      `web/manifest.json`.
+- [x] `MainActivity.kt` moved to `com/blakebarrett/lore/`.
+- [x] Version `1.0.0+2`; `CHANGELOG.md` added.
 
 ## WP-AUTH — Google Sign-In (after WP-APP + real Firebase config)
 - [ ] Google Sign-In as primary auth on web (`firebase_auth`
