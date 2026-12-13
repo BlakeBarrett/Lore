@@ -62,6 +62,39 @@ class DrawerWidget extends StatelessWidget {
     return widgets;
   }
 
+  /// Opens the about dialog from a plain ListTile so the row matches the
+  /// drawer's other rows (AboutListTile brought its own padding/typography —
+  /// owner report 2026-12-13: the drawer read as disjointed).
+  void _showAbout(
+      final BuildContext context, final AppLocalizations? l10n) {
+    showAboutDialog(
+        context: context,
+        applicationName: l10n?.appTitle ?? 'Lore',
+        children: <Widget>[
+          Semantics(
+            button: true,
+            label: l10n?.openSourceNote,
+            child: GestureDetector(
+              onTap: _launchGitHub,
+              child: Image.asset('assets/Lore_app_icon.png',
+                  width: _kAvatarSize,
+                  height: _kAvatarSize,
+                  semanticLabel: l10n?.appTitle),
+            ),
+          ),
+          Text(l10n?.copyright ?? ''),
+          Text(l10n?.openSourceNote ?? ''),
+          Semantics(
+            link: true,
+            child: GestureDetector(
+              onTap: _launchGitHub,
+              child: const Text(_kGitHubUrl),
+            ),
+          ),
+        ],
+      );
+  }
+
   Widget getAvatarFor(final String? email, final BuildContext context) {
     if (email == null || email.isEmpty) {
       return Icon(Icons.account_circle,
@@ -122,9 +155,14 @@ class DrawerWidget extends StatelessWidget {
                               children: [
                             getAvatarFor(userEmail, context),
                             const SizedBox(height: 8),
+                            // Signed-out visitors get a visible call-to-action
+                            // instead of an empty text row under the avatar.
                             Padding(
                               padding: const EdgeInsets.only(top: 8),
-                              child: Text(userEmail ?? '',
+                              child: Text(
+                                  authenticated
+                                      ? (userEmail ?? '')
+                                      : (l10n?.signIn ?? ''),
                                   style: Theme.of(context)
                                       .primaryTextTheme
                                       .titleSmall),
@@ -132,9 +170,12 @@ class DrawerWidget extends StatelessWidget {
                           ])))),
             ),
           ),
+          const Divider(height: 1, thickness: 1),
           if (favorites.isEmpty)
             ListTile(
               enabled: false,
+              leading: Icon(Icons.favorite_border,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
               title: Text(
                 l10n?.noFavoritesYet ?? '',
                 style: Theme.of(context).textTheme.bodyMedium,
@@ -146,8 +187,13 @@ class DrawerWidget extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               children: getFavoriteWidgets(context, favorites),
             ),
+          const Divider(height: 1, thickness: 1),
+          // Every action row carries a leading icon so titles align on one
+          // edge (owner report 2026-12-13: staggered left edges read as
+          // disjointed).
           ListTile(
             enabled: authenticated,
+            leading: const Icon(Icons.logout),
             title: Text(AppLocalizations.of(context)!.logout),
             onTap: () {
               Navigator.of(context).pop(context);
@@ -157,6 +203,7 @@ class DrawerWidget extends StatelessWidget {
           // Privacy policy: reachable by everyone, including signed-out
           // visitors (the sign-in screen links here too).
           ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
             title: Text(l10n?.privacyPolicy ?? 'Privacy Policy'),
             onTap: () {
               Navigator.of(context).pop(context);
@@ -180,30 +227,11 @@ class DrawerWidget extends StatelessWidget {
               onRequestDeleteAccount();
             },
           ),
-          AboutListTile(
-            applicationName: l10n?.appTitle ?? 'Lore',
-            aboutBoxChildren: [
-              Semantics(
-                button: true,
-                label: l10n?.openSourceNote,
-                child: GestureDetector(
-                  onTap: _launchGitHub,
-                  child: Image.asset('assets/Lore_app_icon.png',
-                      width: _kAvatarSize,
-                      height: _kAvatarSize,
-                      semanticLabel: l10n?.appTitle),
-                ),
-              ),
-              Text(l10n?.copyright ?? ''),
-              Text(l10n?.openSourceNote ?? ''),
-              Semantics(
-                link: true,
-                child: GestureDetector(
-                  onTap: _launchGitHub,
-                  child: const Text(_kGitHubUrl),
-                ),
-              ),
-            ],
+          const Divider(height: 1, thickness: 1),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(l10n?.aboutLore ?? 'About Lore'),
+            onTap: () => _showAbout(context, l10n),
           ),
         ],
       ),

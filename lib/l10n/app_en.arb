@@ -64,6 +64,10 @@
     "@copyright": {
         "description": "Copyright notice shown in the drawer footer"
     },
+    "aboutLore": "About Lore",
+    "@aboutLore": {
+        "description": "Title of the drawer row that opens the about dialog"
+    },
     "addRemarkTooltip": "Add a remark...",
     "@addRemarkTooltip": {
         "description": "Tooltip text for the add remark control"

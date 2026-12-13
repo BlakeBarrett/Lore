@@ -60,6 +60,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyright => 'Lore (c) 2024 Blake Barrett.';
 
   @override
+  String get aboutLore => 'About Lore';
+
+  @override
   String get addRemarkTooltip => 'Add a remark...';
 
   @override

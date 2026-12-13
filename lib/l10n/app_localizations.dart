@@ -196,6 +196,12 @@ abstract class AppLocalizations {
   /// **'Lore (c) 2024 Blake Barrett.'**
   String get copyright;
 
+  /// Title of the drawer row that opens the about dialog
+  ///
+  /// In en, this message translates to:
+  /// **'About Lore'**
+  String get aboutLore;
+
   /// Tooltip text for the add remark control
   ///
   /// In en, this message translates to:
