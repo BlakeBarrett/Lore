@@ -41,12 +41,33 @@ void main() {
   });
 
   test('SPA deep links fall back to index.html, fenced for robots', () async {
-    final response =
-        await get(handlerFor(buildDir.path), '/artifact/0123456789abcdef');
+    final response = await get(
+        handlerFor(buildDir.path), '/0123456789abcdef0123456789abcdef');
     expect(response.statusCode, 200);
     expect((await response.readAsString()), contains('Lore'));
     // Content fence (owner policy): robots may index the homepage only.
     expect(response.headers['x-robots-tag'], 'noindex, nofollow');
+  });
+
+  test('legacy /artifact/<md5> 301s to the suppressed shape', () async {
+    const String md5 = '0123456789abcdef0123456789abcdef';
+    final response = await get(handlerFor(buildDir.path), '/artifact/$md5');
+    expect(response.statusCode, 301);
+    expect(response.headers['location'], '/$md5');
+    // Trailing slash and uppercase hex land on the same target.
+    final slashed = await get(handlerFor(buildDir.path), '/artifact/$md5/');
+    expect(slashed.headers['location'], '/$md5');
+    final upper =
+        await get(handlerFor(buildDir.path), '/artifact/${md5.toUpperCase()}');
+    expect(upper.headers['location'], '/$md5');
+  });
+
+  test('a non-md5 /artifact/ path is not redirected', () async {
+    // Short segments were never valid deep links; let the SPA fallback
+    // answer rather than invent a redirect target.
+    final response = await get(handlerFor(buildDir.path), '/artifact/tooshort');
+    expect(response.statusCode, 200);
+    expect(response.headers['location'], isNull);
   });
 
   test('the homepage shell stays indexable (no X-Robots-Tag)', () async {

@@ -101,9 +101,10 @@ State:
   2026-12-13 and deployed to prod as r8 (lore-server-00010-9kw) — prod
   reports `locked: false`, lock screen unreachable there by design.
 - Since then, both dev and prod have shipped: Google avatar (prod r9),
-  artifact deep-link URLs `/artifact/<md5>` (`feat/artifact-url`, reviewed
-  on dev-r5, prod r10; server needed no change — the SPA fallback already
-  serves those paths noindexed), and the in-repo `LoreSearchBar` replacing
+  artifact deep-link URLs (owner: segment suppressed 2026-12-13 — the
+  address is the bare root hash `/<md5>`; the server 301s the earlier
+  `/artifact/<md5>` shape; reviewed on dev-r5, prod r10), and the in-repo
+  `LoreSearchBar` replacing
   the abandoned `anim_search_bar` (centered-geometry fix + hint-clip fix,
   reviewed on dev-r8, prod r11 = lore-server-00013-pw7).
 - Firefox Focus (iOS) white-page report 2026-12-13: root cause still open;

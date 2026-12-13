@@ -51,6 +51,11 @@ Handler buildLoreServer({
         path == '/ready' ||
         path == '/mcp' ||
         path.startsWith('/v1/');
+    // Legacy deep-link shape: /artifact/<md5> -> /<md5> (owner decision
+    // 2026-12-13: the segment is suppressed). 301 keeps links shared while
+    // the old shape was live permanent, even without JS.
+    final String? legacy = _legacyArtifactRedirect(path);
+    if (legacy != null) return Response.movedPermanently(legacy);
     if (!isApi && staticHandler != null) return staticHandler(request);
     if (!isApi && staticDir != null) {
       // Dev fallback: build dir configured but absent.
@@ -302,7 +307,7 @@ Handler? _staticHandler(final String? staticDir, final Logger logger) {
     if (response.statusCode != 404 || _looksLikeAsset(request.url.path)) {
       return response;
     }
-    // SPA deep link (/artifact/<md5>, /favorites, …): serve index.html so
+    // SPA deep link (root `/<md5>` hash, /favorites, …): serve index.html so
     // client-side routing owns the path. The X-Robots-Tag is the content
     // fence (owner decision 2026-12-13): robots may crawl the homepage
     // shell only — deep links are noindex even if a JS-rendering bot
@@ -320,3 +325,13 @@ Handler? _staticHandler(final String? staticDir, final Logger logger) {
 /// 404ing those is correct — only extensionless routes get the index
 /// fallback, so a bad asset URL never masquerades as HTML.
 bool _looksLikeAsset(final String path) => path.split('/').last.contains('.');
+
+/// Legacy deep-link shape `/artifact/<32-hex-md5>` (optional trailing
+/// slash) → the segment-suppressed `/md5` (owner decision 2026-12-13);
+/// null for anything else.
+final RegExp _legacyArtifactPath = RegExp(r'^/artifact/([a-fA-F0-9]{32})/?$');
+
+String? _legacyArtifactRedirect(final String path) {
+  final RegExpMatch? match = _legacyArtifactPath.firstMatch(path);
+  return match == null ? null : '/${match.group(1)!.toLowerCase()}';
+}

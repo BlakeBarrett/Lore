@@ -41,29 +41,29 @@ void main() {
 
   group('parseArtifactPath', () {
     test('a valid artifact path yields the md5', () {
-      expect(parseArtifactPath('/artifact/$md5'), md5);
+      expect(parseArtifactPath('/$md5'), md5);
     });
 
     test('a trailing slash is tolerated', () {
-      expect(parseArtifactPath('/artifact/$md5/'), md5);
+      expect(parseArtifactPath('/$md5/'), md5);
     });
 
     test('uppercase hex is normalized to lowercase', () {
-      expect(parseArtifactPath('/artifact/${md5.toUpperCase()}'), md5);
+      expect(parseArtifactPath('/${md5.toUpperCase()}'), md5);
     });
 
     test('non-artifact paths yield null', () {
       expect(parseArtifactPath('/'), isNull);
       expect(parseArtifactPath('/favorites'), isNull);
-      expect(parseArtifactPath('/artifact'), isNull);
-      expect(parseArtifactPath('/artifact/'), isNull);
       expect(parseArtifactPath('/mcp'), isNull);
+      // The legacy shape is the server's redirect job, not the client's.
+      expect(parseArtifactPath('/artifact/$md5'), isNull);
     });
 
     test('wrong-length or non-hex md5 yields null', () {
-      expect(parseArtifactPath('/artifact/abc123'), isNull); // too short
-      expect(parseArtifactPath('/artifact/$md5' 'a'), isNull); // too long
-      expect(parseArtifactPath('/artifact/z${md5.substring(1)}'), isNull);
+      expect(parseArtifactPath('/abc123'), isNull); // too short
+      expect(parseArtifactPath('/$md5' 'a'), isNull); // too long
+      expect(parseArtifactPath('/z${md5.substring(1)}'), isNull);
     });
   });
 
@@ -72,8 +72,8 @@ void main() {
       expect(parseArtifactPath(artifactPath(md5)), md5);
     });
 
-    test('the shape is /artifact/<md5>', () {
-      expect(artifactPath(md5), '/artifact/$md5');
+    test('the shape is /<md5> (segment suppressed)', () {
+      expect(artifactPath(md5), '/$md5');
     });
   });
 
