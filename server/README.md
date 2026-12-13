@@ -26,9 +26,12 @@ dart pub get
 dart run bin/server.dart        # http://localhost:8080
 ```
 
-With no `GOOGLE_APPLICATION_CREDENTIALS` the API is an `InMemoryLoreApi`
-(data dies with the process) and mutations answer 503 (`auth_unconfigured`)
-unless you also set `FIREBASE_PROJECT_ID` (then token verification is live).
+With no `GOOGLE_APPLICATION_CREDENTIALS` (and not on Cloud Run) the API is an
+`InMemoryLoreApi` (data dies with the process) and mutations answer 503
+(`auth_unconfigured`) unless you also set `FIREBASE_PROJECT_ID` (then token
+verification is live). On Cloud Run (`K_SERVICE` set) with
+`FIREBASE_PROJECT_ID`, the API is Firestore-backed automatically via the
+metadata server and the container's own service account — no key file.
 `/` answers a "no web build" hint until you point `STATIC_DIR` at a build:
 
 ```sh
@@ -50,25 +53,26 @@ dart format --output=none --set-exit-if-changed .
 | --- | --- | --- |
 | `PORT` | `8080` | listen port (Cloud Run injects it) |
 | `FIREBASE_PROJECT_ID` | — | OIDC audience for ID tokens + Firestore database id. Unset ⇒ mutations 503 |
-| `GOOGLE_APPLICATION_CREDENTIALS` | — | service-account JSON path (ADC). Set ⇒ Firestore-backed API; unset ⇒ in-memory |
+| `GOOGLE_APPLICATION_CREDENTIALS` | — | service-account JSON path (ADC). Set ⇒ Firestore-backed API; unset on Cloud Run ⇒ Firestore via metadata server; unset elsewhere ⇒ in-memory |
 | `STATIC_DIR` | `static/web` | web build served at `/` (Docker puts it there); absent dir ⇒ dev hint |
 | `FIREBASE_SIGNING_KEYS_URL` | Firebase cert endpoint | override for the ID-token signing-key source (JWKS or kid→PEM-map) |
 
 The server refuses to boot if credentials are set without a project id
 (half-configured backend beats silent fallback).
 
-## Deploy (blocked on console work — APIs not enabled yet)
+## Deploy (live: lore-server in us-central1)
 
-1. **Console (user/Hermes):** upgrade `lore-5b6b8` to Blaze; enable Cloud
-   Run + Artifact Registry + Cloud Build APIs; create docker repo `lore`;
-   pick region + custom domain (add it to Firebase Auth authorized domains).
-2. Build from the **repo root**: `docker build -f server/Dockerfile -t lore-server .`
-   (stage 1 `flutter build web`, stage 2 `dart compile exe`, runtime is
-   `debian:bookworm-slim` with the binary + `/static/web`).
-3. Push to `<region>-docker.pkg.dev/<project>/lore/lore-server` and deploy
+1. **Console (done):** Blaze; Cloud Run + Artifact Registry + Cloud Build
+   APIs; docker repo `lore`; region us-central1. Custom domain mapping and
+   Firebase Auth authorized domains are still open (loreapp.xyz).
+2. `flutter build web --release` on host/CI first (the Dockerfile copies
+   `build/web`; see `.github/workflows/deploy-cloudrun.yml`).
+3. Push to `us-central1-docker.pkg.dev/lore-5b6b8/lore/lore-server` and deploy
    with `.github/workflows/deploy-cloudrun.yml` (`workflow_dispatch` only;
-   its header lists the required secrets/IAM and the Secret Manager wiring
-   for `GOOGLE_APPLICATION_CREDENTIALS`).
+   its header lists the required secrets/IAM). No
+   `GOOGLE_APPLICATION_CREDENTIALS` needed on Cloud Run — the metadata
+   server provides credentials for the container's service account (which
+   needs `datastore.user`; the default compute SA has `roles/editor`).
 4. Domain mapping: map the chosen domain to the service, then the app's
    Firebase/Google OAuth redirect config must include it.
 

@@ -2,15 +2,23 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:googleapis_auth/auth_io.dart'
-    show clientViaServiceAccount, ServiceAccountCredentials;
+    show
+        AutoRefreshingAuthClient,
+        clientViaMetadataServer,
+        clientViaServiceAccount,
+        ServiceAccountCredentials;
 import 'package:logging/logging.dart';
 import 'package:lore_server/lore_server.dart';
 
 /// Cloud Run entrypoint. Config comes from the environment (README covers
 /// every variable). With `GOOGLE_APPLICATION_CREDENTIALS` +
-/// `FIREBASE_PROJECT_ID` the API is Firestore-backed and ID tokens are
-/// verified against Google's certificates; without them the server boots
-/// in dev mode (in-memory API, mutations answer 503).
+/// `FIREBASE_PROJECT_ID` the API is Firestore-backed via a service-account
+/// key file; with only `FIREBASE_PROJECT_ID` on Cloud Run (`K_SERVICE` set)
+/// it is Firestore-backed via the metadata server using the container's own
+/// service account — and boot fails loudly if those credentials can't be
+/// obtained (a silently in-memory API 404s everything in production).
+/// With neither, the server boots in dev mode (in-memory API, mutations
+/// answer 503).
 Future<void> main(final List<String> args) async {
   _setupLogging();
   final log = Logger('lore_server.boot');
@@ -23,13 +31,20 @@ Future<void> main(final List<String> args) async {
     exit(64); // EX_USAGE
   }
 
+  final onCloudRun = Platform.environment.containsKey('K_SERVICE');
   final LoreApi api;
   final TokenVerifier verifier;
-  if (config.hasFirestoreBackend) {
-    final credentials = ServiceAccountCredentials.fromJson(
-        File(config.serviceAccountCredentialsPath!).readAsStringSync());
-    final authClient = await clientViaServiceAccount(
-        credentials, <String>[FirestoreLoreApi.datastoreScope]);
+  if (config.hasFirestoreBackend ||
+      (config.firebaseProjectId != null && onCloudRun)) {
+    // Firestore-backed. Credentials: explicit service-account key file when
+    // configured, else the metadata server (Cloud Run attaches the
+    // container's service account there — full-scope token, auto-refreshed).
+    final authClient = config.serviceAccountCredentialsPath == null
+        ? await _metadataClientOrDie(log)
+        : await clientViaServiceAccount(
+            ServiceAccountCredentials.fromJson(
+                File(config.serviceAccountCredentialsPath!).readAsStringSync()),
+            <String>[FirestoreLoreApi.datastoreScope]);
     api = FirestoreLoreApi(
         projectId: config.firebaseProjectId!, client: authClient);
     verifier = FirebaseIdTokenVerifier(
@@ -40,7 +55,8 @@ Future<void> main(final List<String> args) async {
       ),
     );
     log.info('Firestore-backed API for project '
-        '"${config.firebaseProjectId}" (service-account ADC).');
+        '"${config.firebaseProjectId}" '
+        '(${config.serviceAccountCredentialsPath == null ? "metadata-server ADC" : "service-account key"}).');
   } else {
     api = InMemoryLoreApi();
     verifier = config.firebaseProjectId == null
@@ -76,6 +92,20 @@ Future<void> main(final List<String> args) async {
     await server.close(force: true);
     exit(0);
   });
+}
+
+/// Metadata-server ADC for the container's own service account. On Cloud Run
+/// this must succeed — refusing to serve in-memory data beats booting a
+/// server that 404s every read.
+Future<AutoRefreshingAuthClient> _metadataClientOrDie(final Logger log) async {
+  try {
+    return await clientViaMetadataServer();
+  } on Exception catch (e) {
+    log.severe('FIREBASE_PROJECT_ID is set on Cloud Run but the metadata '
+        'server did not yield credentials for the container service account '
+        '— refusing to start with an in-memory API. Error: $e');
+    exit(70); // EX_SOFTWARE
+  }
 }
 
 void _setupLogging() {
