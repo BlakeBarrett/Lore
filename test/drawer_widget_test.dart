@@ -231,4 +231,85 @@ void main() {
       verifyZeroInteractions(onRequestDeleteAccount);
     });
   });
+
+  // Owner decision 2026-12-13: sign-in is Google-only, so the drawer avatar
+  // is the Google account photo; Gravatar (email-derived) and the generic
+  // icon are fallbacks, in that order.
+  group('drawer avatar (Google photo first)', () {
+    const String googlePhoto =
+        'https://lh3.googleusercontent.com/a/test-avatar';
+    // Distinct from googlePhoto on purpose: the success test caches a 200
+    // for that URL in the shared image cache, and a cache hit would skip
+    // the network entirely (no error, no fallback).
+    const String brokenPhoto =
+        'https://lh3.googleusercontent.com/a/broken-avatar';
+    const String gravatarUrl = 'https://www.gravatar.com/avatar/'
+        '55502f40dc8b7c769880b10874abc9d0?s=100'; // md5(test@example.com)
+
+    Iterable<String> networkImageUrls(final WidgetTester tester) => tester
+        .widgetList<Image>(find.byType(Image))
+        .map((final Image img) =>
+            img.image is NetworkImage ? (img.image as NetworkImage).url : null)
+        .whereType<String>();
+
+    Future<void> pumpDrawer(final WidgetTester tester,
+        {final String email = 'test@example.com',
+        final String photo = ''}) async {
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: DrawerWidget(
+            userEmail: email,
+            userPhotoUrl: photo,
+            authenticated: true,
+            favorites: const [],
+            onLogout: MockFunction().call,
+            onShowAuthWidget: MockFunction().call,
+            onShowArtifact: (final _) => MockFunction().call,
+            onShowPrivacyPolicy: MockFunction().call,
+            onRequestDeleteAccount: MockFunction().call,
+          ),
+        ),
+      ));
+    }
+
+    testWidgets('Google photo is used when present (no Gravatar fetch)',
+        (final WidgetTester tester) async {
+      nock('https://lh3.googleusercontent.com')
+          .get('/a/test-avatar')
+          .reply(200, imageBytes);
+      await pumpDrawer(tester, photo: googlePhoto);
+      await tester.pump();
+      expect(networkImageUrls(tester), contains(googlePhoto));
+      expect(
+          networkImageUrls(tester)
+              .any((final String u) => u.contains('gravatar.com')),
+          isFalse);
+    });
+
+    testWidgets('without a photo, the email-derived Gravatar is used',
+        (final WidgetTester tester) async {
+      await pumpDrawer(tester);
+      await tester.pump();
+      expect(networkImageUrls(tester), contains(gravatarUrl));
+    });
+
+    testWidgets('a failed Google photo falls back to Gravatar',
+        (final WidgetTester tester) async {
+      nock('https://lh3.googleusercontent.com')
+          .get('/a/broken-avatar')
+          .reply(500, '');
+      await pumpDrawer(tester, photo: brokenPhoto);
+      await tester.pumpAndSettle();
+      expect(networkImageUrls(tester), contains(gravatarUrl));
+    });
+
+    testWidgets('no photo and no email: generic account icon',
+        (final WidgetTester tester) async {
+      await pumpDrawer(tester, email: '', photo: '');
+      expect(find.byIcon(Icons.account_circle), findsOneWidget);
+      expect(networkImageUrls(tester), isEmpty);
+    });
+  });
 }

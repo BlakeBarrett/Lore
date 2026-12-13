@@ -178,11 +178,17 @@ abstract class AppLocalizations {
   /// **'Sign-in failed. Please try again.'**
   String get signInFailed;
 
-  /// Attribution label for avatars provided by Gravatar
+  /// Attribution label for avatars provided by Gravatar (fallback when the Google photo is unavailable)
   ///
   /// In en, this message translates to:
   /// **'Avatars by Gravatar'**
   String get avatarsByGravatar;
+
+  /// Tooltip/accessibility label for the drawer avatar sourced from the signed-in user's Google account
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo from your Google account'**
+  String get avatarFromGoogle;
 
   /// Note indicating Lore is open source on GitHub
   ///
@@ -391,7 +397,7 @@ abstract class AppLocalizations {
   /// Privacy policy: what the Google auth provider shares
   ///
   /// In en, this message translates to:
-  /// **'Sign-in is handled by Google via Firebase Authentication. When you sign in, Google shares your name, email address, and profile photo with Lore; your Google password is never visible to Lore. Avatars are rendered from your email address via Gravatar.'**
+  /// **'Sign-in is handled by Google via Firebase Authentication. When you sign in, Google shares your name, email address, and profile photo with Lore; your Google password is never visible to Lore. Your avatar is your Google profile photo; if it is unavailable, a Gravatar image derived from your email address is shown instead.'**
   String get privacyAuthProviderBody;
 
   /// Privacy policy: heading for the retention section

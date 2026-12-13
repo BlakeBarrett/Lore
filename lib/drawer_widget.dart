@@ -25,6 +25,7 @@ class DrawerWidget extends StatelessWidget {
   const DrawerWidget(
       {super.key,
       this.userEmail = '',
+      this.userPhotoUrl = '',
       this.authenticated = true,
       required this.favorites,
       required this.onLogout,
@@ -35,6 +36,10 @@ class DrawerWidget extends StatelessWidget {
 
   final bool authenticated;
   final String? userEmail;
+
+  /// Profile photo of the signed-in user (Google account photo via Firebase
+  /// Auth). Preferred over the Gravatar fallback when non-empty.
+  final String? userPhotoUrl;
   final List<Artifact> favorites;
   final void Function() onLogout;
   final void Function() onShowAuthWidget;
@@ -65,37 +70,71 @@ class DrawerWidget extends StatelessWidget {
   /// Opens the about dialog from a plain ListTile so the row matches the
   /// drawer's other rows (AboutListTile brought its own padding/typography —
   /// owner report 2026-12-13: the drawer read as disjointed).
-  void _showAbout(
-      final BuildContext context, final AppLocalizations? l10n) {
+  void _showAbout(final BuildContext context, final AppLocalizations? l10n) {
     showAboutDialog(
-        context: context,
-        applicationName: l10n?.appTitle ?? 'Lore',
-        children: <Widget>[
-          Semantics(
-            button: true,
-            label: l10n?.openSourceNote,
-            child: GestureDetector(
-              onTap: _launchGitHub,
-              child: Image.asset('assets/Lore_app_icon.png',
-                  width: _kAvatarSize,
-                  height: _kAvatarSize,
-                  semanticLabel: l10n?.appTitle),
-            ),
+      context: context,
+      applicationName: l10n?.appTitle ?? 'Lore',
+      children: <Widget>[
+        Semantics(
+          button: true,
+          label: l10n?.openSourceNote,
+          child: GestureDetector(
+            onTap: _launchGitHub,
+            child: Image.asset('assets/Lore_app_icon.png',
+                width: _kAvatarSize,
+                height: _kAvatarSize,
+                semanticLabel: l10n?.appTitle),
           ),
-          Text(l10n?.copyright ?? ''),
-          Text(l10n?.openSourceNote ?? ''),
-          Semantics(
-            link: true,
-            child: GestureDetector(
-              onTap: _launchGitHub,
-              child: const Text(_kGitHubUrl),
-            ),
+        ),
+        Text(l10n?.copyright ?? ''),
+        Text(l10n?.openSourceNote ?? ''),
+        Semantics(
+          link: true,
+          child: GestureDetector(
+            onTap: _launchGitHub,
+            child: const Text(_kGitHubUrl),
           ),
-        ],
-      );
+        ),
+      ],
+    );
   }
 
-  Widget getAvatarFor(final String? email, final BuildContext context) {
+  /// Avatar for the drawer header, in priority order (owner decision
+  /// 2026-12-13: sign-in is Google-only, so the Google profile photo IS the
+  /// account's avatar):
+  /// 1. the Google photoURL Firebase carries from the account;
+  /// 2. a Gravatar derived from the email (accounts without a photo, or a
+  ///    photo that fails to load);
+  /// 3. the generic account icon (signed out / anonymous guests).
+  Widget getAvatarFor(
+      final String? email, final String? photoUrl, final BuildContext context) {
+    if (photoUrl != null && photoUrl.isNotEmpty) {
+      final AppLocalizations? l10n = AppLocalizations.of(context);
+      final String label =
+          l10n?.avatarFromGoogle ?? 'Profile photo from your Google account';
+      return ClipOval(
+        child: Tooltip(
+          message: label,
+          child: Image.network(
+            photoUrl,
+            fit: BoxFit.cover,
+            width: _kAvatarSize,
+            height: _kAvatarSize,
+            // WCAG 1.1.1: the avatar stands in for the account identity.
+            semanticLabel: label,
+            // A broken/unreachable Google photo must not leave a blank
+            // header: fall through to the Gravatar/icon chain.
+            errorBuilder: (final _, final __, final ___) =>
+                _fallbackAvatarFor(email, context),
+          ),
+        ),
+      );
+    }
+    return _fallbackAvatarFor(email, context);
+  }
+
+  /// Gravatar (when an email exists) or the generic icon.
+  Widget _fallbackAvatarFor(final String? email, final BuildContext context) {
     if (email == null || email.isEmpty) {
       return Icon(Icons.account_circle,
           size: _kAvatarSize, color: Theme.of(context).primaryIconTheme.color);
@@ -153,7 +192,7 @@ class DrawerWidget extends StatelessWidget {
                           child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                            getAvatarFor(userEmail, context),
+                            getAvatarFor(userEmail, userPhotoUrl, context),
                             const SizedBox(height: 8),
                             // Signed-out visitors get a visible call-to-action
                             // instead of an empty text row under the avatar.

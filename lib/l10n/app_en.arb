@@ -54,7 +54,11 @@
     },
     "avatarsByGravatar": "Avatars by Gravatar",
     "@avatarsByGravatar": {
-        "description": "Attribution label for avatars provided by Gravatar"
+        "description": "Attribution label for avatars provided by Gravatar (fallback when the Google photo is unavailable)"
+    },
+    "avatarFromGoogle": "Profile photo from your Google account",
+    "@avatarFromGoogle": {
+        "description": "Tooltip/accessibility label for the drawer avatar sourced from the signed-in user's Google account"
     },
     "openSourceNote": "Lore is Open Source, available on GitHub.",
     "@openSourceNote": {
@@ -176,7 +180,7 @@
     "@privacyAuthProviderHeading": {
         "description": "Privacy policy: heading for the auth provider section"
     },
-    "privacyAuthProviderBody": "Sign-in is handled by Google via Firebase Authentication. When you sign in, Google shares your name, email address, and profile photo with Lore; your Google password is never visible to Lore. Avatars are rendered from your email address via Gravatar.",
+    "privacyAuthProviderBody": "Sign-in is handled by Google via Firebase Authentication. When you sign in, Google shares your name, email address, and profile photo with Lore; your Google password is never visible to Lore. Your avatar is your Google profile photo; if it is unavailable, a Gravatar image derived from your email address is shown instead.",
     "@privacyAuthProviderBody": {
         "description": "Privacy policy: what the Google auth provider shares"
     },

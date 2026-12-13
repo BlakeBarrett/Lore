@@ -255,6 +255,8 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
           drawer: DrawerWidget(
             authenticated: AppConfig.isLoggedIn,
             userEmail: repo.userEmail,
+            // Google account photo (v1's only sign-in): preferred avatar.
+            userPhotoUrl: AppConfig.photoURL ?? '',
             favorites: _controller.favorites,
             onLogout: () => AppConfig.signOut(),
             onShowAuthWidget: () {

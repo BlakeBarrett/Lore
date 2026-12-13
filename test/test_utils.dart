@@ -52,6 +52,12 @@ class FakeUser implements User {
   @override
   String? get email => 'test@example.com';
 
+  /// The scaffold build reads photoURL for the drawer avatar (Google photo
+  /// first, Gravatar fallback). These tests don't assert avatars — null
+  /// keeps them on the email/icon path.
+  @override
+  String? get photoURL => null;
+
   @override
   Future<void> delete() async {
     if (deleteError != null) throw deleteError!;

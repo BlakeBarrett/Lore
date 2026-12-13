@@ -54,6 +54,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get avatarsByGravatar => 'Avatars by Gravatar';
 
   @override
+  String get avatarFromGoogle => 'Profile photo from your Google account';
+
+  @override
   String get openSourceNote => 'Lore is Open Source, available on GitHub.';
 
   @override
@@ -166,7 +169,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyAuthProviderBody =>
-      'Sign-in is handled by Google via Firebase Authentication. When you sign in, Google shares your name, email address, and profile photo with Lore; your Google password is never visible to Lore. Avatars are rendered from your email address via Gravatar.';
+      'Sign-in is handled by Google via Firebase Authentication. When you sign in, Google shares your name, email address, and profile photo with Lore; your Google password is never visible to Lore. Your avatar is your Google profile photo; if it is unavailable, a Gravatar image derived from your email address is shown instead.';
 
   @override
   String get privacyRetentionHeading => 'How long we keep it';
