@@ -64,12 +64,33 @@ going forward.** Guests now load artifacts signed-out on loreapp.xyz; the
 client still maps permission-denied on writes to a generic "Could not load"
 — worth a follow-up to say "please sign in".
 
-## #2b — Dev environment (owner ask, deferred until prod ships)
+## #2b — Dev environment — IN PROGRESS 2026-12-13 (one DNS record + console items open)
 
-Owner wants `dev.loreapp.xyz` on a SEPARATE container (Prod = @). Plan when
-scheduled: second Cloud Run service + own domain mapping (own cert,
-provisioning took ~2h for apex) + decide Firestore isolation (separate DB vs
-project vs prefixed collections).
+Owner decisions: `dev.loreapp.xyz` on a SEPARATE container; **same Firestore
+as prod (canonical persistence)** — dev is for exercising upcoming API/MCP/
+web endpoints, not for a data sandbox (smoke-test hygiene rules still apply!);
+ingress **auth-gated + user whitelist** (Cloud Run IAM `roles/run.invoker`;
+currently ONLY `user:blake.dude@gmail.com` bound — anonymous gets 403).
+
+State:
+- Service `lore-server-dev` (us-central1), scale-to-zero, same r6 image;
+  env `FIREBASE_PROJECT_ID=lore-5b6b8`,
+  `MCP_ALLOWED_HOSTS=dev.loreapp.xyz,loreapp.xyz,lore-server-dev-746892433042.us-central1.run.app`.
+  Verified anonymous 403 / Blake identity-token 200.
+- Domain mapping created (`gcloud beta run domain-mappings create` — this
+  gcloud version needs **beta** for domain-mappings). Cert waits on DNS.
+- **Open (Blake): Namecheap CNAME Host `dev` → `ghs.googlehosted.com`**; then
+  cert issues (apex took ~2 h last time). Also add `dev.loreapp.xyz` to
+  Firebase Auth authorized domains + `https://dev.loreapp.xyz` to the
+  "Lore web" OAuth client's Authorized JavaScript origins (Google Sign-In
+  inside the dev SPA).
+- Dev deploy flow = same as prod but tag `dev-rN` and service
+  `lore-server-dev`; built from whatever branch is under test. gcloud note:
+  this version has no `run services create` (use `deploy`), and
+  `--set-env-vars` can't carry commas in values (use YAML `services replace`).
+- Reminder: dev shares prod Firestore AND `firestore.rules` — server-side
+  experiments needing rule changes can't be isolated here; rules remain
+  Blake+Hermes-owned.
 
 ## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6, revision lore-server-00008-lst)
 
