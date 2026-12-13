@@ -102,8 +102,14 @@ State:
   reports `locked: false`, lock screen unreachable there by design.
 - Since then, both dev and prod have shipped: Google avatar (prod r9),
   artifact deep-link URLs `/artifact/<md5>` (`feat/artifact-url`, reviewed
-  on dev-r5, prod r10 = lore-server-00012-th6; server needed no change —
-  the SPA fallback already serves those paths noindexed).
+  on dev-r5, prod r10; server needed no change — the SPA fallback already
+  serves those paths noindexed), and the in-repo `LoreSearchBar` replacing
+  the abandoned `anim_search_bar` (centered-geometry fix + hint-clip fix,
+  reviewed on dev-r8, prod r11 = lore-server-00013-pw7).
+- Firefox Focus (iOS) white-page report 2026-12-13: root cause still open;
+  dev+prod now render a visible startup-failure screen / JS banner instead
+  of white (lib/startup_error.dart + web/index.html error listener) so the
+  next failed visit reports the cause. Owner retry pending.
 - Domain mapping created (`gcloud beta run domain-mappings create` — this
   gcloud version needs **beta** for domain-mappings). Cert issued ~50 min
   after DNS landed; Blake reports browser resolution still pending.
@@ -118,7 +124,7 @@ State:
   experiments needing rule changes can't be isolated here; rules remain
   Blake+Hermes-owned.
 
-## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6; prod now r12 = lore-server-00012-th6, shipped Google avatar + artifact deep-link URLs)
+## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6; prod now r13 = lore-server-00013-pw7)
 
 Read-only, public, stateless Streamable HTTP (JSON-RPC 2.0 over POST), tools
 `lore_get_artifact` / `lore_get_remarks` — see `server/README.md` +
