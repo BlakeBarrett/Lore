@@ -97,7 +97,9 @@ State:
   anon `/v1` + `/mcp` 401, off-list token 403 naming uid, health 200.
   env `FIREBASE_PROJECT_ID=lore-5b6b8`, `DEV_ALLOWED_UIDS=<Blake uid>`,
   `MCP_ALLOWED_HOSTS=dev.loreapp.xyz,loreapp.xyz,lore-server-dev-746892433042.us-central1.run.app`.
-- Lock screen ships in dev-r3 (branch `feat/dev-uid-gate`).
+- Lock screen ships in dev-r3; `feat/dev-uid-gate` merged to main-2.0
+  2026-12-13 and deployed to prod as r8 (lore-server-00010-9kw) — prod
+  reports `locked: false`, lock screen unreachable there by design.
 - Domain mapping created (`gcloud beta run domain-mappings create` — this
   gcloud version needs **beta** for domain-mappings). Cert issued ~50 min
   after DNS landed; Blake reports browser resolution still pending.
@@ -113,7 +115,7 @@ State:
   experiments needing rule changes can't be isolated here; rules remain
   Blake+Hermes-owned.
 
-## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6, revision lore-server-00008-lst)
+## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6; prod now r8 = lore-server-00010-9kw)
 
 Read-only, public, stateless Streamable HTTP (JSON-RPC 2.0 over POST), tools
 `lore_get_artifact` / `lore_get_remarks` — see `server/README.md` +
