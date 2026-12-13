@@ -170,7 +170,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyRetentionBody =>
-      'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. IMPORTANT: remarks are permanent by design. Once you post a remark it cannot be edited or deleted by you or by us, and it remains publicly visible — attributed to your account\'s user ID — even after you delete your account. Please don\'t post anything you would want removed later.';
+      'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited. You may delete your own remarks at any time; nobody else can. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account\'s user ID, after your account is gone.';
 
   @override
   String get privacyAdsHeading => 'No ads, no third-party analytics';
@@ -208,6 +208,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountCancelButton => 'Cancel';
+
+  @override
+  String get deleteRemarkTooltip => 'Delete your remark';
+
+  @override
+  String get deleteRemarkTitle => 'Delete your remark?';
+
+  @override
+  String get deleteRemarkConfirmButton => 'Delete';
+
+  @override
+  String get deleteRemarkCancelButton => 'Cancel';
+
+  @override
+  String get remarkDeleteFailed =>
+      'Could not delete your remark. Please try again.';
+
+  @override
+  String get remarkDeleteOnlyOwn => 'You can only delete your own remarks.';
 
   @override
   String get accountDeleted => 'Your account has been deleted.';

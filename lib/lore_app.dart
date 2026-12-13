@@ -162,6 +162,9 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
       case LoreErrorKind.authRequired:
         return l10n?.signInToFavorites ??
             'Please sign in to favorite artifacts.';
+      case LoreErrorKind.remarkDelete:
+        return l10n?.remarkDeleteFailed ??
+            'Could not delete your remark. Please try again.';
       case LoreErrorKind.accountDelete:
         return l10n?.accountDeleteFailed ??
             'Could not delete your account. Please try again.';
@@ -291,6 +294,9 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
                 emptyMessage: artifact == null
                     ? null
                     : AppLocalizations.of(context)!.noRemarksYet,
+                // Author-only delete (rules enforce authorship server-side);
+                // onboarding dummy rows can't delete (they carry no doc id).
+                onAuthorDelete: _controller.deleteRemark,
               ),
             ],
           ),

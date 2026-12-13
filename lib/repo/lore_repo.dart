@@ -14,15 +14,21 @@ abstract class LoreRepo {
 
   Future<List<Remark>> loadRemarks({required final String md5sum});
 
-  /// Appends a remark. Remarks are permanent, post-only entries: the
-  /// Firestore security rules make the `remarks` collection immutable
-  /// (`allow update, delete: if false`), so the repo intentionally has no
-  /// remark delete/update surface.
+  /// Appends a remark. Remarks are permanent to everyone but their author:
+  /// the Firestore security rules deny remark updates for everyone and deny
+  /// deletes except by the author (`allow delete: if isOwner()`, owner
+  /// decision 2026-12-12). The repo exposes create and author-delete only —
+  /// no update surface.
   Future<void> saveRemark({
     required final String remark,
     required final String? md5sum,
     required final String? userId,
   });
+
+  /// Deletes one remark by document id. The security rules reject this
+  /// unless the caller's uid matches the remark's `userId`, so callers must
+  /// treat a [FirebaseException] `permission-denied` as "not your remark".
+  Future<void> deleteRemark({required final String remarkId});
 
   Future<void> addToFavorites({
     required final Artifact? artifact,

@@ -42,9 +42,13 @@ class RemarkList extends StatelessWidget {
     required this.remarks,
     required this.userId,
     this.emptyMessage,
+    this.onAuthorDelete,
   });
   final List<Remark>? remarks;
   final String? userId;
+
+  /// Forwarded to each row: author-only delete (see [RemarkWidget]).
+  final Future<bool> Function(Remark remark)? onAuthorDelete;
 
   /// Shown as a tile when [remarks] holds no entries — the caller passes
   /// `l10n.noRemarksYet` for a real artifact so an empty thread is a visible
@@ -77,6 +81,7 @@ class RemarkList extends StatelessWidget {
           return RemarkWidget(
             remark: remark,
             currentUser: userId ?? '',
+            onAuthorDelete: onAuthorDelete,
           );
         },
         childCount: firstSpacerIndex + 1,

@@ -397,7 +397,7 @@ abstract class AppLocalizations {
   /// Privacy policy: retention, including the plain disclosure that posted remarks are permanent and survive account deletion
   ///
   /// In en, this message translates to:
-  /// **'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. IMPORTANT: remarks are permanent by design. Once you post a remark it cannot be edited or deleted by you or by us, and it remains publicly visible — attributed to your account\'s user ID — even after you delete your account. Please don\'t post anything you would want removed later.'**
+  /// **'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited. You may delete your own remarks at any time; nobody else can. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account\'s user ID, after your account is gone.'**
   String get privacyRetentionBody;
 
   /// Privacy policy: heading for the ads/analytics section
@@ -465,6 +465,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get deleteAccountCancelButton;
+
+  /// Tooltip for the author-only delete button on a remark row
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your remark'**
+  String get deleteRemarkTooltip;
+
+  /// Title of the delete-remark confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your remark?'**
+  String get deleteRemarkTitle;
+
+  /// Confirm button in the delete-remark dialog (destructive)
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteRemarkConfirmButton;
+
+  /// Cancel button in the delete-remark dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get deleteRemarkCancelButton;
+
+  /// Error shown when deleting a remark fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete your remark. Please try again.'**
+  String get remarkDeleteFailed;
+
+  /// Shown when a delete is attempted for a remark the caller did not author
+  ///
+  /// In en, this message translates to:
+  /// **'You can only delete your own remarks.'**
+  String get remarkDeleteOnlyOwn;
 
   /// Confirmation shown after a successful account deletion
   ///

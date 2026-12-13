@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'app_config.dart';
 import 'artifact.dart';
 import 'hash_utils.dart';
+import 'remark.dart';
 import 'md5_utils.dart';
 import 'repo/lore_repo.dart';
 
@@ -135,6 +136,10 @@ enum LoreErrorKind {
   auth,
   notFound,
   authRequired,
+
+  /// A remark author-delete failed (backend error, or the rules rejected the
+  /// delete because the remark belongs to someone else).
+  remarkDelete,
 
   /// A backend operation (account deletion) failed in a way the user can
   /// retry — generic retry guidance, not a sign-in prompt.
@@ -374,6 +379,41 @@ class LoreController extends ChangeNotifier {
       return true;
     } catch (e) {
       _fail('Could not save your remark.', LoreErrorKind.save, e);
+      return false;
+    }
+  }
+
+  /// Deletes one of the current user's own remarks (owner policy
+  /// 2026-12-12: remarks are permanent to everyone except the author, who
+  /// may remove their own). The Firestore rules enforce authorship
+  /// server-side; the local check only avoids a doomed round-trip and keeps
+  /// the UI honest. Returns true when the remark is gone (including the
+  /// already-deleted case), false with a surfaced failure otherwise.
+  Future<bool> deleteRemark(final Remark remark) async {
+    final artifact = _artifact;
+    final id = remark.id;
+    if (artifact == null || id == null || id.isEmpty) return false;
+    final uid = repo.userId;
+    if (uid == null || remark.author != uid) {
+      _fail('You can only delete your own remarks.', LoreErrorKind.remarkDelete,
+          StateError('not signed in, or remark belongs to another user'));
+      return false;
+    }
+    final md5sum = artifact.md5sum;
+    try {
+      await repo.deleteRemark(remarkId: id);
+      final remarks = await repo.loadRemarks(md5sum: md5sum);
+      // Stale-selection guard, same contract as addRemark: the server-side
+      // delete is keyed to this artifact and stands regardless; only the
+      // published view is conditional.
+      if (identical(_artifact, artifact)) {
+        artifact.remarks = remarks;
+      }
+      _lastError = null;
+      _notify();
+      return true;
+    } catch (e) {
+      _fail('Could not delete your remark.', LoreErrorKind.remarkDelete, e);
       return false;
     }
   }

@@ -58,14 +58,14 @@ void main() {
     });
 
     testWidgets(
-        'discloses plainly that remarks are permanent and survive '
-        'account deletion', (final WidgetTester tester) async {
+        'discloses that remarks are un-editable, author-deletable, and '
+        'survive account deletion', (final WidgetTester tester) async {
       await openPolicy(tester);
 
       for (var i = 0;
           i < 10 &&
               find
-                  .textContaining('remarks are permanent by design')
+                  .textContaining('Remarks:')
                   .evaluate()
                   .isEmpty;
           i++) {
@@ -73,10 +73,16 @@ void main() {
             find.byType(SingleChildScrollView), const Offset(0, -400));
         await tester.pumpAndSettle();
       }
+      // Both halves of the retention disclosure (policy 2026-12-12): you can
+      // delete your own but never edit, and account deletion keeps remarks.
+      expect(
+          find.textContaining('a remark can never be edited. You may delete '
+              'your own remarks at any time; nobody else can.'),
+          findsOneWidget);
       expect(
           find.textContaining(
-              'it remains publicly visible — attributed to your account\'s '
-              'user ID — even after you delete your account'),
+              'remarks you posted are NOT deleted with it — they remain '
+              'publicly visible, attributed to your account\'s user ID'),
           findsOneWidget);
     });
 

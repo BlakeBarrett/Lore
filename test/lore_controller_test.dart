@@ -291,6 +291,76 @@ void main() {
           [const Remark.simple(text: 'saved', id: 'doc-7')]);
     });
 
+    group('deleteRemark', () {
+      test('deletes the author\'s remark and republishes the thread',
+          () async {
+        final repo = FakeLoreRepo(); // userId: user-1
+        final controller = LoreController(repo: repo);
+        addTearDown(controller.dispose);
+
+        await controller.select(knownArtifact);
+        final mine = Remark(
+            'mine', 'user-1', DateTime.utc(2026), 'doc-9');
+        final theirs =
+            Remark('theirs', 'other', DateTime.utc(2026), 'doc-10');
+        repo.remarksToReturn = [mine, theirs];
+        await controller.addRemark('mine'); // republishes thread
+
+        // Post-delete reload returns the thread WITHOUT the deleted row.
+        repo.remarksToReturn = [theirs];
+        final ok = await controller.deleteRemark(mine);
+
+        expect(ok, isTrue);
+        expect(repo.deletedRemarkIds, ['doc-9']);
+        expect(controller.lastError, isNull);
+        expect(controller.artifact?.remarks, [theirs]);
+      });
+
+      test('refuses to delete another user\'s remark without calling the repo',
+          () async {
+        final repo = FakeLoreRepo();
+        final controller = LoreController(repo: repo);
+        addTearDown(controller.dispose);
+
+        await controller.select(knownArtifact);
+        final theirs =
+            Remark('theirs', 'other', DateTime.utc(2026), 'doc-10');
+
+        expect(await controller.deleteRemark(theirs), isFalse);
+        expect(repo.deletedRemarkIds, isEmpty);
+        expect(controller.lastErrorKind, LoreErrorKind.remarkDelete);
+      });
+
+      test('backend permission-denied surfaces as remarkDelete', () async {
+        final repo = FakeLoreRepo();
+        final controller = LoreController(repo: repo);
+        addTearDown(controller.dispose);
+
+        await controller.select(knownArtifact);
+        repo.throwOnDeleteRemark = FirebaseException(
+            plugin: 'cloud_firestore', code: 'permission-denied');
+
+        expect(
+            await controller
+                .deleteRemark(Remark('mine', 'user-1', DateTime.utc(2026), 'd')),
+            isFalse);
+        expect(controller.lastErrorKind, LoreErrorKind.remarkDelete);
+      });
+
+      test('a remark without a document id cannot be deleted', () async {
+        final repo = FakeLoreRepo();
+        final controller = LoreController(repo: repo);
+        addTearDown(controller.dispose);
+
+        await controller.select(knownArtifact);
+        expect(
+            await controller.deleteRemark(
+                Remark('no id', 'user-1', DateTime.utc(2026))),
+            isFalse);
+        expect(repo.deletedRemarkIds, isEmpty);
+      });
+    });
+
     test(
         'addRemark publishes remarks only while the artifact is still selected (stale-write guard)',
         () async {

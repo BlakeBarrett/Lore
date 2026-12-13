@@ -200,10 +200,10 @@ void main() {
 
       // The policy screen replaced the scaffold on the same navigator…
       expect(find.byType(PrivacyPolicyScreen), findsOneWidget);
-      // …and the load-bearing disclosure (remarks outlive everything) is
-      // rendered in plain text.
+      // …and the load-bearing disclosure (remarks survive account deletion)
+      // is rendered in plain text.
       expect(find.text('Privacy Policy'), findsOneWidget);
-      expect(find.textContaining('remarks are permanent by design'),
+      expect(find.textContaining('remarks you posted are NOT deleted'),
           findsOneWidget);
 
       await tester.pageBack();

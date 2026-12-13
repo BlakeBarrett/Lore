@@ -74,12 +74,48 @@ void main() {
       ));
     });
 
-    testWidgets('remarks are permanent: no delete affordance for the author',
+    testWidgets('author-only delete: affordance renders for own remarks only',
         (final WidgetTester tester) async {
-      // Firestore rules make remarks immutable (`allow update, delete:
-      // if false`), so even the author's own remark must render no delete
-      // affordance — a visible one would only fail with a permission error.
+      // Policy 2026-12-12: remarks are permanent except the author may
+      // delete their own (rules enforce authorship). The row must offer the
+      // affordance ONLY for the current user's own, document-backed remark.
       final Remark own = Remark('mine', 'me', DateTime.utc(2026), 'doc-1');
+      final Remark theirs =
+          Remark('theirs', 'other', DateTime.utc(2026), 'doc-2');
+
+      Future<void> pump(final WidgetTester tester,
+          {final Future<bool> Function(Remark)? onDelete}) async {
+        await tester.pumpWidget(MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                RemarkList(
+                  remarks: <Remark>[own, theirs],
+                  userId: 'me',
+                  onAuthorDelete: onDelete,
+                ),
+              ],
+            ),
+          ),
+        ));
+      }
+
+      await pump(tester, onDelete: (final r) async => true);
+      expect(find.text('mine'), findsOneWidget);
+      // Exactly one delete button — on my row, not on the other's.
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+
+      // No handler supplied (e.g. signed-out): affordance disappears.
+      await pump(tester);
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+    });
+
+    testWidgets('delete confirms before calling, cancels silently',
+        (final WidgetTester tester) async {
+      final deleted = <Remark>[];
+      final own = Remark('mine', 'me', DateTime.utc(2026), 'doc-1');
 
       await tester.pumpWidget(MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -90,18 +126,55 @@ void main() {
               RemarkList(
                 remarks: <Remark>[own],
                 userId: 'me',
+                onAuthorDelete: (final r) async {
+                  deleted.add(r);
+                  return true;
+                },
               ),
             ],
           ),
         ),
       ));
 
-      // The remark itself renders (author row + text), but no menu, icon,
-      // or delete label anywhere.
-      expect(find.text('mine'), findsOneWidget);
-      expect(find.byType(PopupMenuButton<String>), findsNothing);
-      expect(find.byIcon(Icons.delete), findsNothing);
-      expect(find.text('Delete'), findsNothing);
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete your remark?'), findsOneWidget);
+
+      // Cancel first: nothing deleted.
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(deleted, isEmpty);
+
+      // Then confirm: the handler runs for exactly this remark.
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(deleted.map((final r) => r.id), ['doc-1']);
+    });
+
+    testWidgets('onboarding dummy rows never get a delete affordance',
+        (final WidgetTester tester) async {
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (final context) => CustomScrollView(
+              slivers: [
+                RemarkList(
+                  remarks:
+                      localizedOnboardingRemarks(AppLocalizations.of(context)!),
+                  userId: 'me',
+                  onAuthorDelete: (final r) async => true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ));
+      // Dummy rows carry no document id: no row is deletable.
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
     });
 
     group('CommentInputArea', () {

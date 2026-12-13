@@ -116,6 +116,13 @@ class FirebaseLoreRepo implements LoreRepo {
     }
   }
 
+  @override
+  Future<void> deleteRemark({required final String remarkId}) async {
+    // Rules enforce authorship (`allow delete: if isOwner()`); a caller who
+    // is not the author gets permission-denied from Firestore.
+    await _firestore.collection('remarks').doc(remarkId).delete();
+  }
+
   // --- Favorite operations (replaces getfavoriteartifactsfor RPC) ---
 
   @override

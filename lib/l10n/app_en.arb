@@ -180,7 +180,7 @@
     "@privacyRetentionHeading": {
         "description": "Privacy policy: heading for the retention section"
     },
-    "privacyRetentionBody": "Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. IMPORTANT: remarks are permanent by design. Once you post a remark it cannot be edited or deleted by you or by us, and it remains publicly visible — attributed to your account's user ID — even after you delete your account. Please don't post anything you would want removed later.",
+    "privacyRetentionBody": "Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited. You may delete your own remarks at any time; nobody else can. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account's user ID, after your account is gone.",
     "@privacyRetentionBody": {
         "description": "Privacy policy: retention, including the plain disclosure that posted remarks are permanent and survive account deletion"
     },
@@ -227,6 +227,30 @@
     "deleteAccountCancelButton": "Cancel",
     "@deleteAccountCancelButton": {
         "description": "Cancel button in the account-deletion dialog"
+    },
+    "deleteRemarkTooltip": "Delete your remark",
+    "@deleteRemarkTooltip": {
+        "description": "Tooltip for the author-only delete button on a remark row"
+    },
+    "deleteRemarkTitle": "Delete your remark?",
+    "@deleteRemarkTitle": {
+        "description": "Title of the delete-remark confirmation dialog"
+    },
+    "deleteRemarkConfirmButton": "Delete",
+    "@deleteRemarkConfirmButton": {
+        "description": "Confirm button in the delete-remark dialog (destructive)"
+    },
+    "deleteRemarkCancelButton": "Cancel",
+    "@deleteRemarkCancelButton": {
+        "description": "Cancel button in the delete-remark dialog"
+    },
+    "remarkDeleteFailed": "Could not delete your remark. Please try again.",
+    "@remarkDeleteFailed": {
+        "description": "Error shown when deleting a remark fails"
+    },
+    "remarkDeleteOnlyOwn": "You can only delete your own remarks.",
+    "@remarkDeleteOnlyOwn": {
+        "description": "Shown when a delete is attempted for a remark the caller did not author"
     },
     "accountDeleted": "Your account has been deleted.",
     "@accountDeleted": {
