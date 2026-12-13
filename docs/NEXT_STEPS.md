@@ -103,8 +103,8 @@ State:
 - Since then, both dev and prod have shipped: Google avatar (prod r9),
   artifact deep-link URLs (owner: segment suppressed 2026-12-13 — the
   address is the bare root hash `/<md5>`; the server 301s the earlier
-  `/artifact/<md5>` shape; reviewed on dev-r5, prod r10), and the in-repo
-  `LoreSearchBar` replacing
+  `/artifact/<md5>` shape; suppression reviewed on dev-r9, prod r12), and
+  the in-repo `LoreSearchBar` replacing
   the abandoned `anim_search_bar` (centered-geometry fix + hint-clip fix,
   reviewed on dev-r8, prod r11 = lore-server-00013-pw7).
 - Firefox Focus (iOS) white-page report 2026-12-13: root cause still open;
@@ -125,7 +125,7 @@ State:
   experiments needing rule changes can't be isolated here; rules remain
   Blake+Hermes-owned.
 
-## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6; prod now r13 = lore-server-00013-pw7)
+## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6; prod now r14 = lore-server-00014-rz6)
 
 Read-only, public, stateless Streamable HTTP (JSON-RPC 2.0 over POST), tools
 `lore_get_artifact` / `lore_get_remarks` — see `server/README.md` +
