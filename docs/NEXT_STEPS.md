@@ -25,35 +25,33 @@ last night unless marked otherwise.
   immutable-remarks rules, composite index, Anonymous+Email+Password+Google,
   "Lore web" OAuth client. Blaze attached.
 
-## #1 — Custom domain loreapp.xyz (the current blocker, 2 human steps)
+## #1 — Custom domain loreapp.xyz (mapping DONE; cert pending on DNS)
 
-Cloud Run refuses the mapping until `loreapp.xyz` is verified in Google Search
-Console to blake.dude@gmail.com (`gcloud domains list-user-verified` confirms
-it is NOT yet). DNS is at Namecheap (registrar-servers.com NS; expires
-2027-02-16). Zone is prepped: apex `A` is empty (parking record removed),
-`www` still points at the old parking IP 192.64.119.254, apex TXT is only
-Namecheap SPF.
+State as of 2026-12-13 ~06:00:
 
-Full instructions are in `.hermes/HANDOFF.md` → Open requests. Summary:
+- `loreapp.xyz` **verified** in Google Search Console (TXT
+  `google-site-verification=K4Zz…` at apex — keep it).
+- **Apex mapping created** (`lore-server`, us-central1). Namecheap has the
+  4 apex A records `216.239.32.21 / .34.21 / .36.21 / .38.21` — live at the
+  authoritative NS. Mapping status: `CertificatePending` → cert provisions
+  automatically; watch with
+  `gcloud beta run domain-mappings describe --domain=loreapp.xyz --region=us-central1 --project=lore-5b6b8`.
+- **www mapping created** (same service). DNS NOT yet done: at Namecheap,
+  DELETE the parking `A` record for `www` (→ 192.64.119.254), then add
+  `CNAME`, Host `www`, Value `ghs.googlehosted.com.`
+- **NEXT AGENT ACTION on resume**: `curl -sI https://loreapp.xyz/health` —
+  when 200, run the live-Firestore smoke again against the new origin (see
+  proven recipe in git log for 08df51d / docs above), then:
+- **Still open (console, Hermes/Blake):** add `loreapp.xyz` AND
+  `www.loreapp.xyz` to **Firebase Auth → Settings → Authorized domains**.
+  Without this, Google Sign-In fails on the new origin. OAuth client JS
+  origins already include `https://loreapp.xyz`; `www` origin may need
+  adding at console.cloud.google.com → Credentials → "Lore web".
+- Then update `firebase.json`/docs if the app's self-URL or OAuth config
+  references the `.run.app` host anywhere.
 
-1. **Search Console** (Chrome as blake.dude@gmail.com):
-   <https://search.google.com/search-console/welcome> → add **Domain**
-   property `loreapp.xyz` → copy the `google-site-verification=…` TXT value.
-2. **Namecheap → loreapp.xyz → Advanced DNS**: add it as `TXT`, Host `@`.
-3. Then the agent runs:
-   `gcloud beta run domain-mappings create --service=lore-server --domain=loreapp.xyz --region=us-central1 --project=lore-5b6b8`
-   → prints Cloud Run's **apex A-record IP(s)** → user adds them at Namecheap
-   (`A`, Host `@`) → cert provisions automatically (`domain-mappings describe
-   --domain=loreapp.xyz --region=us-central1` to watch; can take ~15 min).
-4. After https://loreapp.xyz serves: add `loreapp.xyz` (+`www` if mapped) to
-   **Firebase Auth → Settings → Authorized domains** (console-only step —
-   Hermes/Blake). The OAuth client's JS origins **already include**
-   `https://loreapp.xyz`, so no OAuth-client edit needed for the apex.
-   Optional: also verify/map `www.loreapp.xyz` (separate mapping; `www`
-   currently still on the parking IP).
-
-Until the domain is live, Google Sign-In cannot work in production (the
-`.run.app` URL is not an authorized origin; `loreapp.xyz` is).
+Until the domain is live end-to-end, Google Sign-In cannot work in
+production (the `.run.app` URL is not an authorized origin; `loreapp.xyz` is).
 
 ## #2 — firestore.rules divergence (owner-managed — do NOT edit)
 
