@@ -10,6 +10,8 @@ import 'package:shelf_static/shelf_static.dart';
 import '../api/lore_api.dart';
 import '../auth/auth_middleware.dart';
 import '../auth/token_verifier.dart';
+import '../mcp/mcp_handler.dart';
+import '../mcp/rate_limiter.dart';
 import 'errors.dart';
 import 'middleware.dart';
 
@@ -21,9 +23,11 @@ Handler buildLoreServer({
   required final TokenVerifier tokenVerifier,
   final String? staticDir,
   final Logger? logger,
+  final Set<String> mcpAllowedHosts = const <String>{'loreapp.xyz'},
 }) {
   final log = logger ?? Logger('lore_server');
-  final router = _buildRouter(api: api, tokenVerifier: tokenVerifier);
+  final router = _buildRouter(
+      api: api, tokenVerifier: tokenVerifier, mcpAllowedHosts: mcpAllowedHosts);
 
   final staticHandler = _staticHandler(staticDir, log);
 
@@ -72,6 +76,7 @@ Future<HttpServer> serveLoreServer({
 Router _buildRouter({
   required final LoreApi api,
   required final TokenVerifier tokenVerifier,
+  required final Set<String> mcpAllowedHosts,
 }) {
   final router = Router(
     notFoundHandler: (final Request request) => errorResponse(404, 'not_found',
@@ -190,14 +195,12 @@ Router _buildRouter({
     }),
   );
 
-  // MCP surface is reserved for a later version (docs/openapi.yaml).
+  // Read-only MCP server (stateless Streamable HTTP). Rate limited per
+  // client IP; DNS-rebinding host guard inside the handler.
   router.all(
       '/mcp',
-      (final Request request) => errorResponse(
-          501,
-          'not_implemented',
-          'the /mcp surface is reserved for a later release',
-          requestIdOf(request)));
+      buildMcpHandler(
+          api: api, limiter: RateLimiter(), allowedHosts: mcpAllowedHosts));
 
   return router;
 }
@@ -242,7 +245,7 @@ Future<Object?> _readJsonBody(final Request request) async {
   }
 }
 
-bool _isMd5(final String value) => RegExp(r'^[0-9a-fA-F]{32}$').hasMatch(value);
+bool _isMd5(final String value) => isValidMd5(value);
 
 bool _isRemarkId(final String value) =>
     RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(value);

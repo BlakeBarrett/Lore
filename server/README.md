@@ -14,8 +14,27 @@ lib/lore_server.dart   public surface (buildLoreServer, LoreApi, TokenVerifier �
 lib/src/api/           LoreApi seam: Firestore REST impl + in-memory impl
 lib/src/auth/          Firebase ID-token verification (Google certs, injectable)
 lib/src/http/          shelf wiring: routes, error envelope, request-id, static SPA
-test/                  57 tests — all hermetic (no network, no credentials)
+lib/src/mcp/           read-only MCP server (stateless Streamable HTTP) + rate limiter
+test/                  84 tests — all hermetic (no network, no credentials)
 Dockerfile             multi-stage web build + AOT server binary (context = repo root)
+```
+
+## MCP endpoint (`/mcp`)
+
+Read-only, public, stateless Streamable HTTP (JSON-RPC 2.0 over POST; GET/
+DELETE 405; notifications 202). Tools: `lore_get_artifact {md5}` and
+`lore_get_remarks {md5}` — same JSON shapes as `/v1`. Rate limited per
+client IP (20 req/s sustained, burst 40, **per instance**; 429 +
+`Retry-After`). `Host`/`Origin` are checked against `MCP_ALLOWED_HOSTS`
+(DNS-rebinding guard; loopback always passes). Writes are absent until real
+MCP auth lands — see docs/NEXT_STEPS.md.
+
+```sh
+curl -sX POST http://localhost:8080/mcp -H content-type:application/json \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
+curl -sX POST http://localhost:8080/mcp -H content-type:application/json \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+# Claude Code: claude mcp add --transport http lore http://localhost:8080/mcp
 ```
 
 ## Local dev (no credentials, no Firebase project)
@@ -56,6 +75,7 @@ dart format --output=none --set-exit-if-changed .
 | `GOOGLE_APPLICATION_CREDENTIALS` | — | service-account JSON path (ADC). Set ⇒ Firestore-backed API; unset on Cloud Run ⇒ Firestore via metadata server; unset elsewhere ⇒ in-memory |
 | `STATIC_DIR` | `static/web` | web build served at `/` (Docker puts it there); absent dir ⇒ dev hint |
 | `FIREBASE_SIGNING_KEYS_URL` | Firebase cert endpoint | override for the ID-token signing-key source (JWKS or kid→PEM-map) |
+| `MCP_ALLOWED_HOSTS` | `loreapp.xyz` | comma-separated `Host` values accepted at `/mcp` (loopback always allowed) |
 
 The server refuses to boot if credentials are set without a project id
 (half-configured backend beats silent fallback).

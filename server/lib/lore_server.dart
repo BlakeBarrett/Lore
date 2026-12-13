@@ -32,4 +32,7 @@ export 'src/http/errors.dart'
         verifiedTokenContextKey;
 export 'src/http/middleware.dart'
     show requestId, requestLogger, requestIdHeader;
+export 'src/mcp/mcp_handler.dart'
+    show buildMcpHandler, isValidMd5, kSupportedProtocolVersions;
+export 'src/mcp/rate_limiter.dart' show RateLimiter;
 export 'src/models.dart' show Artifact, Remark;

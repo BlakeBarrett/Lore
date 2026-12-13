@@ -1,0 +1,380 @@
+import 'dart:convert';
+
+import 'package:lore_server/lore_server.dart';
+import 'package:shelf/shelf.dart';
+import 'package:test/test.dart';
+
+/// Hermetic tests for the read-only MCP server (stateless Streamable HTTP).
+void main() {
+  const md5 = '0123456789abcdef0123456789abcdef';
+  const otherMd5 = 'ffffffffffffffffffffffffffffffff';
+
+  late InMemoryLoreApi api;
+  late int clockMs;
+  late Handler handler;
+
+  setUp(() {
+    api = InMemoryLoreApi()
+      ..seedArtifact(Artifact(
+          md5sum: md5,
+          path: '/home/me/hello.txt',
+          sha256: 'ab'.padRight(64, '0')))
+      ..seedRemark(
+          md5,
+          Remark(
+              text: 'old',
+              userId: 'alice',
+              timestamp: DateTime.parse('2026-01-01T00:00:00Z')))
+      ..seedRemark(
+          md5,
+          Remark(
+              text: 'new',
+              userId: 'bob',
+              timestamp: DateTime.parse('2026-02-01T00:00:00Z')));
+    clockMs = 1000;
+    handler = buildMcpHandler(
+      api: api,
+      limiter: RateLimiter(
+          ratePerSecond: 1000, burstCapacity: 10000, clock: () => clockMs),
+    );
+  });
+
+  Future<Response> post(final Object? body,
+          {final String url = 'http://localhost/mcp',
+          final Map<String, String> headers =
+              const <String, String>{}}) async =>
+      handler(Request(
+        'POST',
+        Uri.parse(url),
+        headers: <String, String>{
+          'content-type': 'application/json',
+          ...headers,
+        },
+        body: body is String ? body : jsonEncode(body),
+      ));
+
+  Future<Map<String, dynamic>> rpc(
+    final String method, {
+    final Object? params,
+    final Object? id = 1,
+    final String url = 'http://localhost/mcp',
+    final Map<String, String> headers = const <String, String>{},
+  }) async {
+    final response = await post(<String, dynamic>{
+      'jsonrpc': '2.0',
+      'method': method,
+      if (params != null) 'params': params,
+      if (id != null) 'id': id,
+    }, url: url, headers: headers);
+    expect(response.statusCode, 200);
+    return jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+  }
+
+  Map<String, dynamic> decodeToolResult(final Map<String, dynamic> envelope) {
+    final result = envelope['result']! as Map<String, dynamic>;
+    final content = result['content']! as List<dynamic>;
+    final first = content.first as Map<String, dynamic>;
+    expect(first['type'], 'text');
+    return <String, dynamic>{
+      'isError': result['isError'],
+      'text': first['text'],
+    };
+  }
+
+  group('initialize', () {
+    test('echoes a supported protocol version and advertises tools', () async {
+      final envelope = await rpc('initialize', params: <String, dynamic>{
+        'protocolVersion': '2025-06-18',
+        'capabilities': <String, dynamic>{},
+        'clientInfo': <String, dynamic>{'name': 'test', 'version': '0'},
+      });
+      final result = envelope['result']! as Map<String, dynamic>;
+      expect(envelope['id'], 1);
+      expect(result['protocolVersion'], '2025-06-18');
+      expect((result['capabilities']! as Map<String, dynamic>)['tools'],
+          isNotNull);
+      expect(
+          (result['serverInfo']! as Map<String, dynamic>)['name'], 'lore-mcp');
+    });
+
+    test('falls back to the latest supported version for unknown requests',
+        () async {
+      final envelope = await rpc('initialize', params: <String, dynamic>{
+        'protocolVersion': '1999-01-01',
+      });
+      expect((envelope['result']! as Map<String, dynamic>)['protocolVersion'],
+          kSupportedProtocolVersions.last);
+    });
+  });
+
+  test('notifications get 202 with no body', () async {
+    final response = await post(<String, dynamic>{
+      'jsonrpc': '2.0',
+      'method': 'notifications/initialized',
+    });
+    expect(response.statusCode, 202);
+    expect(await response.readAsString(), isEmpty);
+  });
+
+  test('ping answers an empty result', () async {
+    final envelope = await rpc('ping');
+    expect(envelope['result'], <String, dynamic>{});
+  });
+
+  group('tools/list', () {
+    test('advertises the two read tools with input schemas', () async {
+      final envelope = await rpc('tools/list');
+      final tools = (envelope['result']! as Map<String, dynamic>)['tools']
+          as List<dynamic>;
+      expect(tools.map((final t) => (t as Map<String, dynamic>)['name']),
+          containsAll(<String>['lore_get_artifact', 'lore_get_remarks']));
+      for (final tool in tools.cast<Map<String, dynamic>>()) {
+        expect(tool['inputSchema'], isA<Map<String, dynamic>>());
+      }
+    });
+  });
+
+  group('tools/call', () {
+    test('lore_get_artifact returns the artifact JSON', () async {
+      final envelope = await rpc('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'md5': md5.toUpperCase()},
+      });
+      final decoded = decodeToolResult(envelope);
+      expect(decoded['isError'], false);
+      final artifact =
+          jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
+      expect(artifact['md5'], md5); // upper-case input lowercased.
+      expect(artifact['name'], 'hello.txt');
+      expect(artifact['sha256'], 'ab'.padRight(64, '0'));
+    });
+
+    test('lore_get_artifact of an unknown hash is a tool error', () async {
+      final envelope = await rpc('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'md5': otherMd5},
+      });
+      expect(decodeToolResult(envelope)['isError'], true);
+    });
+
+    test('lore_get_remarks returns remarks newest-first', () async {
+      final envelope = await rpc('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_remarks',
+        'arguments': <String, dynamic>{'md5': md5},
+      });
+      final decoded = decodeToolResult(envelope);
+      expect(decoded['isError'], false);
+      final body =
+          jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
+      final remarks = body['remarks']! as List<dynamic>;
+      expect(remarks.map((final r) => (r as Map<String, dynamic>)['text']),
+          <String>['new', 'old']);
+    });
+
+    test('a non-md5 argument is a tool error, not a crash', () async {
+      final envelope = await rpc('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'md5': 'nope'},
+      });
+      expect(decodeToolResult(envelope)['isError'], true);
+    });
+
+    test('an unknown tool is a tool error', () async {
+      final envelope = await rpc('tools/call', params: <String, dynamic>{
+        'name': 'lore_delete_everything',
+        'arguments': <String, dynamic>{},
+      });
+      expect(decodeToolResult(envelope)['isError'], true);
+    });
+
+    test('missing params.name is a JSON-RPC invalid request', () async {
+      final envelope = await rpc('tools/call',
+          params: <String, dynamic>{'arguments': <String, dynamic>{}});
+      expect((envelope['error']! as Map<String, dynamic>)['code'], -32600);
+    });
+  });
+
+  group('JSON-RPC framing', () {
+    test('unknown method answers -32601', () async {
+      final envelope = await rpc('Completion/complete');
+      expect((envelope['error']! as Map<String, dynamic>)['code'], -32601);
+    });
+
+    test('malformed JSON answers -32700', () async {
+      final response = await post('{not json');
+      expect(response.statusCode, 200);
+      final envelope =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      expect((envelope['error']! as Map<String, dynamic>)['code'], -32700);
+    });
+
+    test('batched requests are rejected', () async {
+      final response = await post(<Map<String, dynamic>>[
+        <String, dynamic>{'jsonrpc': '2.0', 'method': 'ping', 'id': 1},
+      ]);
+      final envelope =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      expect((envelope['error']! as Map<String, dynamic>)['code'], -32600);
+    });
+
+    test('a non-2.0 envelope is an invalid request', () async {
+      final response = await post(<String, dynamic>{
+        'jsonrpc': '1.0',
+        'method': 'ping',
+        'id': 1,
+      });
+      final envelope =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      expect((envelope['error']! as Map<String, dynamic>)['code'], -32600);
+    });
+
+    test('string request ids are echoed', () async {
+      final envelope = await rpc('ping', id: 'abc-1');
+      expect(envelope['id'], 'abc-1');
+    });
+  });
+
+  group('transport rules', () {
+    test('GET and DELETE are 405 (stateless server, no SSE channel)', () async {
+      for (final method in <String>['GET', 'DELETE', 'PUT']) {
+        final response =
+            handler(Request(method, Uri.parse('http://localhost/mcp')));
+        expect((await response).statusCode, 405, reason: method);
+      }
+    });
+
+    test('a non-JSON content type is rejected', () async {
+      final response = await handler(Request(
+        'POST',
+        Uri.parse('http://localhost/mcp'),
+        headers: <String, String>{'content-type': 'text/plain'},
+        body: 'hi',
+      ));
+      expect(response.statusCode, 415);
+    });
+
+    test('an unsupported MCP-Protocol-Version header is a 400', () async {
+      final response = await post(<String, dynamic>{
+        'jsonrpc': '2.0',
+        'method': 'ping',
+        'id': 1,
+      }, headers: <String, String>{
+        'mcp-protocol-version': '1999-01-01'
+      });
+      expect(response.statusCode, 400);
+    });
+
+    test('a supported MCP-Protocol-Version header is accepted', () async {
+      final response = await post(<String, dynamic>{
+        'jsonrpc': '2.0',
+        'method': 'ping',
+        'id': 1,
+      }, headers: <String, String>{
+        'mcp-protocol-version': '2025-06-18'
+      });
+      expect(response.statusCode, 200);
+    });
+  });
+
+  group('DNS-rebinding guard', () {
+    test('a foreign Host is refused with 403', () async {
+      final response = await post(<String, dynamic>{
+        'jsonrpc': '2.0',
+        'method': 'ping',
+        'id': 1,
+      }, url: 'http://evil.example/mcp');
+      expect(response.statusCode, 403);
+      final envelope =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      expect((envelope['error']! as Map<String, dynamic>)['code'], 'forbidden');
+    });
+
+    test('allow-listed hosts pass; others fail', () async {
+      final guarded = buildMcpHandler(
+        api: api,
+        limiter: RateLimiter(
+            ratePerSecond: 1000, burstCapacity: 10000, clock: () => clockMs),
+        allowedHosts: <String>{'loreapp.xyz'},
+      );
+      Future<int> statusAt(final String host) async =>
+          (await guarded(Request('POST', Uri.parse('http://$host/mcp'),
+                  headers: <String, String>{'content-type': 'application/json'},
+                  body: '{"jsonrpc":"2.0","method":"ping","id":1}')))
+              .statusCode;
+      expect(await statusAt('loreapp.xyz'), 200);
+      expect(await statusAt('attacker.example'), 403);
+      expect(await statusAt('localhost:8080'), 200); // loopback always ok.
+    });
+
+    test('a foreign Origin is refused', () async {
+      final response = await post(<String, dynamic>{
+        'jsonrpc': '2.0',
+        'method': 'ping',
+        'id': 1,
+      }, headers: <String, String>{
+        'origin': 'http://evil.example'
+      });
+      expect(response.statusCode, 403);
+    });
+  });
+
+  group('rate limiting', () {
+    test('bursts are allowed, then 429 with Retry-After, then refill',
+        () async {
+      final limited = buildMcpHandler(
+        api: api,
+        limiter: RateLimiter(
+            ratePerSecond: 2, burstCapacity: 3, clock: () => clockMs),
+      );
+      Future<int> ping() async =>
+          (await limited(Request('POST', Uri.parse('http://localhost/mcp'),
+                  headers: <String, String>{
+                    'content-type': 'application/json',
+                    'x-forwarded-for': '203.0.113.7, 10.0.0.1',
+                  },
+                  body: '{"jsonrpc":"2.0","method":"ping","id":1}')))
+              .statusCode;
+      expect(await ping(), 200);
+      expect(await ping(), 200);
+      expect(await ping(), 200);
+      final denied = await ping();
+      expect(denied, 429);
+      // One second later the bucket has refilled 2 tokens.
+      clockMs += 1000;
+      expect(await ping(), 200);
+      expect(await ping(), 200);
+      expect(await ping(), 429);
+    });
+
+    test('the limiter keys per client IP, not per server', () async {
+      final limited =
+          RateLimiter(ratePerSecond: 1, burstCapacity: 1, clock: () => clockMs);
+      expect(limited.allow('203.0.113.1'), isTrue);
+      expect(limited.allow('203.0.113.1'), isFalse);
+      expect(limited.allow('203.0.113.2'), isTrue); // different client ok.
+    });
+  });
+
+  group('mounting', () {
+    test('/mcp is served by the assembled server, /v1 unaffected', () async {
+      final assembled =
+          buildLoreServer(api: api, tokenVerifier: UnconfiguredTokenVerifier());
+      final response = await assembled(Request(
+        'POST',
+        Uri.parse('http://localhost/mcp'),
+        headers: <String, String>{'content-type': 'application/json'},
+        body: jsonEncode(<String, dynamic>{
+          'jsonrpc': '2.0',
+          'method': 'tools/list',
+          'id': 7,
+        }),
+      ));
+      expect(response.statusCode, 200);
+      final envelope =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      expect(envelope['id'], 7);
+      expect(
+          (envelope['result']! as Map<String, dynamic>)['tools'], isNotEmpty);
+    });
+  });
+}

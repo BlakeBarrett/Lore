@@ -22,8 +22,9 @@ info:
     request when supplied, generated otherwise); errors repeat it in the
     envelope.
 
-    **Reserved.** `/mcp` is reserved for the v2 MCP gateway and answers
-    501 today. `/v1/favorites` is planned (the Firestore `favorites`
+    **MCP.** `/mcp` is a live read-only MCP server (Model Context Protocol,
+    Streamable HTTP transport, stateless) — see the `/mcp` path below.
+    **Reserved.** `/v1/favorites` is planned (the Firestore `favorites`
     collection already exists); it is not in this version.
 servers:
   - url: https://lore-server-REPLACE-ME.a.run.app
@@ -36,6 +37,8 @@ tags:
     description: Liveness/readiness (constitution §8).
   - name: artifacts
   - name: remarks
+  - name: mcp
+    description: Read-only MCP server (JSON-RPC 2.0 over POST /mcp).
 
 paths:
   /health:
@@ -161,6 +164,74 @@ paths:
           $ref: "#/components/responses/ErrorResponse" # token sub != remark userId
         "404": { $ref: "#/components/responses/ErrorResponse" }
         "502": { $ref: "#/components/responses/ErrorResponse" }
+
+  /mcp:
+    post:
+      tags: [mcp]
+      summary: MCP endpoint (JSON-RPC 2.0, stateless Streamable HTTP)
+      operationId: mcpPost
+      description: |
+        Public, no auth (all exposed tools are reads; artifact/remark reads
+        are public by Firestore policy). Methods: `initialize`, `ping`,
+        `tools/list`, `tools/call` — tools: `lore_get_artifact {md5}` and
+        `lore_get_remarks {md5}`, both returning a single text content item
+        with the same JSON the /v1 routes serve. Notifications answer 202
+        with no body. Batched JSON-RPC is rejected. Tool failures are
+        RESULTS (`isError: true`), not JSON-RPC errors.
+
+        Throttled per client IP: 20 requests/second sustained, burst 40,
+        PER SERVER INSTANCE (Cloud Run scales instances) — over budget
+        answers 429 + `Retry-After`. The `Host` (and `Origin`, when
+        present) must name the deployed host or localhost
+        (DNS-rebinding guard). Write tools are deliberately absent until
+        real MCP auth exists (MCP OAuth authority or Google AP2 / x402
+        micro-payments — docs/NEXT_STEPS.md).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jsonrpc, method]
+              properties:
+                jsonrpc: { type: string, enum: ["2.0"] }
+                method: { type: string }
+                id: {}
+                params: {}
+      responses:
+        "200":
+          description: JSON-RPC response (protocol errors ride in-envelope).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jsonrpc: { type: string }
+                  id: {}
+                  result: {}
+                  error:
+                    type: object
+                    properties:
+                      code: { type: integer }
+                      message: { type: string }
+        "202": { description: Notification accepted (empty body). }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "403": { $ref: "#/components/responses/ErrorResponse" } # host/origin guard
+        "405": { $ref: "#/components/responses/ErrorResponse" }
+        "415": { $ref: "#/components/responses/ErrorResponse" }
+        "429": { $ref: "#/components/responses/ErrorResponse" }
+    get:
+      tags: [mcp]
+      summary: Not supported (stateless server — no SSE channel)
+      operationId: mcpGet
+      responses:
+        "405": { $ref: "#/components/responses/ErrorResponse" }
+    delete:
+      tags: [mcp]
+      summary: Not supported (stateless server — no session to delete)
+      operationId: mcpDelete
+      responses:
+        "405": { $ref: "#/components/responses/ErrorResponse" }
 
 components:
   securitySchemes:

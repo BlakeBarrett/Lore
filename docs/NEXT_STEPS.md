@@ -18,7 +18,8 @@ last night unless marked otherwise.
   Firestore read back 200 via `/v1/artifacts/<md5>`, remarks query 200.
   The container needs **no** `GOOGLE_APPLICATION_CREDENTIALS` — it uses
   metadata-server ADC with the default compute SA (`roles/editor`).
-- Server package: 58 tests, `dart analyze` clean (run in `server/`).
+- Server package: 84 tests (incl. the new `/mcp` suite), `dart analyze`
+  clean (run in `server/`).
 - Client app: merged on main-2.0, 223 tests, Google-only auth, privacy
   screen + account deletion shipped.
 - Firebase provisioning is complete (see CLAUDE.md): Firestore nam5,
@@ -69,6 +70,23 @@ Owner wants `dev.loreapp.xyz` on a SEPARATE container (Prod = @). Plan when
 scheduled: second Cloud Run service + own domain mapping (own cert,
 provisioning took ~2h for apex) + decide Firestore isolation (separate DB vs
 project vs prefixed collections).
+
+## #2c — MCP server at loreapp.xyz/mcp — shipped 2026-12-13 (deploy pending owner go)
+
+Read-only, public, stateless Streamable HTTP (JSON-RPC 2.0 over POST), tools
+`lore_get_artifact` / `lore_get_remarks` — see `server/README.md` +
+`docs/openapi.yaml`. Rate limit: 20 req/s + burst 40 per client IP **per
+instance** (Cloud Run autoscaling multiplies this; a shared limiter is part
+of the follow-on below).
+
+**Follow-on (owner ask 2026-12-13): MCP auth + paid tiers.** Plan needed for
+authenticating MCP clients and potentially selling unlimited access/speed.
+Options on the table: (a) Firebase ID token bearer — works today, tokens
+expire hourly so unusable for humans; (b) full MCP OAuth authorization
+server — the spec'd path, significant build; (c) **Google AP2 (Agent
+Payments Protocol) + Coinbase x402** (HTTP-402 micro-payments, built for
+agent/MCP commerce) — the owner's interest for paid unlimited access.
+Decide alongside rate-limit enforcement (shared/Redis-backed vs per-instance).
 
 ## #3 — LAUNCH_v1_PLAN.md remainder
 

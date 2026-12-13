@@ -13,12 +13,16 @@ import 'dart:io';
 ///   which is where the Dockerfile puts `flutter build web` output).
 /// * `FIREBASE_SIGNING_KEYS_URL` — optional override of the certificate
 ///   endpoint used to verify ID tokens.
+/// * `MCP_ALLOWED_HOSTS` — comma-separated `Host` values accepted by the
+///   `/mcp` endpoint's DNS-rebinding guard (default `loreapp.xyz`;
+///   localhost/loopback are always allowed).
 class ServerConfig {
   ServerConfig({
     required this.port,
     this.firebaseProjectId,
     this.serviceAccountCredentialsPath,
     this.staticDir = 'static/web',
+    this.mcpAllowedHosts = const <String>{'loreapp.xyz'},
   });
 
   factory ServerConfig.fromEnvironment(final Map<String, String> env) =>
@@ -28,12 +32,15 @@ class ServerConfig {
         serviceAccountCredentialsPath:
             _nonEmpty(env['GOOGLE_APPLICATION_CREDENTIALS']),
         staticDir: _nonEmpty(env['STATIC_DIR']) ?? 'static/web',
+        mcpAllowedHosts: _hostList(env['MCP_ALLOWED_HOSTS']) ??
+            const <String>{'loreapp.xyz'},
       );
 
   final int port;
   final String? firebaseProjectId;
   final String? serviceAccountCredentialsPath;
   final String staticDir;
+  final Set<String> mcpAllowedHosts;
 
   /// True when both project id and service-account creds are present:
   /// Firestore-backed API and Google-cert token verification.
@@ -42,6 +49,14 @@ class ServerConfig {
 
   static String? _nonEmpty(final String? value) =>
       (value == null || value.trim().isEmpty) ? null : value.trim();
+
+  static Set<String>? _hostList(final String? value) {
+    final items = (value ?? '')
+        .split(',')
+        .map((final h) => h.trim())
+        .where((final h) => h.isNotEmpty);
+    return items.isEmpty ? null : items.toSet();
+  }
 
   /// Boot-time validation: throws [StateError] with an actionable message.
   void validate() {

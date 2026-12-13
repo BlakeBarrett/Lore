@@ -76,7 +76,10 @@ Future<void> main(final List<String> args) async {
   }
 
   final handler = buildLoreServer(
-      api: api, tokenVerifier: verifier, staticDir: config.staticDir);
+      api: api,
+      tokenVerifier: verifier,
+      staticDir: config.staticDir,
+      mcpAllowedHosts: config.mcpAllowedHosts);
   final server = await serveLoreServer(handler: handler, port: config.port);
   log.info('lore_server listening on :${server.port} '
       '(static dir: ${config.staticDir})');

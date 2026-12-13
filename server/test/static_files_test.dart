@@ -64,9 +64,12 @@ void main() {
     expect(response.statusCode, 404);
     expect(response.headers['content-type'], contains('application/json'));
     expect((await response.readAsString()), contains('not_found'));
-    // Unknown /v1 route likewise, and /mcp stays reserved (501).
+    // Unknown /v1 route likewise, and /mcp answers its own 405 (stateless
+    // Streamable HTTP: POST only), never the SPA.
     expect((await get(handlerFor(buildDir.path), '/v1/nope')).statusCode, 404);
-    expect((await get(handlerFor(buildDir.path), '/mcp')).statusCode, 501);
+    final mcp = await get(handlerFor(buildDir.path), '/mcp');
+    expect(mcp.statusCode, 405);
+    expect(mcp.headers['content-type'], contains('application/json'));
   });
 
   test('dev fallback: missing build dir answers the shell URL with a hint',

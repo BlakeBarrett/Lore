@@ -92,10 +92,16 @@ void main() {
       expect((await errorOf(response))['code'], 'invalid_argument');
     });
 
-    test('/mcp is reserved (501)', () async {
+    test('/mcp is the MCP endpoint: GET 405, POST ping 200', () async {
       final response = await get('/mcp');
-      expect(response.statusCode, 501);
-      expect((await errorOf(response))['code'], 'not_implemented');
+      expect(response.statusCode, 405);
+      final ping = await send('POST', '/mcp', body: <String, dynamic>{
+        'jsonrpc': '2.0',
+        'method': 'ping',
+        'id': 1,
+      });
+      expect(ping.statusCode, 200);
+      expect((await jsonOf(ping))['result'], <String, dynamic>{});
     });
   });
 
