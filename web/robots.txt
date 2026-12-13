@@ -1,0 +1,10 @@
+# Lore crawler policy (owner decision 2026-12-13):
+# the homepage may be crawled; everything else — artifact/remark pages, the
+# JSON API, ops endpoints — is off-limits to robots. Machine clients that
+# want content use the MCP server at /mcp, which this file does not fence.
+# Deep SPA routes additionally answer X-Robots-Tag: noindex, nofollow.
+User-agent: *
+Allow: /$
+Allow: /mcp
+Allow: /robots.txt
+Disallow: /

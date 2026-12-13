@@ -40,11 +40,26 @@ void main() {
     expect(response.headers['content-type'], contains('text/css'));
   });
 
-  test('SPA deep links fall back to index.html', () async {
+  test('SPA deep links fall back to index.html, fenced for robots', () async {
     final response =
         await get(handlerFor(buildDir.path), '/artifact/0123456789abcdef');
     expect(response.statusCode, 200);
     expect((await response.readAsString()), contains('Lore'));
+    // Content fence (owner policy): robots may index the homepage only.
+    expect(response.headers['x-robots-tag'], 'noindex, nofollow');
+  });
+
+  test('the homepage shell stays indexable (no X-Robots-Tag)', () async {
+    final response = await get(handlerFor(buildDir.path), '/');
+    expect(response.headers['x-robots-tag'], isNull);
+  });
+
+  test('robots.txt is served from the build', () async {
+    File('${buildDir.path}/robots.txt')
+        .writeAsStringSync('User-agent: *\nDisallow: /\n');
+    final response = await get(handlerFor(buildDir.path), '/robots.txt');
+    expect(response.statusCode, 200);
+    expect((await response.readAsString()), contains('Disallow'));
   });
 
   test('missing assets 404 (no HTML masquerade)', () async {

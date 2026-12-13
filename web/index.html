@@ -18,7 +18,25 @@
 
     <meta charset="UTF-8" />
     <meta content="IE=Edge" http-equiv="X-UA-Compatible" />
-    <meta name="description" content="Lore — the shared source of truth" />
+    <meta name="description" content="Lore — the shared source of truth for a file's history. Identify any file by its hash and read the remarks people have attached to it." />
+
+    <!-- Social/crawler card (this is what link-unfurlers and search
+         results show; keep it a real human sentence). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lore" />
+    <meta property="og:title" content="Lore" />
+    <meta
+      property="og:description"
+      content="The shared source of truth for a file's history — identify a file by its hash, read its remarks."
+    />
+    <meta property="og:url" content="https://loreapp.xyz/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Lore" />
+    <meta
+      name="twitter:description"
+      content="The shared source of truth for a file's history — identify a file by its hash, read its remarks."
+    />
+    <link rel="canonical" href="https://loreapp.xyz/" />
 
     <!-- iOS meta tags & icons -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -40,6 +58,20 @@
     <script src="flutter.js" defer></script>
   </head>
   <body>
+    <!-- Crawler/no-JS face of the app: one honest paragraph so robots and
+         scripts that don't execute Flutter read real copy instead of the
+         engine's hidden font-measurement probe. Users never see this. -->
+    <noscript>
+      <h1>Lore</h1>
+      <p>
+        Lore is the shared source of truth for a file's history. Every file is
+        identified by its hash; people attach remarks to that hash to record
+        where a file came from and what it is. Browse
+        <a href="https://loreapp.xyz/">loreapp.xyz</a> with JavaScript enabled,
+        or talk to it machine-to-machine over MCP at
+        <a href="https://loreapp.xyz/mcp">/mcp</a>.
+      </p>
+    </noscript>
     <script>
       window.addEventListener('load', function (ev) {
         // Download main.dart.js

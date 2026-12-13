@@ -271,11 +271,15 @@ Handler? _staticHandler(final String? staticDir, final Logger logger) {
       return response;
     }
     // SPA deep link (/artifact/<md5>, /favorites, …): serve index.html so
-    // client-side routing owns the path.
+    // client-side routing owns the path. The X-Robots-Tag is the content
+    // fence (owner decision 2026-12-13): robots may crawl the homepage
+    // shell only — deep links are noindex even if a JS-rendering bot
+    // reaches them (web/robots.txt is the courtesy layer; this is the rule).
     final index = File(indexPath);
     if (!index.existsSync()) return response;
     return Response.ok(index.readAsBytesSync(), headers: <String, String>{
       'content-type': 'text/html; charset=utf-8',
+      'x-robots-tag': 'noindex, nofollow',
     });
   };
 }
