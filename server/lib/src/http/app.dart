@@ -25,30 +25,41 @@ Handler buildLoreServer({
   final log = logger ?? Logger('lore_server');
   final router = _buildRouter(api: api, tokenVerifier: tokenVerifier);
 
-  final apiHandler = const Pipeline()
+  final staticHandler = _staticHandler(staticDir, log);
+
+  // Explicit path dispatch — NOT a Cascade: Cascade falls through on ANY 404,
+  // which would silently turn deliberate API 404/JSON errors into the SPA
+  // index page. API paths (/v1, /health, /ready, /mcp) answer finally; only
+  // everything else may serve the web bundle.
+  Future<Response> dispatch(final Request request) async {
+    final path = '/${request.url.path}';
+    final isApi = path == '/health' ||
+        path == '/ready' ||
+        path == '/mcp' ||
+        path.startsWith('/v1/');
+    if (!isApi && staticHandler != null) return staticHandler(request);
+    if (!isApi && staticDir != null) {
+      // Dev fallback: build dir configured but absent.
+      if (path == '/') {
+        return Response(
+          503,
+          body: 'No web build in "$staticDir".\n'
+              'Run `flutter build web` in the repo root, then restart with '
+              'STATIC_DIR pointing at build/web (the default in Docker).',
+          headers: <String, String>{
+            'content-type': 'text/plain; charset=utf-8'
+          },
+        );
+      }
+      return Response.notFound('no route');
+    }
+    return router(request);
+  }
+
+  return const Pipeline()
       .addMiddleware(requestId())
       .addMiddleware(requestLogger(log))
-      .addHandler(router.call);
-
-  var cascade = Cascade().add(apiHandler);
-  final staticHandler = _staticHandler(staticDir, log);
-  if (staticHandler != null) {
-    cascade = cascade.add(staticHandler);
-  } else if (staticDir != null) {
-    // Dev fallback: the build dir is absent — answer the app shell URL
-    // with a pointer instead of a bare 404.
-    cascade = cascade.add((final Request request) {
-      if (request.url.path.isNotEmpty) return Response.notFound('no route');
-      return Response(
-        503,
-        body: 'No web build in "$staticDir".\n'
-            'Run `flutter build web` in the repo root, then restart with '
-            'STATIC_DIR pointing at build/web (the default in Docker).',
-        headers: <String, String>{'content-type': 'text/plain; charset=utf-8'},
-      );
-    });
-  }
-  return cascade.handler;
+      .addHandler(dispatch);
 }
 
 /// Convenience: bind [handler] on `0.0.0.0:$port` (Cloud Run sends PORT).

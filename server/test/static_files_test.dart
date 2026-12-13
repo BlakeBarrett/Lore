@@ -58,6 +58,17 @@ void main() {
     expect((await response.readAsString()), contains('lore_server'));
   });
 
+  test('API 404s stay JSON — never swallowed by the SPA fallback', () async {
+    final response = await get(handlerFor(buildDir.path),
+        '/v1/artifacts/0000000000000000000000000000000a');
+    expect(response.statusCode, 404);
+    expect(response.headers['content-type'], contains('application/json'));
+    expect((await response.readAsString()), contains('not_found'));
+    // Unknown /v1 route likewise, and /mcp stays reserved (501).
+    expect((await get(handlerFor(buildDir.path), '/v1/nope')).statusCode, 404);
+    expect((await get(handlerFor(buildDir.path), '/mcp')).statusCode, 501);
+  });
+
   test('dev fallback: missing build dir answers the shell URL with a hint',
       () async {
     final missing = '${buildDir.path}_absent';
