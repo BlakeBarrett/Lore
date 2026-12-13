@@ -51,15 +51,24 @@ State as of 2026-12-13 ~06:30:
 Until the domain is live end-to-end, Google Sign-In cannot work in
 production (the `.run.app` URL is not an authorized origin; `loreapp.xyz` is).
 
-## #2 — firestore.rules divergence (owner-managed — do NOT edit)
+## #2 — firestore.rules — policy changed & RESOLVED 2026-12-12
 
-Blake owns `firestore.rules`; the repo copy lags prod: Hermes described a
-newer prod variant (artifact-create uid stamp, `collection=/favorites`
-match) that was never written to disk. Last observed prod behavior matches
-the *committed* rules (an artifact create with `userId:"1000"` succeeded, so
-the uid stamp is not enforced). Action: when Hermes writes the newest file to
-disk, just `git add firestore.rules && git commit`. **Claude must not edit
-this file.**
+Owner decision: **artifact and remark reads are PUBLIC** (guests see full
+history); posting remarks requires sign-in (anonymous-auth OK); artifacts/
+remarks immutable; favorites private. Repo `firestore.rules` edited (one-time
+owner-authorized Claude edit, supersedes the divergence question above) and
+deployed to prod — verified unauthenticated: artifact read passes rules,
+remarks query 200, artifact create still 403. **No-edit rule stands
+going forward.** Guests now load artifacts signed-out on loreapp.xyz; the
+client still maps permission-denied on writes to a generic "Could not load"
+— worth a follow-up to say "please sign in".
+
+## #2b — Dev environment (owner ask, deferred until prod ships)
+
+Owner wants `dev.loreapp.xyz` on a SEPARATE container (Prod = @). Plan when
+scheduled: second Cloud Run service + own domain mapping (own cert,
+provisioning took ~2h for apex) + decide Firestore isolation (separate DB vs
+project vs prefixed collections).
 
 ## #3 — LAUNCH_v1_PLAN.md remainder
 
@@ -73,7 +82,9 @@ Open items (post-launch-week triage is fine):
 - Rules unit tests (firestore rules emulator — `wp-rules-tests` package idea;
   remember rules-file ownership still applies).
 - Gradle wrapper binaries (mobile deferred; low priority).
-- GCP budget alert (Blaze is attached; us-central1 egress/run invocations).
+- ~~GCP budget alert~~ DONE 2026-12-12: budget "Lore monthly" $10/mo scoped
+  to lore-5b6b8, thresholds 50%/100%, email alerts to billing admins
+  (blake.dude@gmail.com).
 - 13-row smoke table (final manual matrix against prod).
 - Tag `v1.0.0` + open PR `main-2.0` → `main` with an **independent** model
   review (the localhost:8001 "basalt" model — must not be a self-review).
@@ -91,6 +102,8 @@ Open items (post-launch-week triage is fine):
 ## Hard rules (from Blake / CLAUDE.md)
 
 - Supabase is permanently retired — never reference or re-add it.
+- **File bytes are NEVER uploaded to any server.** MD5/SHA-256 computed
+  client-side; only hashes + metadata are transmitted. (Owner, 2026-12-12.)
 - Do not edit `firestore.rules` (Blake + Hermes own it); make app/server code
   conform to whatever is deployed.
 - Firestore smoke-test hygiene: any anon users/artifacts/remarks created

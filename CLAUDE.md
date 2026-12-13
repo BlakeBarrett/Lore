@@ -9,14 +9,14 @@ project = `lore-5b6b8`). Verified state below.
 ### Firestore
 - Database: `(default)`, Standard edition, region **nam5** (locked — cannot be
   changed later), Production mode, Spark plan.
-- Security rules: deployed from repo `firestore.rules`. Remarks policy is
-  **view + add only** — any signed-in user (including Firebase anonymous-auth
-  users) can read and create remarks; **update and delete are denied for
-  everyone, owner or not**. Decision rationale: anonymous remarks allowed, but
-  immutable. Artifacts/favorites rules unchanged.
-  - NOTE: this `firestore.rules` edit is deployed to Firestore but was
-    **uncommitted** in the working tree at the time of writing — review and
-    commit it.
+- Security rules: deployed from repo `firestore.rules` (committed + deployed
+  2026-12-12). Policy: **artifact and remark reads are PUBLIC** (owner
+  decision 2026-12-12 — anyone can read an artifact's history without
+  signing in); posting remarks requires sign-in (anonymous-auth users
+  included) and remarks are immutable (update/delete denied for everyone);
+  artifact create requires sign-in, immutable after; favorites remain
+  owner-private. NOTE: the public-read change was a one-time owner-authorized
+  Claude edit of `firestore.rules` — the no-edit rule stands otherwise.
 - Composite index: deployed from `firestore.indexes.json` — collectionGroup
   `remarks`, fields `artifactMd5` ASCENDING + `createdAt` DESCENDING.
   Status: **Enabled**.
@@ -39,7 +39,12 @@ project = `lore-5b6b8`). Verified state below.
 
 ### Known gaps / next steps
 - App does **not** call `signInAnonymously` yet — guests cannot post remarks
-  until the client signs them in anonymously (rules already permit it).
+  until the client signs them in anonymously (rules already permit it). Guest
+  READS are no longer blocked: artifact/remark reads went public 2026-12-12.
+- Invariant (owner decision, 2026-12-12): **file bytes are NEVER uploaded.**
+  MD5/SHA-256 are computed client-side; only hashes + metadata reach the
+  server. Any future feature that would transmit file content is out of
+  policy unless the owner re-approves.
 - Delete-remark UI will now fail server-side (rules deny deletes) — decide
   whether to remove/disable that UI.
 - `docs/firebase-setup.md` §4 rules text is stale (predates the view+add-only
