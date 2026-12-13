@@ -1,5 +1,5 @@
-import 'url_router_noop.dart'
-    if (dart.library.js_interop) 'url_router_web.dart' as impl;
+import 'url_router_noop.dart' if (dart.library.js_interop) 'url_router_web.dart'
+    as impl;
 
 /// Deep-link routing for the selected artifact (owner report 2026-12-13:
 /// selecting a favorite left the address bar at `/`, so every refresh

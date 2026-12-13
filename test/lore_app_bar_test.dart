@@ -1,5 +1,5 @@
 import 'package:lore/artifact.dart';
-import 'package:anim_search_bar/anim_search_bar.dart';
+import 'package:lore/search_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
@@ -90,7 +90,7 @@ void main() {
       );
 
       final Finder searchIcon =
-          find.byType(AnimSearchBar, skipOffstage: false).last;
+          find.byType(LoreSearchBar, skipOffstage: false).last;
       await tester.tap(searchIcon);
       final Finder searchField = find.byType(TextField);
       await tester.enterText(searchField, 'test');

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:lore/artifact.dart';
-import 'package:anim_search_bar/anim_search_bar.dart';
+import 'package:lore/search_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
@@ -271,9 +271,10 @@ class _LoreAppBarState extends State<LoreAppBar> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(8),
-          // WCAG 4.1.2: AnimSearchBar maps helpText to its internal
-          // labelText; the Semantics wrapper names the composite control
+          // Vertical 4 (not 8): the toolbar row is ~56 tall, and the bar
+          // itself is 48 — any more padding and the app bar clips the pill.
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          // WCAG 4.1.2: the Semantics wrapper names the composite control
           // independently of the placeholder.
           child: Semantics(
             container: true,
@@ -281,19 +282,15 @@ class _LoreAppBarState extends State<LoreAppBar> {
             label: l10n?.searchByMd5OrURL,
             child: Tooltip(
               message: l10n?.searchByMd5OrURL,
-              child: AnimSearchBar(
+              child: LoreSearchBar(
                 width: maxSize.width - _kSearchBarTrailingInset,
                 color: Theme.of(context).colorScheme.surface,
-                textFieldIconColor: Theme.of(context).primaryColor,
                 textFieldColor: Theme.of(context).colorScheme.surface,
-                searchIconColor: Theme.of(context).primaryColor,
+                iconColor: Theme.of(context).primaryColor,
                 textController: _animatedSearchBarController,
-                boxShadow: false,
                 helpText: l10n?.searchByMd5OrURL ?? '',
                 onSubmitted: widget.onSearch,
                 style: Theme.of(context).textTheme.titleMedium,
-                onSuffixTap: () =>
-                    setState(() => _animatedSearchBarController.clear()),
               ),
             ),
           ),

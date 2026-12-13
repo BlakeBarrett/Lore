@@ -41,7 +41,6 @@ dependencies:
   url_launcher: ^6.3.3
   # Kept in sync with the intl version pinned by flutter_localizations (0.20.x).
   intl: ^0.20.3
-  anim_search_bar: ^2.0.3
   regexpattern: ^2.6.0
   file_picker: ^13.1.0
   like_button: ^2.0.5
