@@ -66,7 +66,11 @@ void main() {
     final Rect field = tester.getRect(find.byType(TextField));
     expect(field.top, greaterThanOrEqualTo(bar.top));
     expect(field.bottom, lessThanOrEqualTo(bar.bottom));
-    expect(field.left, greaterThan(bar.left));
+    // The toggle's opaque Material paints ABOVE the field in the Stack:
+    // the field must start at (not under) the toggle's right edge, or the
+    // first character of the hint/text is hidden (owner report 2026-12-13).
+    final Rect toggle = tester.getRect(find.byType(IconButton));
+    expect(field.left, greaterThanOrEqualTo(toggle.right - 0.5));
   });
 
   testWidgets(

@@ -107,8 +107,12 @@ class _LoreSearchBarState extends State<LoreSearchBar> {
         children: [
           // The input bubble: inset between the toggle and the clear
           // button, vertically centered by Center (not by font metrics).
+          // Left starts AT the toggle's right edge (kSearchBarHeight): the
+          // toggle's opaque Material is painted above this child in the
+          // Stack, so anything under it is hidden — owner report
+          // 2026-12-13: first character of the hint/text was cut off.
           Positioned(
-            left: kSearchBarHeight - 8,
+            left: kSearchBarHeight,
             right: _kSuffixInset + _kSuffixBubble + 2,
             top: 0,
             bottom: 0,
@@ -143,8 +147,8 @@ class _LoreSearchBarState extends State<LoreSearchBar> {
                       fontWeight: FontWeight.w500,
                     ),
                     border: InputBorder.none,
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    contentPadding: const EdgeInsets.only(
+                        left: 8, right: 4, top: 6, bottom: 6),
                   ),
                 ),
               ),
