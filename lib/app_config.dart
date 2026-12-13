@@ -1,7 +1,7 @@
 // Firebase configuration module — initializes firebase_core and provides access to Auth and Firestore.
 // Firebase service configuration and accessors.
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -91,10 +91,26 @@ class AppConfig {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    await ensureSignedIn();
     instance = AppConfig._(
       isDesktop: desktop,
       isWeb: kIsWeb,
     );
+  }
+
+  /// Ensure every visitor has a session (owner policy 2026-12-12): opening a
+  /// file the first time CREATES its md5-keyed artifact document, and Firestore
+  /// rules require a signed-in user for any write. Guests are therefore signed
+  /// in silently as anonymous Firebase users; Google sign-in later upgrades /
+  /// merges the account. If the anonymous provider is ever disabled console-
+  /// side, log and continue — reads are public and the app stays usable.
+  static Future<void> ensureSignedIn() async {
+    if (auth.currentUser != null) return;
+    try {
+      await auth.signInAnonymously();
+    } on FirebaseException catch (e) {
+      debugPrint('Anonymous sign-in failed (${e.code}); continuing signed out.');
+    }
   }
 
   // --- Auth helpers ---

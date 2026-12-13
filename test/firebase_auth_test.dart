@@ -61,6 +61,37 @@ void main() {
     });
   });
 
+  group('ensureSignedIn', () {
+    test('signs in anonymously when no user exists', () async {
+      when(auth.currentUser).thenReturn(null);
+      when(auth.signInAnonymously()).thenAnswer((final _) async => userCredential);
+
+      await AppConfig.ensureSignedIn();
+
+      verify(auth.signInAnonymously()).called(1);
+    });
+
+    test('is a no-op when already signed in', () async {
+      when(auth.currentUser).thenReturn(user);
+
+      await AppConfig.ensureSignedIn();
+
+      verifyNever(auth.signInAnonymously());
+    });
+
+    test('survives a disabled anonymous provider without throwing', () async {
+      // Console-side provider toggle must not brick app startup: reads are
+      // public, so continuing signed out is the designed degradation.
+      when(auth.currentUser).thenReturn(null);
+      when(auth.signInAnonymously()).thenThrow(FirebaseException(
+          plugin: 'firebase_auth',
+          code: 'operation-not-allowed',
+          message: 'Anonymous auth is disabled'));
+
+      await expectLater(AppConfig.ensureSignedIn(), completes);
+    });
+  });
+
   group('auth actions', () {
     test('createUserWithEmailAndPassword delegates and returns the result',
         () async {

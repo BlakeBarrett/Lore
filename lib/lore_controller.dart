@@ -283,7 +283,13 @@ class LoreController extends ChangeNotifier {
       }
     } catch (e) {
       if (generation == _selectGeneration) {
-        _fail('Could not open that artifact.', LoreErrorKind.load, e);
+        // A rules rejection is a sign-in problem, not a load failure: telling
+        // the user "Could not load" hides the one action that fixes it
+        // (guest artifact creation is denied when anonymous auth is off).
+        final kind = (e is FirebaseException && e.code == 'permission-denied')
+            ? LoreErrorKind.authRequired
+            : LoreErrorKind.load;
+        _fail('Could not open that artifact.', kind, e);
       }
     } finally {
       // Only the newest run owns the busy flag; older completions must not

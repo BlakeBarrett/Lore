@@ -159,6 +159,24 @@ void main() {
       expect(controller.isCalculating, isFalse);
     });
 
+    test('select maps a rules permission-denied to authRequired, not load',
+        () async {
+      // Guest opening a brand-new file hits `allow create: if signedIn()`;
+      // the UI must ask for sign-in, not claim a generic load failure
+      // (loreapp.xyz "Could not load" incident, 2026-12-12).
+      final repo = FakeLoreRepo();
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      repo.throwOnSaveArtifact = FirebaseException(
+          plugin: 'cloud_firestore', code: 'permission-denied');
+      await controller.select('never-seen file');
+
+      expect(controller.lastErrorKind, LoreErrorKind.authRequired);
+      expect(controller.artifact, isNull);
+      expect(controller.isCalculating, isFalse);
+    });
+
     test('select with an unknown md5 sets the not-found state, no phantom',
         () async {
       final repo = FakeLoreRepo();
