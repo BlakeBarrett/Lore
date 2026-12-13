@@ -100,13 +100,16 @@ State:
 - Lock screen ships in dev-r3; `feat/dev-uid-gate` merged to main-2.0
   2026-12-13 and deployed to prod as r8 (lore-server-00010-9kw) — prod
   reports `locked: false`, lock screen unreachable there by design.
+- Since then, both dev and prod have shipped: Google avatar (prod r9),
+  artifact deep-link URLs `/artifact/<md5>` (`feat/artifact-url`, reviewed
+  on dev-r5, prod r10 = lore-server-00012-th6; server needed no change —
+  the SPA fallback already serves those paths noindexed).
 - Domain mapping created (`gcloud beta run domain-mappings create` — this
   gcloud version needs **beta** for domain-mappings). Cert issued ~50 min
   after DNS landed; Blake reports browser resolution still pending.
-- **Open (Blake):** add `dev.loreapp.xyz` to Firebase Auth authorized
-  domains + `https://dev.loreapp.xyz` to the "Lore web" OAuth client's
-  Authorized JavaScript origins (required for the Google sign-in popup in
-  the dev SPA / lock screen).
+- **Done (Blake, 2026-12-13):** `dev.loreapp.xyz` added to Firebase Auth
+  authorized domains + "Lore web" OAuth JS origins — Google sign-in popup
+  works on dev.
 - Dev deploy flow = same as prod but tag `dev-rN` and service
   `lore-server-dev`; built from whatever branch is under test. gcloud note:
   this version has no `run services create` (use `deploy`), and
@@ -115,7 +118,7 @@ State:
   experiments needing rule changes can't be isolated here; rules remain
   Blake+Hermes-owned.
 
-## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6; prod now r8 = lore-server-00010-9kw)
+## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6; prod now r12 = lore-server-00012-th6, shipped Google avatar + artifact deep-link URLs)
 
 Read-only, public, stateless Streamable HTTP (JSON-RPC 2.0 over POST), tools
 `lore_get_artifact` / `lore_get_remarks` — see `server/README.md` +
