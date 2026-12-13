@@ -241,4 +241,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountDeleteRequiresRecentLogin =>
       'For security, deleting your account requires a recent sign-in. Please sign out, sign back in, and try again.';
+
+  @override
+  String get devLockedTitle => 'Private development environment';
+
+  @override
+  String get devLockedSignInBody =>
+      'This deployment is invite-only. Sign in with an allowlisted Google account to continue.';
+
+  @override
+  String get devLockedDeniedBody =>
+      'The signed-in account is not on this deployment\'s allowlist.';
 }

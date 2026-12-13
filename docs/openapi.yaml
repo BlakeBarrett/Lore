@@ -76,6 +76,39 @@ paths:
         "503":
           $ref: "#/components/responses/ErrorResponse"
 
+  /v1/gate:
+    get:
+      tags: [ops]
+      summary: Deployment access policy (lock-screen info)
+      operationId: getGate
+      description: |
+        Tells the web client whether this deployment is locked behind a uid
+        allowlist (dev environments only) and which uids are allowed, so the
+        client can show a sign-in front door instead of the app. Deliberately
+        UNGATED — the client must read it before any token exists. It
+        discloses nothing secret: uids already appear in the public `userId`
+        field of every remark. Production never sets `DEV_ALLOWED_UIDS`, so
+        prod always answers `locked: false` and the lock screen can never
+        render there. The server-side uid gate on `/v1` + `/mcp` is the
+        enforcement; this endpoint is the friendly layer in front of it.
+      responses:
+        "200":
+          description: The deployment's gate policy.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  locked:
+                    type: boolean
+                    description: True when a uid allowlist gate is active.
+                    example: false
+                  allowlistUids:
+                    type: array
+                    items: { type: string }
+                    description: The allowlisted uids (empty when unlocked).
+                example: { locked: false, allowlistUids: [] }
+
   /v1/artifacts/{md5}:
     get:
       tags: [artifacts]

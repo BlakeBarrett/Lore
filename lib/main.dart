@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:lore/app_config.dart';
+import 'package:lore/deployment_gate.dart';
 import 'package:lore/lore_app.dart';
 import 'package:lore/lore_console.dart';
 import 'package:lore/repo/firebase_lore_repo.dart';
@@ -45,7 +46,11 @@ void main(final List<String> args) async {
         debugPrint('$e');
       }
     }
-    runApp(const LoreApp());
+    // Deployment access policy for THIS origin (dev lock screen). Web
+    // only; null (unlocked) when the probe fails or the deployment is
+    // open — the server-side uid gate is the actual enforcement.
+    final gate = await DeploymentGate.fetch();
+    runApp(LoreApp(gate: gate));
   } else {
     LoreConsole.api = FirebaseLoreRepo();
     await LoreConsole(args).done;

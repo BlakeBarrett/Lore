@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:lore_server/lore_server.dart';
@@ -73,6 +74,25 @@ void main() {
       expect(shell.statusCode, 200);
       expect(await shell.readAsString(), contains('Lore'));
     });
+
+    test('/v1/gate answers anon with locked=true and the allowlist', () async {
+      final response = await send(gated(), 'GET', '/v1/gate');
+      expect(response.statusCode, 200);
+      final body =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      expect(body['locked'], isTrue);
+      expect(body['allowlistUids'], <String>['alice']);
+    });
+
+    test('/v1/gate is ungated: a non-allowlisted token changes nothing',
+        () async {
+      final response =
+          await send(gated(), 'GET', '/v1/gate', token: 'good-bob');
+      expect(response.statusCode, 200);
+      final body =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      expect(body['locked'], isTrue);
+    });
   });
 
   group('gate disabled (no allowlist)', () {
@@ -85,6 +105,20 @@ void main() {
       );
       expect(
           (await send(handler, 'GET', '/v1/artifacts/$md5')).statusCode, 200);
+    });
+
+    test('/v1/gate reports unlocked with an empty allowlist', () async {
+      final handler = buildLoreServer(
+        api: InMemoryLoreApi(),
+        tokenVerifier: FakeTokenVerifier.forUsers(const <String>[]),
+        staticDir: buildDir.path,
+      );
+      final response = await send(handler, 'GET', '/v1/gate');
+      expect(response.statusCode, 200);
+      final body =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      expect(body['locked'], isFalse);
+      expect(body['allowlistUids'], isEmpty);
     });
   });
 }

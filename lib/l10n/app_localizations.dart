@@ -525,6 +525,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For security, deleting your account requires a recent sign-in. Please sign out, sign back in, and try again.'**
   String get accountDeleteRequiresRecentLogin;
+
+  /// Heading of the dev-only lock screen shown instead of the app on deployments with a uid allowlist
+  ///
+  /// In en, this message translates to:
+  /// **'Private development environment'**
+  String get devLockedTitle;
+
+  /// Lock screen body shown to signed-out / anonymous visitors of a locked deployment
+  ///
+  /// In en, this message translates to:
+  /// **'This deployment is invite-only. Sign in with an allowlisted Google account to continue.'**
+  String get devLockedSignInBody;
+
+  /// Lock screen body shown when the signed-in account is not allowlisted on a locked deployment
+  ///
+  /// In en, this message translates to:
+  /// **'The signed-in account is not on this deployment\'s allowlist.'**
+  String get devLockedDeniedBody;
 }
 
 class _AppLocalizationsDelegate

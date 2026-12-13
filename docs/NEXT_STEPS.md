@@ -82,18 +82,29 @@ the static shell stay open). Prod never sets the var ⇒ gate absent. The
 edge IAM binding (`user:blake.dude@gmail.com` → run.invoker) is harmless
 but now redundant for browsers; keep or drop at taste.
 
+**Lock screen ADDED 2026-12-13 (owner: "block the homepage with an OAuth
+login screen" — client-side variant chosen):** `GET /v1/gate` (ungated;
+`{locked, allowlistUids}`) lets the web SPA show ONLY a Google sign-in
+front door on locked deployments until an allowlisted, non-anonymous account
+signs in; a signed-in wrong account gets a "private development environment"
+notice + logout. **Dev-only by construction:** prod never sets
+`DEV_ALLOWED_UIDS` ⇒ always reports `locked: false` ⇒ lock screen unreachable
+on prod (pinned by tests). Server uid gate remains the enforcement.
+
 State:
-- Service `lore-server-dev` (us-central1), scale-to-zero, same r6 image;
-  env `FIREBASE_PROJECT_ID=lore-5b6b8`,
+- Service `lore-server-dev` (us-central1), scale-to-zero, public edge
+  (allUsers invoker) + app-layer uid gate. dev-r2 verified: anon shell 200,
+  anon `/v1` + `/mcp` 401, off-list token 403 naming uid, health 200.
+  env `FIREBASE_PROJECT_ID=lore-5b6b8`, `DEV_ALLOWED_UIDS=<Blake uid>`,
   `MCP_ALLOWED_HOSTS=dev.loreapp.xyz,loreapp.xyz,lore-server-dev-746892433042.us-central1.run.app`.
-  Verified anonymous 403 / Blake identity-token 200.
+- Lock screen ships in dev-r3 (branch `feat/dev-uid-gate`).
 - Domain mapping created (`gcloud beta run domain-mappings create` — this
-  gcloud version needs **beta** for domain-mappings). Cert waits on DNS.
-- **Open (Blake): Namecheap CNAME Host `dev` → `ghs.googlehosted.com`**; then
-  cert issues (apex took ~2 h last time). Also add `dev.loreapp.xyz` to
-  Firebase Auth authorized domains + `https://dev.loreapp.xyz` to the
-  "Lore web" OAuth client's Authorized JavaScript origins (Google Sign-In
-  inside the dev SPA).
+  gcloud version needs **beta** for domain-mappings). Cert issued ~50 min
+  after DNS landed; Blake reports browser resolution still pending.
+- **Open (Blake):** add `dev.loreapp.xyz` to Firebase Auth authorized
+  domains + `https://dev.loreapp.xyz` to the "Lore web" OAuth client's
+  Authorized JavaScript origins (required for the Google sign-in popup in
+  the dev SPA / lock screen).
 - Dev deploy flow = same as prod but tag `dev-rN` and service
   `lore-server-dev`; built from whatever branch is under test. gcloud note:
   this version has no `run services create` (use `deploy`), and

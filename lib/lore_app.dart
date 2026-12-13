@@ -1,6 +1,8 @@
 import 'package:lore/account_deletion.dart';
 import 'package:lore/app_config.dart';
 import 'package:lore/auth_widget.dart';
+import 'package:lore/deployment_gate.dart';
+import 'package:lore/dev_lock_screen.dart';
 import 'package:lore/drawer_widget.dart';
 import 'package:lore/file_drop_handlers.dart';
 import 'package:lore/lore_app_bar.dart';
@@ -16,7 +18,13 @@ import 'package:lore/l10n/app_localizations_en.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
 class LoreApp extends StatelessWidget {
-  const LoreApp({super.key});
+  const LoreApp({super.key, this.gate});
+
+  /// This deployment's access policy (fetched from /v1/gate at startup).
+  /// Null = unknown/unlocked: the app behaves exactly as it always has.
+  /// Only dev deployments with DEV_ALLOWED_UIDS set ever report locked,
+  /// so the lock screen is unreachable on prod.
+  final DeploymentGate? gate;
 
   /// App-bar / header surface. WCAG 2.1 AA (1.4.3) needs >= 4.5:1 for the
   /// small text rendered on it (md5 subtitle at titleSmall, 12–14px).
@@ -88,7 +96,7 @@ class LoreApp extends StatelessWidget {
       // and surfaces fell back to system grays — "header is system color
       // again". Pin to light until a real dark palette ships.
       themeMode: ThemeMode.light,
-      home: const LoreScaffoldWidget(),
+      home: LoreScaffoldWidget(gate: gate),
     );
   }
 }
@@ -101,9 +109,14 @@ class LoreScaffoldWidget extends StatefulWidget {
   /// dispose it — ownership (and disposal) stays with the injector. This is
   /// the seam for widget tests (U7). With no controller injected, the
   /// State creates and owns a live one exactly as before.
-  const LoreScaffoldWidget({super.key, this.controller});
+  ///
+  /// [gate] is the deployment's access policy from /v1/gate (null =
+  /// unlocked). When locked, the whole scaffold is replaced by
+  /// [DevLockScreen] until the signed-in user is allowlisted.
+  const LoreScaffoldWidget({super.key, this.controller, this.gate});
 
   final LoreController? controller;
+  final DeploymentGate? gate;
 
   @override
   State<StatefulWidget> createState() => _LoreScaffoldWidgetState();
@@ -228,6 +241,14 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (final BuildContext context, final Widget? _) {
+        // Locked deployment (dev only): the entire app is replaced by the
+        // lock screen until an allowlisted, non-anonymous user is signed
+        // in. The controller's session updates on auth events, so this
+        // check re-runs on every sign-in/sign-out.
+        final gate = widget.gate;
+        if (gate != null && gate.locked && !gate.permits(_controller.session)) {
+          return DevLockScreen(gate: gate, user: _controller.session);
+        }
         final repo = _controller.repo;
         final artifact = _controller.artifact;
         final scaffold = Scaffold(

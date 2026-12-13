@@ -267,5 +267,17 @@
     "accountDeleteRequiresRecentLogin": "For security, deleting your account requires a recent sign-in. Please sign out, sign back in, and try again.",
     "@accountDeleteRequiresRecentLogin": {
         "description": "Guidance shown when Firebase rejects account deletion with 'requires recent login'"
+    },
+    "devLockedTitle": "Private development environment",
+    "@devLockedTitle": {
+        "description": "Heading of the dev-only lock screen shown instead of the app on deployments with a uid allowlist"
+    },
+    "devLockedSignInBody": "This deployment is invite-only. Sign in with an allowlisted Google account to continue.",
+    "@devLockedSignInBody": {
+        "description": "Lock screen body shown to signed-out / anonymous visitors of a locked deployment"
+    },
+    "devLockedDeniedBody": "The signed-in account is not on this deployment's allowlist.",
+    "@devLockedDeniedBody": {
+        "description": "Lock screen body shown when the signed-in account is not allowlisted on a locked deployment"
     }
 }

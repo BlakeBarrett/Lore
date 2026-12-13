@@ -28,7 +28,10 @@ Handler buildLoreServer({
 }) {
   final log = logger ?? Logger('lore_server');
   final router = _buildRouter(
-      api: api, tokenVerifier: tokenVerifier, mcpAllowedHosts: mcpAllowedHosts);
+      api: api,
+      tokenVerifier: tokenVerifier,
+      mcpAllowedHosts: mcpAllowedHosts,
+      allowedUids: allowedUids);
   // Dev-only uid gate on the DATA surface (/v1, /mcp); /health and /ready
   // stay open (liveness probes must never need a token), and null
   // (prod) leaves dispatch exactly as it was.
@@ -64,7 +67,12 @@ Handler buildLoreServer({
       }
       return Response.notFound('no route');
     }
-    final isDataApi = path.startsWith('/v1/') || path == '/mcp';
+    // /v1/gate is deliberately OUTSIDE the data gate: the web client's lock
+    // screen must be able to ask "are we locked, and who is allowed?" before
+    // anyone holds a token. It discloses nothing secret (uids already appear
+    // in the public userId field of every remark).
+    final isDataApi =
+        (path.startsWith('/v1/') || path == '/mcp') && path != '/v1/gate';
     if (dataGate != null && isDataApi) return dataGate(router.call)(request);
     return router.call(request);
   }
@@ -86,6 +94,7 @@ Router _buildRouter({
   required final LoreApi api,
   required final TokenVerifier tokenVerifier,
   required final Set<String> mcpAllowedHosts,
+  required final Set<String>? allowedUids,
 }) {
   final router = Router(
     notFoundHandler: (final Request request) => errorResponse(404, 'not_found',
@@ -106,6 +115,20 @@ Router _buildRouter({
       return errorResponse(503, 'not_ready', problem, requestIdOf(request));
     }
     return jsonResponse(<String, dynamic>{'status': 'ready'});
+  });
+
+  // ------------------------------------------------------------- v1/gate
+  // Deployment gate info for the web client's lock screen (owner decision
+  // 2026-12-13: dev deployments show only a Google sign-in screen until an
+  // allowlisted uid signs in). Ungated by design; `locked` mirrors whether
+  // the server-side uid gate is active, and the allowlist rides along so the
+  // client can tell "sign in" from "wrong account" before any token exists.
+  router.get('/v1/gate', (final Request request) {
+    final uids = (allowedUids?.toList() ?? <String>[])..sort();
+    return jsonResponse(<String, dynamic>{
+      'locked': allowedUids != null && allowedUids.isNotEmpty,
+      'allowlistUids': uids,
+    });
   });
 
   // ------------------------------------------------------------------ v1

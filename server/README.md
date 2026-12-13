@@ -15,7 +15,7 @@ lib/src/api/           LoreApi seam: Firestore REST impl + in-memory impl
 lib/src/auth/          Firebase ID-token verification (Google certs, injectable)
 lib/src/http/          shelf wiring: routes, error envelope, request-id, static SPA
 lib/src/mcp/           read-only MCP server (stateless Streamable HTTP) + rate limiter
-test/                  84 tests — all hermetic (no network, no credentials)
+test/                  95 tests — all hermetic (no network, no credentials)
 Dockerfile             multi-stage web build + AOT server binary (context = repo root)
 ```
 
@@ -76,7 +76,19 @@ dart format --output=none --set-exit-if-changed .
 | `STATIC_DIR` | `static/web` | web build served at `/` (Docker puts it there); absent dir ⇒ dev hint |
 | `FIREBASE_SIGNING_KEYS_URL` | Firebase cert endpoint | override for the ID-token signing-key source (JWKS or kid→PEM-map) |
 | `MCP_ALLOWED_HOSTS` | `loreapp.xyz` | comma-separated `Host` values accepted at `/mcp` (loopback always allowed) |
-| `DEV_ALLOWED_UIDS` | — (no gate) | comma-separated Firebase uids allowed to call `/v1` and `/mcp` (dev whitelist; `/health`, `/ready`, shell stay open) |
+| `DEV_ALLOWED_UIDS` | — (no gate) | comma-separated Firebase uids allowed to call `/v1` and `/mcp` (dev whitelist; `/health`, `/ready`, `/v1/gate`, shell stay open) |
+
+## Dev uid gate + lock screen
+
+When `DEV_ALLOWED_UIDS` is set, `/v1` and `/mcp` demand a verified Firebase
+ID token whose uid is on the list (401 anonymous, 403 naming the uid when
+off-list). The web client also probes `GET /v1/gate` (ungated; discloses
+nothing secret — uids are public in every remark) and, when `locked: true`,
+replaces the whole app with a Google sign-in front door until an allowlisted
+account signs in. Prod never sets the var, so prod always reports
+`locked: false` and the lock screen can never render there (owner decision
+2026-12-13: the lock page is a dev-only affordance). The server gate is the
+enforcement; the lock screen is the friendly layer.
 
 The server refuses to boot if credentials are set without a project id
 (half-configured backend beats silent fallback).
