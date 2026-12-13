@@ -51,6 +51,43 @@
     <link rel="manifest" href="manifest.json" />
 
     <script>
+      // Last-resort visibility (owner report 2026-12-13: bare white page in
+      // Firefox Focus on iOS). If the bootstrap JS itself fails — blocked
+      // script, parse error on an old engine — the Dart side never runs and
+      // the page would stay white forever. Show the failure instead.
+      // Resource-load errors (ev.target is an element, no message) are
+      // ignored: a failed favicon is not a startup failure.
+      window.addEventListener(
+        'error',
+        function (ev) {
+          if (!ev || !ev.message) return;
+          var box = document.createElement('div');
+          box.style.cssText =
+            'position:fixed;inset:0;box-sizing:border-box;padding:24px;' +
+            'background:#fff;color:#111;font:16px/1.5 system-ui,sans-serif;' +
+            'z-index:99999;white-space:pre-wrap;overflow:auto;';
+          box.textContent =
+            'Lore failed to start.\n\n' + ev.message + '\n' +
+            (ev.filename || '') + ':' + (ev.lineno || '');
+          (document.body || document.documentElement).appendChild(box);
+        },
+        true
+      );
+      window.addEventListener('unhandledrejection', function (ev) {
+        if (!ev || !ev.reason) return;
+        var box = document.createElement('div');
+        box.style.cssText =
+          'position:fixed;inset:0;box-sizing:border-box;padding:24px;' +
+          'background:#fff;color:#111;font:16px/1.5 system-ui,sans-serif;' +
+          'z-index:99999;white-space:pre-wrap;overflow:auto;';
+        box.textContent =
+          'Lore failed to start.\n\n' +
+          (ev.reason && ev.reason.message ? ev.reason.message : ev.reason);
+        (document.body || document.documentElement).appendChild(box);
+      });
+    </script>
+
+    <script>
       // The value below is injected by flutter build, do not touch.
       const serviceWorkerVersion = null;
     </script>
