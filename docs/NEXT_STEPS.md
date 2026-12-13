@@ -25,23 +25,21 @@ last night unless marked otherwise.
   immutable-remarks rules, composite index, Anonymous+Email+Password+Google,
   "Lore web" OAuth client. Blaze attached.
 
-## #1 — Custom domain loreapp.xyz (mapping DONE; cert pending on DNS)
+## #1 — Custom domain loreapp.xyz — LIVE ✅ (www pending one DNS record)
 
-State as of 2026-12-13 ~06:00:
+State as of 2026-12-13 ~06:30:
 
-- `loreapp.xyz` **verified** in Google Search Console (TXT
-  `google-site-verification=K4Zz…` at apex — keep it).
-- **Apex mapping created** (`lore-server`, us-central1). Namecheap has the
-  4 apex A records `216.239.32.21 / .34.21 / .36.21 / .38.21` — live at the
-  authoritative NS. Mapping status: `CertificatePending` → cert provisions
-  automatically; watch with
-  `gcloud beta run domain-mappings describe --domain=loreapp.xyz --region=us-central1 --project=lore-5b6b8`.
-- **www mapping created** (same service). DNS NOT yet done: at Namecheap,
-  DELETE the parking `A` record for `www` (→ 192.64.119.254), then add
-  `CNAME`, Host `www`, Value `ghs.googlehosted.com.`
-- **NEXT AGENT ACTION on resume**: `curl -sI https://loreapp.xyz/health` —
-  when 200, run the live-Firestore smoke again against the new origin (see
-  proven recipe in git log for 08df51d / docs above), then:
+- **`https://loreapp.xyz` is LIVE**: SPA served (`<title>Lore</title>`),
+  JSON 404 envelopes, and the full live-Firestore smoke passed against the
+  custom origin (artifact read 200, remarks 200, cleanup 200s). Managed
+  cert serving valid HTTPS (mapping condition may still read
+  CertificatePending — lag, harmless).
+- `loreapp.xyz` verified in Search Console (apex TXT
+  `google-site-verification=K4Zz…` — keep it). Apex A records at Namecheap:
+  `216.239.32.21 / .34.21 / .36.21 / .38.21`.
+- **www**: mapping created; parking A record deleted; **one record still
+  missing at Namecheap: `CNAME`, Host `www`, Value `ghs.googlehosted.com.`**
+  Then verify `curl -sI https://www.loreapp.xyz/health`.
 - **Still open (console, Hermes/Blake):** add `loreapp.xyz` AND
   `www.loreapp.xyz` to **Firebase Auth → Settings → Authorized domains**.
   Without this, Google Sign-In fails on the new origin. OAuth client JS
