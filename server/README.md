@@ -76,6 +76,7 @@ dart format --output=none --set-exit-if-changed .
 | `STATIC_DIR` | `static/web` | web build served at `/` (Docker puts it there); absent dir ⇒ dev hint |
 | `FIREBASE_SIGNING_KEYS_URL` | Firebase cert endpoint | override for the ID-token signing-key source (JWKS or kid→PEM-map) |
 | `MCP_ALLOWED_HOSTS` | `loreapp.xyz` | comma-separated `Host` values accepted at `/mcp` (loopback always allowed) |
+| `DEV_ALLOWED_UIDS` | — (no gate) | comma-separated Firebase uids allowed to call `/v1` and `/mcp` (dev whitelist; `/health`, `/ready`, shell stay open) |
 
 The server refuses to boot if credentials are set without a project id
 (half-configured backend beats silent fallback).

@@ -69,8 +69,18 @@ client still maps permission-denied on writes to a generic "Could not load"
 Owner decisions: `dev.loreapp.xyz` on a SEPARATE container; **same Firestore
 as prod (canonical persistence)** — dev is for exercising upcoming API/MCP/
 web endpoints, not for a data sandbox (smoke-test hygiene rules still apply!);
-ingress **auth-gated + user whitelist** (Cloud Run IAM `roles/run.invoker`;
-currently ONLY `user:blake.dude@gmail.com` bound — anonymous gets 403).
+whitelist of humans (Blake only, for now).
+
+**Access model CORRECTED 2026-12-13 (owner observation + decision):** the
+Cloud Run edge IAM gate CANNOT do interactive browser sign-in — anonymous
+browsers get an immediate 403 page with no accounts.google.com redirect
+(probed with full browser headers; `gcloud auth print-identity-token`
+clients pass). Owner chose: dev is **public at the edge** and the whitelist
+lives in our code — server middleware `requireAllowedUid` gated on
+`DEV_ALLOWED_UIDS` (uid allowlist on `/v1` + `/mcp`; `/health`, `/ready` and
+the static shell stay open). Prod never sets the var ⇒ gate absent. The
+edge IAM binding (`user:blake.dude@gmail.com` → run.invoker) is harmless
+but now redundant for browsers; keep or drop at taste.
 
 State:
 - Service `lore-server-dev` (us-central1), scale-to-zero, same r6 image;

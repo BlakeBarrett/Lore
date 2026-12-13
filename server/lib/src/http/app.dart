@@ -24,10 +24,17 @@ Handler buildLoreServer({
   final String? staticDir,
   final Logger? logger,
   final Set<String> mcpAllowedHosts = const <String>{'loreapp.xyz'},
+  final Set<String>? allowedUids,
 }) {
   final log = logger ?? Logger('lore_server');
   final router = _buildRouter(
       api: api, tokenVerifier: tokenVerifier, mcpAllowedHosts: mcpAllowedHosts);
+  // Dev-only uid gate on the DATA surface (/v1, /mcp); /health and /ready
+  // stay open (liveness probes must never need a token), and null
+  // (prod) leaves dispatch exactly as it was.
+  final Middleware? dataGate = allowedUids == null
+      ? null
+      : requireAllowedUid(tokenVerifier, allowedUids);
 
   final staticHandler = _staticHandler(staticDir, log);
 
@@ -57,7 +64,9 @@ Handler buildLoreServer({
       }
       return Response.notFound('no route');
     }
-    return router(request);
+    final isDataApi = path.startsWith('/v1/') || path == '/mcp';
+    if (dataGate != null && isDataApi) return dataGate(router.call)(request);
+    return router.call(request);
   }
 
   return const Pipeline()

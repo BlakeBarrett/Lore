@@ -16,6 +16,9 @@ import 'dart:io';
 /// * `MCP_ALLOWED_HOSTS` — comma-separated `Host` values accepted by the
 ///   `/mcp` endpoint's DNS-rebinding guard (default `loreapp.xyz`;
 ///   localhost/loopback are always allowed).
+/// * `DEV_ALLOWED_UIDS` — comma-separated Firebase uids permitted to call
+///   `/v1` and `/mcp` (the dev-environment whitelist). Unset ⇒ no gate
+///   (prod behaviour).
 class ServerConfig {
   ServerConfig({
     required this.port,
@@ -23,6 +26,7 @@ class ServerConfig {
     this.serviceAccountCredentialsPath,
     this.staticDir = 'static/web',
     this.mcpAllowedHosts = const <String>{'loreapp.xyz'},
+    this.devAllowedUids,
   });
 
   factory ServerConfig.fromEnvironment(final Map<String, String> env) =>
@@ -34,6 +38,7 @@ class ServerConfig {
         staticDir: _nonEmpty(env['STATIC_DIR']) ?? 'static/web',
         mcpAllowedHosts: _hostList(env['MCP_ALLOWED_HOSTS']) ??
             const <String>{'loreapp.xyz'},
+        devAllowedUids: _hostList(env['DEV_ALLOWED_UIDS']),
       );
 
   final int port;
@@ -41,6 +46,7 @@ class ServerConfig {
   final String? serviceAccountCredentialsPath;
   final String staticDir;
   final Set<String> mcpAllowedHosts;
+  final Set<String>? devAllowedUids;
 
   /// True when both project id and service-account creds are present:
   /// Firestore-backed API and Google-cert token verification.

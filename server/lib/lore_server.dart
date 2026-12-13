@@ -12,7 +12,8 @@ library;
 export 'src/api/firestore_lore_api.dart' show FirestoreLoreApi;
 export 'src/api/in_memory_lore_api.dart' show InMemoryLoreApi;
 export 'src/api/lore_api.dart' show LoreApi, LoreApiException;
-export 'src/auth/auth_middleware.dart' show requireAuth, verifiedTokenOf;
+export 'src/auth/auth_middleware.dart'
+    show requireAuth, requireAllowedUid, verifiedTokenOf;
 export 'src/auth/firebase_id_token_verifier.dart' show FirebaseIdTokenVerifier;
 export 'src/auth/signing_key_source.dart'
     show
