@@ -71,7 +71,7 @@ scheduled: second Cloud Run service + own domain mapping (own cert,
 provisioning took ~2h for apex) + decide Firestore isolation (separate DB vs
 project vs prefixed collections).
 
-## #2c — MCP server at loreapp.xyz/mcp — shipped 2026-12-13 (deploy pending owner go)
+## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6, revision lore-server-00008-lst)
 
 Read-only, public, stateless Streamable HTTP (JSON-RPC 2.0 over POST), tools
 `lore_get_artifact` / `lore_get_remarks` — see `server/README.md` +
