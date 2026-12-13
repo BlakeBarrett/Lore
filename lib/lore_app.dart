@@ -11,6 +11,7 @@ import 'package:lore/privacy_policy_screen.dart';
 import 'package:lore/repo/firebase_lore_repo.dart';
 import 'package:lore/remark_entry_widget.dart';
 import 'package:lore/remark_list_widget.dart';
+import 'package:lore/url_router.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lore/l10n/app_localizations.dart';
@@ -113,10 +114,15 @@ class LoreScaffoldWidget extends StatefulWidget {
   /// [gate] is the deployment's access policy from /v1/gate (null =
   /// unlocked). When locked, the whole scaffold is replaced by
   /// [DevLockScreen] until the signed-in user is allowlisted.
-  const LoreScaffoldWidget({super.key, this.controller, this.gate});
+  ///
+  /// [urlRouter] is the deep-link routing seam (web: address bar ↔ selected
+  /// artifact). Null → a web router on web, a no-op router elsewhere.
+  const LoreScaffoldWidget(
+      {super.key, this.controller, this.gate, this.urlRouter});
 
   final LoreController? controller;
   final DeploymentGate? gate;
+  final ArtifactUrlRouter? urlRouter;
 
   @override
   State<StatefulWidget> createState() => _LoreScaffoldWidgetState();
@@ -126,6 +132,13 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
   late final LoreController _controller;
   bool _ownsController = true;
   int _lastShownErrorSerial = 0;
+
+  /// Deep-link routing (web only): address bar ↔ selected artifact.
+  ArtifactUrlRouter? _urlRouter;
+
+  /// The md5 the address bar last reflects — the push/pop guard so a
+  /// selection that MATCHES the current URL never pushes a duplicate entry.
+  String? _lastSyncedMd5;
 
   @override
   void initState() {
@@ -145,11 +158,46 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
       );
     }
     _controller.addListener(_showErrorIfNeeded);
+    _controller.addListener(_syncArtifactUrl);
+
+    // Restore the artifact named in the address bar (deep link / refresh)
+    // and re-sync on back/forward. Web only (the factory returns a no-op
+    // router elsewhere); tests inject a fake.
+    final ArtifactUrlRouter router = widget.urlRouter ?? platformUrlRouter();
+    _urlRouter = router;
+    final String? initial = router.md5InCurrentLocation();
+    if (initial != null) {
+      _lastSyncedMd5 = initial;
+      // Fire-and-forget: a miss surfaces through the controller's
+      // not-found state, like any other selection.
+      _controller.select(initial);
+    }
+    router.onPop((final String? md5) {
+      _lastSyncedMd5 = md5;
+      if (md5 != null) {
+        _controller.select(md5);
+      }
+      // A pop to a non-artifact path (back to '/'): v1 has no
+      // "clear selection" operation — the current artifact stays visible.
+    });
+  }
+
+  /// Keeps the address bar on the selected artifact (owner report
+  /// 2026-12-13: the URL never updated, so refreshes dropped the selection).
+  void _syncArtifactUrl() {
+    final ArtifactUrlRouter? router = _urlRouter;
+    if (router == null) return;
+    final String? md5 = _controller.artifact?.md5sum;
+    if (md5 == null || md5 == _lastSyncedMd5) return;
+    _lastSyncedMd5 = md5;
+    router.pushArtifact(md5);
   }
 
   @override
   void dispose() {
     _controller.removeListener(_showErrorIfNeeded);
+    _controller.removeListener(_syncArtifactUrl);
+    _urlRouter?.dispose();
     if (_ownsController) {
       _controller.dispose();
     }
