@@ -14,6 +14,7 @@ import '../mcp/mcp_handler.dart';
 import '../mcp/rate_limiter.dart';
 import 'errors.dart';
 import 'middleware.dart';
+import 'public_surface.dart';
 
 /// Full assembled handler: request-id → logging → (/v1 + /health + /ready
 /// router | static SPA). Extracted from `bin/server.dart` so tests drive
@@ -47,9 +48,17 @@ Handler buildLoreServer({
   // everything else may serve the web bundle.
   Future<Response> dispatch(final Request request) async {
     final path = '/${request.url.path}';
+    // "Answers finally": API paths AND the self-explaining public surface
+    // (/docs, /llms.txt, /.well-known/mcp.json) never fall through to the
+    // SPA — a cold visitor or agent must get the real page, not the app
+    // shell (MCP-IMPROVEMENTS brief 2026-12-14).
     final isApi = path == '/health' ||
         path == '/ready' ||
         path == '/mcp' ||
+        path == '/docs' ||
+        path == '/docs/' ||
+        path == '/llms.txt' ||
+        path == '/.well-known/mcp.json' ||
         path.startsWith('/v1/');
     // Legacy deep-link shape: /artifact/<md5> -> /<md5> (owner decision
     // 2026-12-13: the segment is suppressed). 301 keeps links shared while
@@ -121,6 +130,14 @@ Router _buildRouter({
     }
     return jsonResponse(<String, dynamic>{'status': 'ready'});
   });
+
+  // ------------------------------------------------- public self-description
+  // Server-rendered so they work without JavaScript and stay in the same
+  // codebase as the behaviour they describe (see public_surface.dart).
+  router.get('/docs', docsPage);
+  router.get('/docs/', docsPage);
+  router.get('/llms.txt', llmsTxt);
+  router.get('/.well-known/mcp.json', mcpWellKnown);
 
   // ------------------------------------------------------------- v1/gate
   // Deployment gate info for the web client's lock screen (owner decision

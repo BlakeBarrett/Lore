@@ -1,0 +1,101 @@
+import 'dart:convert';
+
+import 'package:lore_server/lore_server.dart';
+import 'package:shelf/shelf.dart';
+import 'package:test/test.dart';
+
+/// The self-explaining public surface (/docs, /llms.txt,
+/// /.well-known/mcp.json): server-rendered, JS-free, and honest about
+/// what the code does today (MCP-IMPROVEMENTS brief 2026-12-14).
+void main() {
+  late InMemoryLoreApi api;
+  late Handler handler;
+
+  setUp(() {
+    api = InMemoryLoreApi();
+    // No staticDir: the public surface must work on an API-only server.
+    handler = buildLoreServer(api: api, tokenVerifier: UnconfiguredTokenVerifier());
+  });
+
+  Future<Response> get(final String path) async =>
+      handler(Request('GET', Uri.parse('http://localhost$path')));
+
+  group('/docs', () {
+    test('200 HTML page answering the three cold-visitor questions',
+        () async {
+      final response = await get('/docs');
+      expect(response.statusCode, 200);
+      expect(response.headers['content-type'], startsWith('text/html'));
+      final body = await response.readAsString();
+      // What is Lore / why use it.
+      expect(body, contains(kOneSentencePitch));
+      // How to connect.
+      expect(body, contains('lore_get_artifact'));
+      expect(body, contains('lore_get_remarks'));
+      expect(body, contains('claude mcp add --transport http lore'));
+      // Truthfulness pins: the page must not imply features that
+      // do not exist, and must state the real limits.
+      expect(body, contains('not available yet')); // MCP writes
+      expect(body, contains('no private artifacts')); // no private data
+      expect(body, contains('20 requests/second')); // rate limit
+      expect(body, contains(kExampleMd5)); // a real example to try
+    });
+
+    test('/docs/ (trailing slash) serves the same page', () async {
+      final response = await get('/docs/');
+      expect(response.statusCode, 200);
+      expect(await response.readAsString(), contains('Lore docs'));
+    });
+  });
+
+  group('/llms.txt', () {
+    test('200 plain text with the MCP endpoint and tool list', () async {
+      final response = await get('/llms.txt');
+      expect(response.statusCode, 200);
+      expect(
+          response.headers['content-type'], startsWith('text/plain'));
+      final body = await response.readAsString();
+      expect(body, contains('# Lore'));
+      expect(body, contains('https://loreapp.xyz/mcp'));
+      expect(body, contains('lore_get_artifact'));
+      expect(body, contains('lore_get_remarks'));
+      expect(body, contains('https://loreapp.xyz/docs'));
+      expect(body, contains(kOneSentencePitch));
+    });
+  });
+
+  group('/.well-known/mcp.json', () {
+    test('200 JSON descriptor: name, endpoint, transport, auth', () async {
+      final response = await get('/.well-known/mcp.json');
+      expect(response.statusCode, 200);
+      expect(response.headers['content-type'],
+          startsWith('application/json'));
+      final json = jsonDecode(await response.readAsString())
+          as Map<String, dynamic>;
+      expect(json['name'], 'lore-mcp');
+      expect(json['endpoint'], 'https://loreapp.xyz/mcp');
+      expect(json['transport'], 'streamable-http');
+      expect(json['auth'], 'none');
+      final tools = (json['tools']! as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .map((final t) => t['name']);
+      expect(tools, containsAll(<String>['lore_get_artifact', 'lore_get_remarks']));
+    });
+  });
+
+  test('the public surface is never swallowed by the SPA fallback',
+      () async {
+    // staticDir configured but absent: `/` answers the dev hint (503) —
+    // the public surface paths must still answer their real pages, never
+    // the fallback.
+    final withStatic = buildLoreServer(
+        api: api,
+        tokenVerifier: UnconfiguredTokenVerifier(),
+        staticDir: '/definitely-not-here-${DateTime.now().microsecondsSinceEpoch}');
+    for (final path in <String>['/docs', '/llms.txt', '/.well-known/mcp.json']) {
+      final response =
+          await withStatic(Request('GET', Uri.parse('http://localhost$path')));
+      expect(response.statusCode, 200, reason: path);
+    }
+  });
+}

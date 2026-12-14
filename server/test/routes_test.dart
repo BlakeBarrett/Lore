@@ -92,9 +92,11 @@ void main() {
       expect((await errorOf(response))['code'], 'invalid_argument');
     });
 
-    test('/mcp is the MCP endpoint: GET 405, POST ping 200', () async {
+    test('/mcp is the MCP endpoint: GET explainer 200, POST ping 200',
+        () async {
       final response = await get('/mcp');
-      expect(response.statusCode, 405);
+      expect(response.statusCode, 200);
+      expect(response.headers['content-type'], startsWith('text/html'));
       final ping = await send('POST', '/mcp', body: <String, dynamic>{
         'jsonrpc': '2.0',
         'method': 'ping',

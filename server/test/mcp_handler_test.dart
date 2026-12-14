@@ -105,6 +105,21 @@ void main() {
       expect((envelope['result']! as Map<String, dynamic>)['protocolVersion'],
           kSupportedProtocolVersions.last);
     });
+
+    test('instructions tell an agent WHEN to call the tools', () async {
+      final envelope = await rpc('initialize');
+      final instructions =
+          (envelope['result']! as Map<String, dynamic>)['instructions']
+              as String;
+      // The owner brief (MCP-IMPROVEMENTS 2026-12-14): when-to-call
+      // guidance, read-only/public statement, unknown-MD5 semantics, and
+      // how (or whether) writing works.
+      expect(instructions, contains('WHEN TO USE'));
+      expect(instructions, contains('md5sum'));
+      expect(instructions, contains('read-only'));
+      expect(instructions, contains('NOT a safety signal'));
+      expect(instructions, contains('not available over MCP'));
+    });
   });
 
   test('notifications get 202 with no body', () async {
@@ -235,8 +250,18 @@ void main() {
   });
 
   group('transport rules', () {
-    test('GET and DELETE are 405 (stateless server, no SSE channel)', () async {
-      for (final method in <String>['GET', 'DELETE', 'PUT']) {
+    test('GET answers a human-readable explainer page, not 405', () async {
+      final response =
+          await handler(Request('GET', Uri.parse('http://localhost/mcp')));
+      expect(response.statusCode, 200);
+      expect(response.headers['content-type'], startsWith('text/html'));
+      final body = await response.readAsString();
+      expect(body, contains('lore_get_artifact'));
+      expect(body, contains('claude mcp add'));
+    });
+
+    test('DELETE and PUT are 405 (stateless server)', () async {
+      for (final method in <String>['DELETE', 'PUT']) {
         final response =
             handler(Request(method, Uri.parse('http://localhost/mcp')));
         expect((await response).statusCode, 405, reason: method);
