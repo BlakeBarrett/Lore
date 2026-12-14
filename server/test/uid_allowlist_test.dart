@@ -66,6 +66,13 @@ void main() {
       expect(response.statusCode, 401);
     });
 
+    test('GET /mcp stays open under the gate (static explainer, no data)',
+        () async {
+      final response = await send(gated(), 'GET', '/mcp');
+      expect(response.statusCode, 200);
+      expect(response.headers['content-type'], startsWith('text/html'));
+    });
+
     test('health, ready and the SPA shell stay open', () async {
       final handler = gated();
       expect((await send(handler, 'GET', '/health')).statusCode, 200);

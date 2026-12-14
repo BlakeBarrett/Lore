@@ -85,8 +85,13 @@ Handler buildLoreServer({
     // screen must be able to ask "are we locked, and who is allowed?" before
     // anyone holds a token. It discloses nothing secret (uids already appear
     // in the public userId field of every remark).
-    final isDataApi =
-        (path.startsWith('/v1/') || path == '/mcp') && path != '/v1/gate';
+    // GET /mcp is exempt: since 2026-12-14 it answers a static
+    // human-readable explainer page (no data, no Firestore, identical on
+    // prod) — gating it would 401 the very cold visitors the page exists
+    // for. Everything else on /mcp (POST JSON-RPC → tools → data) stays
+    // gated on dev.
+    final isDataApi = (path.startsWith('/v1/') && path != '/v1/gate') ||
+        (path == '/mcp' && request.method != 'GET');
     if (dataGate != null && isDataApi) return dataGate(router.call)(request);
     return router.call(request);
   }
