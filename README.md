@@ -2,7 +2,43 @@
 
 # Lore
 
-The shared, single source of truth for everything.
+**Lore attaches notes and provenance to any file, keyed by its MD5 — so the
+same file carries the same history wherever it travels.**
+
+Lore is live at [loreapp.xyz](https://loreapp.xyz): look up any file by its
+hash and read the remarks people have attached to it — where a file came
+from, what license it carries, who checked it and what is wrong with it.
+File contents are never uploaded; only hashes and metadata are stored.
+
+## Connect (MCP)
+
+Lore runs a public, read-only [MCP](https://modelcontextprotocol.io) server
+at `https://loreapp.xyz/mcp` — Streamable HTTP transport, no auth, so your
+AI agent can check a file's history before trusting it.
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http lore https://loreapp.xyz/mcp
+```
+
+**Claude Desktop** (`claude_desktop_config.json`, via `mcp-remote`):
+
+```json
+{
+  "mcpServers": {
+    "lore": {
+      "command": "npx",
+      "args": ["mcp-remote", "https://loreapp.xyz/mcp"]
+    }
+  }
+}
+```
+
+Tools: `lore_get_artifact` (is this file known, and what is it?) and
+`lore_get_remarks` (what do people say about it?). Writing remarks is not
+available over MCP yet — use the web app or the CLI below. Full docs:
+<https://loreapp.xyz/docs>.
 
 ## Table of Contents
 
