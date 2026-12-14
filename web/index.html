@@ -95,20 +95,96 @@
     <script src="flutter.js" defer></script>
   </head>
   <body>
-    <!-- Crawler/no-JS face of the app: one honest paragraph so robots and
-         scripts that don't execute Flutter read real copy instead of the
-         engine's hidden font-measurement probe. Users never see this. -->
-    <noscript>
+    <!--
+    Prerendered landing page (owner brief 2026-12-14, MCP-IMPROVEMENTS.md):
+    a real page — what Lore is, why to use it, how to connect — that works
+    with no JavaScript at all and is fully visible to crawlers and agents
+    that only read HTML. JS users see it briefly as the app loads; the
+    loader below retires it once the Flutter app is running. If JS never
+    runs (blocked, old engine, Focus), this stays — no white page.
+    Keep every claim true to what the code does today; the same copy
+    lives in server/lib/src/http/public_surface.dart (/docs, /llms.txt).
+    -->
+    <div id="landing" style="max-width:44em;margin:2em auto;padding:0 1.25em;font:16px/1.6 system-ui,-apple-system,sans-serif;color:#111;">
+      <style>
+        #landing h1 { font-size: 1.7em; margin-bottom: .2em; }
+        #landing .pitch { font-size: 1.15em; }
+        #landing pre { background: rgba(127,127,127,.14); padding: .8em 1em;
+                       border-radius: 8px; overflow-x: auto;
+                       font-family: ui-monospace, Menlo, Consolas, monospace;
+                       font-size: .9em; }
+        #landing code { font-family: ui-monospace, Menlo, Consolas, monospace;
+                        font-size: .9em; }
+        #landing a { color: #06c; }
+        #landing h2 { margin-top: 1.8em; font-size: 1.2em; }
+        #landing .muted { opacity: .75; font-size: .95em; }
+        @media (prefers-color-scheme: dark) {
+          body { background: #111; }
+          #landing { color: #eee; }
+          #landing a { color: #6cf; }
+        }
+      </style>
       <h1>Lore</h1>
-      <p>
-        Lore is the shared source of truth for a file's history. Every file is
-        identified by its hash; people attach remarks to that hash to record
-        where a file came from and what it is. Browse
-        <a href="https://loreapp.xyz/">loreapp.xyz</a> with JavaScript enabled,
-        or talk to it machine-to-machine over MCP at
-        <a href="https://loreapp.xyz/mcp">/mcp</a>.
+      <p class="pitch">
+        <strong>Lore attaches notes and provenance to any file, keyed by its
+        MD5 — so the same file carries the same history wherever it
+        travels.</strong>
       </p>
-    </noscript>
+      <p>
+        Compute a file's hash on your machine — the file itself is never
+        uploaded — look the hash up, and read what people have recorded
+        about it: where it came from, what license it carries, who checked
+        it and what is wrong with it.
+      </p>
+
+      <h2>Why you would use it</h2>
+      <ul>
+        <li><strong>You downloaded a script or binary.</strong> Before you
+        run it, look up its MD5 on Lore and read the remarks about what the
+        file actually is.</li>
+        <li><strong>Your team shares a dataset or model file.</strong>
+        Attach notes to its hash — where it came from, what license it
+        carries, who checked it and what is wrong with it — so the
+        knowledge travels with the file instead of living in someone's
+        head or a chat log.</li>
+        <li><strong>Files move, get renamed, get re-saved.</strong> The key
+        is the content's hash, so the history follows the file across
+        machines, people and time.</li>
+      </ul>
+
+      <h2>Connect</h2>
+      <p>
+        Lore runs a public, read-only
+        <a href="https://modelcontextprotocol.io">MCP</a> server at
+        <code>https://loreapp.xyz/mcp</code> — no auth. Tools:
+        <code>lore_get_artifact</code> and <code>lore_get_remarks</code>.
+      </p>
+      <p>Claude Code:</p>
+      <pre>claude mcp add --transport http lore https://loreapp.xyz/mcp</pre>
+      <p>Claude Desktop (<code>claude_desktop_config.json</code>, via
+      <code>mcp-remote</code>):</p>
+      <pre>{
+  "mcpServers": {
+    "lore": {
+      "command": "npx",
+      "args": ["mcp-remote", "https://loreapp.xyz/mcp"]
+    }
+  }
+}</pre>
+
+      <h2>Try it</h2>
+      <p>
+        A real artifact you can read right now:
+        <a href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a>
+        (<code>hello-world.txt</code>).
+      </p>
+      <p class="muted">
+        <a href="/docs">Docs</a> ·
+        <a href="/mcp">MCP endpoint</a> ·
+        <a href="/llms.txt">llms.txt</a> ·
+        <a href="/.well-known/mcp.json">mcp.json</a>
+      </p>
+    </div>
     <script>
       window.addEventListener('load', function (ev) {
         // Download main.dart.js
@@ -118,7 +194,15 @@
           },
           onEntrypointLoaded: function (engineInitializer) {
             engineInitializer.initializeEngine().then(function (appRunner) {
-              appRunner.runApp();
+              appRunner.runApp().then(function () {
+                // The app is running: retire the prerendered landing.
+                // If any of this chain never completes, the landing
+                // stays — a readable page beats a white one.
+                var landing = document.getElementById('landing');
+                if (landing && landing.parentNode) {
+                  landing.parentNode.removeChild(landing);
+                }
+              });
             });
           },
         });
