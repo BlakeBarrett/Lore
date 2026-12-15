@@ -46,7 +46,7 @@ void main() {
           },
         });
       }, recorded);
-      final artifact = await api.loadArtifact(md5);
+      final artifact = await api.loadArtifact(LoreHash.tryParse(md5)!);
       expect(artifact, isNotNull);
       expect(artifact!.md5sum, md5);
       expect(artifact.path, '/home/me/paper.pdf');
@@ -56,7 +56,7 @@ void main() {
 
     test('404 maps to null', () async {
       final api = apiWith((final r) async => http.Response('{}', 404));
-      expect(await api.loadArtifact(md5), isNull);
+      expect(await api.loadArtifact(LoreHash.tryParse(md5)!), isNull);
     });
 
     test('5xx maps to LoreApiException', () async {
@@ -67,7 +67,7 @@ void main() {
             500,
           ));
       await expectLater(
-        api.loadArtifact(md5),
+        api.loadArtifact(LoreHash.tryParse(md5)!),
         throwsA(isA<LoreApiException>()
             .having((final e) => e.statusCode, 'statusCode', 500)),
       );
@@ -106,7 +106,7 @@ void main() {
       });
 
       final remark =
-          await api.createRemark(md5sum: md5, userId: 'alice', text: 'hello');
+          await api.createRemark(artifactKey: md5, userId: 'alice', text: 'hello');
 
       final writes = commitBody['writes'] as List<dynamic>;
       expect(writes, hasLength(2));

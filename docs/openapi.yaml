@@ -120,13 +120,13 @@ paths:
                     description: The allowlisted uids (empty when unlocked).
                 example: { locked: false, allowlistUids: [] }
 
-  /v1/artifacts/{md5}:
+  /v1/artifacts/{hash}:
     get:
       tags: [artifacts]
       summary: Load an artifact by md5
       operationId: getArtifact
       parameters:
-        - $ref: "#/components/parameters/Md5"
+        - $ref: "#/components/parameters/Hash"
       responses:
         "200":
           description: The artifact.
@@ -137,13 +137,13 @@ paths:
         "404": { $ref: "#/components/responses/ErrorResponse" }
         "502": { $ref: "#/components/responses/ErrorResponse" }
 
-  /v1/artifacts/{md5}/remarks:
+  /v1/artifacts/{hash}/remarks:
     get:
       tags: [remarks]
       summary: List remarks for an artifact (newest first)
       operationId: listRemarks
       parameters:
-        - $ref: "#/components/parameters/Md5"
+        - $ref: "#/components/parameters/Hash"
       responses:
         "200":
           description: Remarks (possibly empty).
@@ -165,7 +165,7 @@ paths:
         - bearerAuth: []
         - agentAuth: []
       parameters:
-        - $ref: "#/components/parameters/Md5"
+        - $ref: "#/components/parameters/Hash"
       requestBody:
         required: true
         content:
@@ -311,7 +311,7 @@ paths:
       description: |
         MCP server (JSON-RPC 2.0, stateless Streamable HTTP). Methods:
         `initialize`, `ping`, `tools/list`, `tools/call` — tools:
-        `lore_get_artifact {md5}` and `lore_get_remarks {md5}` (public, no
+        `lore_get_artifact {hash}` and `lore_get_remarks {hash}` (public, no
         auth), plus `lore_post_remark {md5, text}` which is listed in
         `tools/list` ONLY for requests carrying a valid agent bearer
         (`Authorization: Bearer lore_agent_…`) and answers a tool-level
@@ -391,14 +391,19 @@ components:
         stored server-side; remarks it posts are stamped `agent:<slug>`.
 
   parameters:
-    Md5:
-      name: md5
+    Hash:
+      name: hash
       in: path
       required: true
-      description: Artifact md5 (the Firestore document id).
+      description: >-
+        The artifact hash (owner decision 2026-12-14): an MD5 (32 hex, the
+        record key / Firestore document id) or a SHA-256 (64 hex) alias
+        resolved through the record's stored sha256 field. An alias miss
+        404s with an explanation — never a bare "unknown" (permanence
+        invariant: records may exist under the MD5 key).
       schema:
         type: string
-        pattern: "^[0-9a-fA-F]{32}$"
+        pattern: "^([0-9a-fA-F]{32}|[0-9a-fA-F]{64})$"
 
   schemas:
     Artifact:

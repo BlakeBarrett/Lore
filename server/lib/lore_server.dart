@@ -81,9 +81,9 @@ export 'src/http/public_surface.dart'
 export 'src/mcp/mcp_handler.dart'
     show
         buildMcpHandler,
-        isValidMd5,
         kMaxRemarkLength,
         kSupportedProtocolVersions,
         kServerInstructions;
 export 'src/mcp/rate_limiter.dart' show RateLimiter;
-export 'src/models.dart' show Artifact, Remark;
+export 'src/models.dart'
+    show Artifact, Remark, LoreHash, HashFormat, kHashAliasMiss;

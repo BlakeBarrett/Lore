@@ -248,7 +248,7 @@ lore add-remark &lt;md5&gt; "where this came from, what it is"</pre>
 <pre>POST /mcp
 {"jsonrpc":"2.0","id":1,"method":"tools/call",
  "params":{"name":"lore_get_artifact",
-           "arguments":{"md5":"3e25960a79dbc69b674cd4ec67a72c62"}}}
+           "arguments":{"hash":"3e25960a79dbc69b674cd4ec67a72c62"}}}
 
 → {"jsonrpc":"2.0","id":1,
    "result":{"content":[{"type":"text","text":
@@ -263,7 +263,7 @@ lore add-remark &lt;md5&gt; "where this came from, what it is"</pre>
 <pre>POST /mcp
 {"jsonrpc":"2.0","id":2,"method":"tools/call",
  "params":{"name":"lore_get_remarks",
-           "arguments":{"md5":"3e25960a79dbc69b674cd4ec67a72c62"}}}
+           "arguments":{"hash":"3e25960a79dbc69b674cd4ec67a72c62"}}}
 
 → {"jsonrpc":"2.0","id":2,
    "result":{"content":[{"type":"text","text":
@@ -279,7 +279,7 @@ lore add-remark &lt;md5&gt; "where this came from, what it is"</pre>
 Authorization: Bearer lore_agent_YOUR-TOKEN
 {"jsonrpc":"2.0","id":3,"method":"tools/call",
  "params":{"name":"lore_post_remark",
-           "arguments":{"md5":"3e25960a79dbc69b674cd4ec67a72c62",
+           "arguments":{"hash":"3e25960a79dbc69b674cd4ec67a72c62",
                         "text":"Verified checksum against the upstream release."}}}
 
 → {"jsonrpc":"2.0","id":3,

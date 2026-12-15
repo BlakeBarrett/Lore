@@ -38,23 +38,55 @@ class FirestoreLoreApi implements LoreApi {
       '/v1/projects/$projectId/databases/(default)/documents';
 
   @override
-  Future<Artifact?> loadArtifact(final String md5sum) async {
-    final json = await _request('GET', '$_documentsRoot/artifacts/$md5sum');
-    if (json == null) return null;
+  Future<Artifact?> loadArtifact(final LoreHash hash) async {
+    if (hash.isRecordKey) {
+      final json =
+          await _request('GET', '$_documentsRoot/artifacts/${hash.value}');
+      if (json == null) return null;
+      final fields =
+          decodeFields(json['fields'] as Map<String, dynamic>?) ?? const {};
+      return Artifact(
+        md5sum: documentId(json), // doc id IS the join key, never the field
+        path: fields['name'] as String? ?? fields['path'] as String? ?? '',
+        sha256: fields['sha256'] as String?,
+      );
+    }
+    // Alias formats: query the record's stored digest field. Single-field
+    // equality — Firestore auto-indexes it, no composite provisioning.
+    // Records that never stored this digest are invisible here even
+    // though they exist (permanence invariant lives with the caller:
+    // an alias miss is "not resolvable", never "unknown").
+    final docs = await _runQuery(
+      collection: 'artifacts',
+      where: fieldEquals(_aliasField(hash.format), hash.value),
+    );
+    if (docs.isEmpty) return null;
     final fields =
-        decodeFields(json['fields'] as Map<String, dynamic>?) ?? const {};
+        decodeFields(docs.first['fields'] as Map<String, dynamic>?) ??
+            const {};
     return Artifact(
-      md5sum: documentId(json), // doc id IS the join key, never the field
+      md5sum: documentId(docs.first),
       path: fields['name'] as String? ?? fields['path'] as String? ?? '',
       sha256: fields['sha256'] as String?,
     );
   }
 
+  /// The record field an alias [format] is stored in. Adding a hash
+  /// format = one case here (plus the field the app writes).
+  static String _aliasField(final HashFormat format) {
+    switch (format) {
+      case HashFormat.sha256:
+        return 'sha256';
+      case HashFormat.md5:
+        throw ArgumentError.value(format, 'format', 'record key, not alias');
+    }
+  }
+
   @override
-  Future<List<Remark>> loadRemarks(final String md5sum) async {
+  Future<List<Remark>> loadRemarks(final String artifactKey) async {
     final docs = await _runQuery(
       collection: 'remarks',
-      where: fieldEquals('artifactMd5', md5sum),
+      where: fieldEquals('artifactMd5', artifactKey),
       orderBy: <Map<String, dynamic>>[
         <String, dynamic>{
           'field': <String, dynamic>{'fieldPath': 'createdAt'},
@@ -73,7 +105,7 @@ class FirestoreLoreApi implements LoreApi {
 
   @override
   Future<Remark> createRemark({
-    required final String md5sum,
+    required final String artifactKey,
     required final String userId,
     required final String text,
   }) async {
@@ -84,7 +116,9 @@ class FirestoreLoreApi implements LoreApi {
           'update': <String, dynamic>{
             'name': name,
             'fields': encodeFields(<String, Object?>{
-              'artifactMd5': md5sum,
+              // Wire field name is the app's contract (artifactMd5) —
+              // the VALUE is whatever the record key format is today.
+              'artifactMd5': artifactKey,
               'userId': userId,
               'text': text,
             }),

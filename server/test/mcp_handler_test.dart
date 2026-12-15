@@ -302,6 +302,83 @@ void main() {
     });
   });
 
+  group('SHA-256 alias lookups (owner decision 2026-12-14)', () {
+    // The seeded artifact records sha256 'ab'.padRight(64, '0'); the
+    // join key stays its md5. Alias misses must read as "not
+    // resolvable by SHA-256", never "unknown to Lore".
+    final sha = 'ab'.padRight(64, '0');
+    final otherSha = 'cd'.padRight(64, '0');
+
+    test('lore_get_artifact resolves a recorded sha256', () async {
+      final envelope = await rpc('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'md5': sha.toUpperCase()},
+      });
+      final decoded = decodeToolResult(envelope);
+      expect(decoded['isError'], false);
+      final artifact =
+          jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
+      expect(artifact['md5'], md5);
+      expect(artifact['sha256'], sha);
+    });
+
+    test('lore_get_remarks resolves through the alias', () async {
+      final envelope = await rpc('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_remarks',
+        'arguments': <String, dynamic>{'md5': sha},
+      });
+      final decoded = decodeToolResult(envelope);
+      expect(decoded['isError'], false);
+      final json = jsonDecode(decoded['text']! as String)
+          as Map<String, dynamic>;
+      expect(json['remarks'], isA<List<dynamic>>());
+    });
+
+    test('an unresolvable sha256 explains the alias, not "unknown"',
+        () async {
+      final envelope = await rpc('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'md5': otherSha},
+      });
+      final decoded = decodeToolResult(envelope);
+      expect(decoded['isError'], true);
+      expect(decoded['text'], contains('MD5'));
+      expect(decoded['text'], isNot(contains('not registered')));
+    });
+
+    test('a wrong-length hex is a tool error', () async {
+      final envelope = await rpc('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'md5': 'a' * 40},
+      });
+      expect(decodeToolResult(envelope)['isError'], true);
+    });
+
+    test('"hash" is the canonical argument name ("md5" stays accepted)',
+        () async {
+      // Old clients hold the pre-alias schema and send "md5"; new ones
+      // send "hash". Both must work.
+      for (final arg in <String>['hash', 'md5']) {
+        final envelope = await rpc('tools/call', params: <String, dynamic>{
+          'name': 'lore_get_artifact',
+          'arguments': <String, dynamic>{arg: md5},
+        });
+        expect(decodeToolResult(envelope)['isError'], false,
+            reason: 'argument "$arg"');
+      }
+      // The advertised schema requires "hash".
+      final listed = await rpc('tools/list');
+      final tools =
+          (listed['result']! as Map<String, dynamic>)['tools']
+              as List<dynamic>;
+      final artifact = tools.cast<Map<String, dynamic>>().firstWhere(
+          (final t) => t['name'] == 'lore_get_artifact');
+      expect(
+          (artifact['inputSchema']! as Map<String, dynamic>)['required'],
+          <String>['hash']);
+    });
+  });
+
   group('DNS-rebinding guard', () {
     test('a foreign Host is refused with 403', () async {
       final response = await post(<String, dynamic>{

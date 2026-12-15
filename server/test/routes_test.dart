@@ -123,6 +123,74 @@ void main() {
     });
   });
 
+  group('SHA-256 alias lookups (owner decision 2026-12-14)', () {
+    // The record key stays MD5; a 64-hex digest resolves through the
+    // artifact's recorded sha256 field. A miss must never read as
+    // "unknown to Lore" (permanence invariant).
+    final sha = 'ab'.padRight(64, '0');
+    final otherSha = 'cd'.padRight(64, '0');
+
+    setUp(() {
+      api.seedArtifact(
+          Artifact(md5sum: _md5, path: '/home/me/paper.pdf', sha256: sha));
+    });
+
+    test('GET /v1/artifacts/<sha256> resolves the record', () async {
+      final response = await get('/v1/artifacts/$sha');
+      expect(response.statusCode, 200);
+      final json = await jsonOf(response);
+      expect(json['md5'], _md5);
+      expect(json['sha256'], sha);
+    });
+
+    test('GET remarks by sha256 resolves to the MD5 key', () async {
+      api.seedRemark(_md5, Remark(text: 'on it', userId: 'alice'));
+      final response = await get('/v1/artifacts/$sha/remarks');
+      expect(response.statusCode, 200);
+      final remarks = (await jsonOf(response))['remarks'] as List<dynamic>;
+      expect(remarks, hasLength(1));
+    });
+
+    test('POST remark by sha256 lands on the MD5 key', () async {
+      final response = await send('POST', '/v1/artifacts/$sha/remarks',
+          body: <String, dynamic>{'text': 'via sha256'},
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      expect(response.statusCode, 201);
+      final byMd5 = (await jsonOf(
+              await get('/v1/artifacts/$_md5/remarks')))['remarks']
+          as List<dynamic>;
+      expect(
+          byMd5.cast<Map<String, dynamic>>().map((final r) => r['text']),
+          contains('via sha256'));
+    });
+
+    test('an unresolvable sha256 is a 404 that explains the alias',
+        () async {
+      final response = await get('/v1/artifacts/$otherSha');
+      expect(response.statusCode, 404);
+      final message = (await errorOf(response))['message'] as String;
+      expect(message, contains('MD5'));
+      expect(message, isNot(contains('unknown to Lore')));
+      // Same semantics on the remarks route.
+      final remarks =
+          await get('/v1/artifacts/$otherSha/remarks');
+      expect(remarks.statusCode, 404);
+      await remarks.readAsString();
+    });
+
+    test('a wrong-length hex is a 400', () async {
+      final response = await get('/v1/artifacts/${'a' * 40}');
+      expect(response.statusCode, 400);
+      await response.readAsString();
+    });
+
+    test('case-insensitive: upper-case sha256 resolves', () async {
+      final response = await get('/v1/artifacts/${sha.toUpperCase()}');
+      expect(response.statusCode, 200);
+      await response.readAsString();
+    });
+  });
+
   group('remarks', () {
     late String remarkId;
 
@@ -512,11 +580,11 @@ void main() {
 
 class _ThrowingApi implements LoreApi {
   @override
-  Future<Artifact?> loadArtifact(final String md5sum) async =>
+  Future<Artifact?> loadArtifact(final LoreHash hash) async =>
       throw LoreApiException(500, 'boom');
 
   @override
-  Future<List<Remark>> loadRemarks(final String md5sum) async =>
+  Future<List<Remark>> loadRemarks(final String artifactKey) async =>
       throw LoreApiException(500, 'boom');
 
   @override
@@ -525,7 +593,7 @@ class _ThrowingApi implements LoreApi {
 
   @override
   Future<Remark> createRemark({
-    required final String md5sum,
+    required final String artifactKey,
     required final String userId,
     required final String text,
   }) async =>

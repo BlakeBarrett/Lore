@@ -8,21 +8,32 @@ import '../models.dart';
 /// layer can map failures to 5xx; "not found" is signalled by returning
 /// null, not by throwing.
 abstract class LoreApi {
-  /// The artifact doc for [md5sum], or null when it does not exist.
-  Future<Artifact?> loadArtifact(final String md5sum);
+  /// The artifact for [hash], or null when Lore has nothing under it.
+  ///
+  /// Record-key hashes (see [LoreHash.isRecordKey]) look the document up
+  /// directly; alias formats resolve through the record's stored digest
+  /// field. Implementations own that dispatch — callers branch on the
+  /// miss MEANING via [LoreHash.isRecordKey]: a record-key miss is
+  /// "unknown to Lore" (permanence invariant: a real miss is an alarm),
+  /// an alias miss only means "not resolvable this way".
+  Future<Artifact?> loadArtifact(final LoreHash hash);
 
-  /// Remarks for [md5sum], newest first.
-  Future<List<Remark>> loadRemarks(final String md5sum);
+  /// Remarks for the artifact record key [artifactKey] (a
+  /// [LoreHash] with [LoreHash.isRecordKey], already resolved), newest
+  /// first.
+  Future<List<Remark>> loadRemarks(final String artifactKey);
 
   /// The remark with Firestore id [id], or null when it does not exist.
   /// Used to enforce `userId == token.sub` before a delete.
   Future<Remark?> loadRemark(final String id);
 
-  /// Creates a remark under [md5sum] authored by [userId] (the caller —
-  /// the HTTP layer — guarantees [userId] came from a verified token, never
-  /// from the request body). Returns the stored remark including its id.
+  /// Creates a remark under the artifact record key [artifactKey]
+  /// (resolved from the caller's [LoreHash]) authored by [userId] (the
+  /// caller — the HTTP layer — guarantees [userId] came from a verified
+  /// credential, never from the request body). Returns the stored remark
+  /// including its id.
   Future<Remark> createRemark({
-    required final String md5sum,
+    required final String artifactKey,
     required final String userId,
     required final String text,
   });

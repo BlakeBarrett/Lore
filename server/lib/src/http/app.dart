@@ -12,6 +12,7 @@ import '../api/lore_api.dart';
 import '../auth/auth_middleware.dart';
 import '../auth/token_verifier.dart';
 import '../mcp/mcp_handler.dart';
+import '../models.dart';
 import '../mcp/rate_limiter.dart';
 import 'errors.dart';
 import 'lore_i18n.dart';
@@ -179,30 +180,54 @@ Router _buildRouter({
   });
 
   // ------------------------------------------------------------------ v1
-  router.get('/v1/artifacts/<md5>', (final Request request) async {
-    final md5 = pathParam(request, 'md5');
-    if (!_isMd5(md5)) {
-      return errorResponse(400, 'invalid_argument',
-          'md5 must be 32 hex characters', requestIdOf(request));
+  // <hash> accepts every [LoreHash] format (owner decision 2026-12-14):
+  // record-key digests look the record up directly; alias formats
+  // resolve through the record's stored digest. An alias miss answers
+  // 404 with the alias explanation, never a bare "unknown"
+  // (permanence invariant). The URL shape is unchanged — the segment is
+  // just "the hash".
+  router.get('/v1/artifacts/<hash>', (final Request request) async {
+    final parsed = _parseHashParam(request, 'hash');
+    if (parsed == null) {
+      return errorResponse(400, 'invalid_argument', _invalidHashMessage,
+          requestIdOf(request));
     }
     return _guard(requestIdOf(request), () async {
-      final artifact = await api.loadArtifact(md5.toLowerCase());
+      final artifact = await api.loadArtifact(parsed);
       if (artifact == null) {
         return errorResponse(
-            404, 'not_found', 'artifact $md5 not found', requestIdOf(request));
+            404,
+            'not_found',
+            parsed.isRecordKey
+                ? 'artifact ${parsed.value} not found'
+                : kHashAliasMiss,
+            requestIdOf(request));
       }
       return jsonResponse(artifact.toJson());
     });
   });
 
-  router.get('/v1/artifacts/<md5>/remarks', (final Request request) async {
-    final md5 = pathParam(request, 'md5');
-    if (!_isMd5(md5)) {
-      return errorResponse(400, 'invalid_argument',
-          'md5 must be 32 hex characters', requestIdOf(request));
+  router.get('/v1/artifacts/<hash>/remarks',
+      (final Request request) async {
+    final parsed = _parseHashParam(request, 'hash');
+    if (parsed == null) {
+      return errorResponse(400, 'invalid_argument', _invalidHashMessage,
+          requestIdOf(request));
     }
     return _guard(requestIdOf(request), () async {
-      final remarks = await api.loadRemarks(md5.toLowerCase());
+      // Alias formats resolve to the record key first. A record-key hash
+      // with no record answers an EMPTY list by design (empty is not a
+      // clean bill of health — the tool/docs copy says so).
+      var artifactKey = parsed.value;
+      if (!parsed.isRecordKey) {
+        final resolved = await api.loadArtifact(parsed);
+        if (resolved == null) {
+          return errorResponse(
+              404, 'not_found', kHashAliasMiss, requestIdOf(request));
+        }
+        artifactKey = resolved.md5sum;
+      }
+      final remarks = await api.loadRemarks(artifactKey);
       return jsonResponse(<String, dynamic>{
         'remarks': remarks.map((final r) => r.toJson()).toList(),
       });
@@ -217,12 +242,12 @@ Router _buildRouter({
       agentWriteLimiter: agentWriteLimiter);
 
   router.post(
-    '/v1/artifacts/<md5>/remarks',
+    '/v1/artifacts/<hash>/remarks',
     writer.addHandler((final Request request) async {
-      final md5 = pathParam(request, 'md5');
-      if (!_isMd5(md5)) {
-        return errorResponse(400, 'invalid_argument',
-            'md5 must be 32 hex characters', requestIdOf(request));
+      final parsed = _parseHashParam(request, 'hash');
+      if (parsed == null) {
+        return errorResponse(400, 'invalid_argument', _invalidHashMessage,
+            requestIdOf(request));
       }
       final body = await _readJsonBody(request);
       if (body is! Map<String, dynamic>) {
@@ -241,8 +266,19 @@ Router _buildRouter({
       // The acting identity was bound by requireWriter — never a body field.
       final userId = writerIdentityOf(request).userId;
       return _guard(requestIdOf(request), () async {
+        // Alias formats resolve to the record key: remarks always land
+        // on the artifact's own key.
+        var artifactKey = parsed.value;
+        if (!parsed.isRecordKey) {
+          final resolved = await api.loadArtifact(parsed);
+          if (resolved == null) {
+            return errorResponse(
+                404, 'not_found', kHashAliasMiss, requestIdOf(request));
+          }
+          artifactKey = resolved.md5sum;
+        }
         final created = await api.createRemark(
-            md5sum: md5.toLowerCase(), userId: userId, text: text);
+            artifactKey: artifactKey, userId: userId, text: text);
         return jsonResponse(created.toJson(), status: 201);
       });
     }),
@@ -406,7 +442,15 @@ Future<Object?> _readJsonBody(final Request request) async {
   }
 }
 
-bool _isMd5(final String value) => isValidMd5(value);
+
+/// The 400 sent when the path's hash segment is not a [LoreHash].
+const String _invalidHashMessage =
+    'hash must be a hex digest: 32 characters (md5) or 64 (sha256)';
+
+/// Parses the hash path segment into a [LoreHash], or null (the caller
+/// answers with [_invalidHashMessage]).
+LoreHash? _parseHashParam(final Request request, final String name) =>
+    LoreHash.tryParse(pathParam(request, name));
 
 bool _isRemarkId(final String value) =>
     RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(value);

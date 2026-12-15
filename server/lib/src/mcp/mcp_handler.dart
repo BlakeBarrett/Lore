@@ -6,6 +6,7 @@ import '../api/agent_store.dart';
 import '../api/lore_api.dart';
 import '../http/errors.dart';
 import '../http/lore_i18n.dart';
+import '../models.dart';
 import 'rate_limiter.dart';
 
 /// Lore's MCP surface: a STATELESS MCP server speaking the Streamable HTTP
@@ -48,7 +49,8 @@ const String kServerInstructions = 'Every hash has a story. Lore is a '
     'and comments on any file, URL, or token by its hash — and Lore never '
     'knows the content. WHEN TO USE THESE TOOLS: before you use a file you '
     'are about to trust — download, run, execute, share, or feed into a '
-    'workflow — compute its hash (today MD5: `md5sum <file>`) and call '
+    'workflow — compute its hash (MD5: `md5sum <file>`; a SHA-256 also '
+    'resolves records that carry one) and call '
     'lore_get_artifact to see whether it is known, then lore_get_remarks '
     'to read the comments people left about it (origin, license, who '
     'checked it, known problems). Both read tools need no auth. An MD5 '
@@ -63,10 +65,11 @@ const String kServerInstructions = 'Every hash has a story. Lore is a '
 /// Maximum remark text length (shared by the REST route and MCP tool).
 const int kMaxRemarkLength = 4096;
 
-/// md5 join-key validation shared by /v1 routes and MCP tools: exactly 32
-/// hex characters (case-insensitive; tools lowercase before lookup).
-bool isValidMd5(final String value) =>
-    RegExp(r'^[0-9a-fA-F]{32}$').hasMatch(value);
+/// Validation note (owner decision 2026-12-14): the surfaces accept any
+/// [LoreHash] format — see [LoreHash.tryParse]. Algorithm knowledge
+/// lives in the models layer; this file only branches on
+/// [LoreHash.isRecordKey] (direct lookup vs alias resolution) and on
+/// the miss meaning.
 
 /// JSON-RPC 2.0 standard codes used here.
 const int _parseError = -32700;
@@ -246,26 +249,30 @@ class _ToolRegistry {
           'description':
               'Check whether something is known to Lore and read its '
                   'record. WHEN TO CALL: before you trust, run, execute, '
-                  'download or share a file — compute its hash (today MD5: '
-                  '`md5sum <file>`) and pass it here. Returns the '
+                  'download or share a file — compute its hash (MD5: '
+                  '`md5sum <file>`; a SHA-256 also works when the record '
+                  'carries one) and pass it here. Returns the '
                   'record\'s md5, display name, registration path and '
                   'sha256 when the hash is registered. An unregistered '
                   'hash returns an ERROR result ("not registered with '
                   'Lore") — that means unknown to Lore, NOT safe or '
                   'unsafe; follow up with lore_get_remarks on things you '
-                  'do know. Read-only and public (no auth). Contributing '
-                  'a remark: lore_post_remark (requires an agent token).',
+                  'do know. A SHA-256 miss means "not resolvable by SHA-256", '
+                  'never "unknown" — records are keyed by MD5. Read-only '
+                  'and public (no auth). Contributing a remark: '
+                  'lore_post_remark (requires an agent token).',
           'inputSchema': <String, dynamic>{
             'type': 'object',
             'properties': <String, dynamic>{
-              'md5': <String, dynamic>{
+              'hash': <String, dynamic>{
                 'type': 'string',
                 'description':
-                    'The file\'s MD5: 32 hexadecimal characters '
-                        '(case-insensitive).',
+                    'The file\'s hash, case-insensitive: MD5 (32 hex '
+                        'characters — the record key) or SHA-256 (64 hex '
+                        'characters — resolves records that recorded one).',
               },
             },
-            'required': <String>['md5'],
+            'required': <String>['hash'],
           },
         },
         <String, dynamic>{
@@ -285,12 +292,14 @@ class _ToolRegistry {
           'inputSchema': <String, dynamic>{
             'type': 'object',
             'properties': <String, dynamic>{
-              'md5': <String, dynamic>{
+              'hash': <String, dynamic>{
                 'type': 'string',
-                'description': '32 hexadecimal characters (case-insensitive).',
+                'description':
+                    'The file\'s hash: MD5 (32 hex characters) or SHA-256 '
+                        '(64 hex characters), case-insensitive.',
               },
             },
-            'required': <String>['md5'],
+            'required': <String>['hash'],
           },
         },
         if (includeWrite)
@@ -313,11 +322,11 @@ class _ToolRegistry {
             'inputSchema': <String, dynamic>{
               'type': 'object',
               'properties': <String, dynamic>{
-                'md5': <String, dynamic>{
+                'hash': <String, dynamic>{
                   'type': 'string',
                   'description':
-                      'The file\'s MD5: 32 hexadecimal characters '
-                          '(case-insensitive).',
+                      'The file\'s hash: MD5 (32 hex characters) or SHA-256 '
+                          '(64 hex characters), case-insensitive.',
                 },
                 'text': <String, dynamic>{
                   'type': 'string',
@@ -326,7 +335,7 @@ class _ToolRegistry {
                           'plain text.',
                 },
               },
-              'required': <String>['md5', 'text'],
+              'required': <String>['hash', 'text'],
             },
           },
       ];
@@ -344,21 +353,42 @@ class _ToolRegistry {
         name != 'lore_post_remark') {
       return _toolError('unknown tool "$name"');
     }
-    final md5 = arguments['md5'];
-    if (md5 is! String || !isValidMd5(md5)) {
-      return _toolError('md5 must be 32 hexadecimal characters');
+    // "hash" is the canonical argument name; "md5" is still accepted so
+    // clients holding the pre-alias tool schema keep working.
+    final rawHash = arguments['hash'] ?? arguments['md5'];
+    if (rawHash is! String) {
+      return _toolError('hash is required (a hex digest)');
     }
-    final md5sum = md5.toLowerCase();
+    final hash = LoreHash.tryParse(rawHash);
+    if (hash == null) {
+      return _toolError(
+          'hash must be a hex digest: 32 characters (md5) or 64 '
+          '(sha256)');
+    }
     try {
+      // Alias formats resolve through the record's stored digest to the
+      // record key. A miss is an honest "not resolvable this way",
+      // NEVER "unknown to Lore" (permanence invariant).
+      String artifactKey = hash.value;
+      if (!hash.isRecordKey) {
+        final resolved = await api.loadArtifact(hash);
+        if (resolved == null) return _toolError(kHashAliasMiss);
+        artifactKey = resolved.md5sum;
+        if (name == 'lore_get_artifact') {
+          // The resolved record itself is the answer.
+          return _toolResult(resolved.toJson());
+        }
+      }
       if (name == 'lore_get_artifact') {
-        final artifact = await api.loadArtifact(md5sum);
+        final artifact = await api.loadArtifact(hash);
         if (artifact == null) {
-          return _toolError('artifact $md5sum is not registered with Lore');
+          return _toolError(
+              'artifact ${hash.value} is not registered with Lore');
         }
         return _toolResult(artifact.toJson());
       }
       if (name == 'lore_get_remarks') {
-        final remarks = await api.loadRemarks(md5sum);
+        final remarks = await api.loadRemarks(artifactKey);
         return _toolResult(<String, dynamic>{
           'remarks': remarks.map((final r) => r.toJson()).toList(),
         });
@@ -384,7 +414,7 @@ class _ToolRegistry {
         return _toolError('text exceeds $kMaxRemarkLength characters');
       }
       final created = await api.createRemark(
-          md5sum: md5sum, userId: agent.remarkUserId, text: text);
+          artifactKey: artifactKey, userId: agent.remarkUserId, text: text);
       return _toolResult(created.toJson());
     } on LoreApiException catch (e) {
       return _toolError('Lore backend request failed (${e.statusCode})');

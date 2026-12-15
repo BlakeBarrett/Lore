@@ -19,7 +19,7 @@ class InMemoryLoreApi implements LoreApi {
   void seedArtifact(final Artifact artifact) =>
       _artifacts[artifact.md5sum] = artifact;
 
-  Remark seedRemark(final String md5sum, final Remark remark) {
+  Remark seedRemark(final String artifactKey, final Remark remark) {
     final stored = Remark(
       id: remark.id ?? generateFirestoreId(),
       text: remark.text,
@@ -28,18 +28,38 @@ class InMemoryLoreApi implements LoreApi {
           DateTime.now().subtract(Duration(seconds: _random.nextInt(1 << 20))),
     );
     _remarks[stored.id!] = stored;
-    _remarkArtifactIds[stored.id!] = md5sum;
+    _remarkArtifactIds[stored.id!] = artifactKey;
     return stored;
   }
 
   @override
-  Future<Artifact?> loadArtifact(final String md5sum) async =>
-      _artifacts[md5sum];
+  Future<Artifact?> loadArtifact(final LoreHash hash) async {
+    if (hash.isRecordKey) return _artifacts[hash.value];
+    // Alias formats: scan records whose stored digest matches.
+    for (final artifact in _artifacts.values) {
+      if (_storedDigest(artifact, hash.format) == hash.value) {
+        return artifact;
+      }
+    }
+    return null;
+  }
+
+  /// The record field an alias [format] resolves against. Adding a hash
+  /// format = one case here (plus the field on [Artifact]).
+  String? _storedDigest(final Artifact artifact, final HashFormat format) {
+    switch (format) {
+      case HashFormat.sha256:
+        return artifact.sha256?.toLowerCase();
+      case HashFormat.md5:
+        return null; // record keys never resolve as aliases
+    }
+  }
 
   @override
-  Future<List<Remark>> loadRemarks(final String md5sum) async {
-    final remarks =
-        _remarks.values.where((final r) => _artifactOf(r) == md5sum).toList()
+  Future<List<Remark>> loadRemarks(final String artifactKey) async {
+    final remarks = _remarks.values
+            .where((final r) => _artifactOf(r) == artifactKey)
+            .toList()
           ..sort((final a, final b) {
             final at = a.timestamp, bt = b.timestamp;
             if (at == null || bt == null) return 0;
@@ -60,7 +80,7 @@ class InMemoryLoreApi implements LoreApi {
 
   @override
   Future<Remark> createRemark({
-    required final String md5sum,
+    required final String artifactKey,
     required final String userId,
     required final String text,
   }) async {
@@ -71,7 +91,7 @@ class InMemoryLoreApi implements LoreApi {
       timestamp: DateTime.now().toUtc(),
     );
     _remarks[stored.id!] = stored;
-    _remarkArtifactIds[stored.id!] = md5sum;
+    _remarkArtifactIds[stored.id!] = artifactKey;
     return stored;
   }
 
