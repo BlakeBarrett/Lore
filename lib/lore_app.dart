@@ -44,27 +44,32 @@ class LoreApp extends StatelessWidget {
   static const TextTheme onPrimaryTextTheme =
       TextTheme(bodyMedium: TextStyle(color: Colors.white, fontSize: 18));
 
+  /// The app's light theme — the only one in effect (`themeMode` is pinned
+  /// to light). Extracted as a static so widget tests can assert against
+  /// the real palette (e.g. the Agent Tokens app-bar title convention).
+  static ThemeData buildLightTheme() => ThemeData(
+        useMaterial3: true,
+        primarySwatch: Colors.blueGrey,
+        primaryColor: primarySurface,
+        // onPrimary drives AppBar foreground/icons so its text and the md5
+        // subtitle inherit the AA-passing opaque-white scheme.
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: primarySurface,
+          primary: primarySurface,
+          onPrimary: Colors.white,
+        ),
+        primaryTextTheme: onPrimaryTextTheme.copyWith(
+          titleSmall: const TextStyle(color: Colors.white),
+          titleMedium: const TextStyle(color: Colors.white),
+          titleLarge: const TextStyle(color: Colors.white),
+          displayLarge: const TextStyle(color: Colors.white),
+          displaySmall: const TextStyle(color: Colors.white),
+        ),
+      );
+
   @override
   Widget build(final BuildContext context) {
-    final theme = ThemeData(
-      useMaterial3: true,
-      primarySwatch: Colors.blueGrey,
-      primaryColor: primarySurface,
-      // onPrimary drives AppBar foreground/icons so its text and the md5
-      // subtitle inherit the AA-passing opaque-white scheme.
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primarySurface,
-        primary: primarySurface,
-        onPrimary: Colors.white,
-      ),
-      primaryTextTheme: onPrimaryTextTheme.copyWith(
-        titleSmall: const TextStyle(color: Colors.white),
-        titleMedium: const TextStyle(color: Colors.white),
-        titleLarge: const TextStyle(color: Colors.white),
-        displayLarge: const TextStyle(color: Colors.white),
-        displaySmall: const TextStyle(color: Colors.white),
-      ),
-    );
+    final theme = buildLightTheme();
 
     // Remove the splash screen once the app is fully loaded
     FlutterNativeSplash.remove();

@@ -218,7 +218,10 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text(l10n?.agentTokensIntro ?? ''),
+                  // Body copy styled like PrivacyPolicyScreen: paragraphs
+                  // bodyLarge, section heading titleLarge, hints bodyMedium.
+                  Text(l10n?.agentTokensIntro ?? '',
+                      style: Theme.of(context).textTheme.bodyLarge),
                   const SizedBox(height: 16),
                   if (_error != null) ...<Widget>[
                     Container(
@@ -240,12 +243,13 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
                   if (_loading)
                     const Center(child: CircularProgressIndicator())
                   else if (_agents.isEmpty)
-                    Text(l10n?.agentTokensEmpty ?? '')
+                    Text(l10n?.agentTokensEmpty ?? '',
+                        style: Theme.of(context).textTheme.bodyMedium)
                   else
                     ..._agents.map(_agentRow),
                   const Divider(height: 32),
                   Text(l10n?.agentTokensNew ?? 'New agent token',
-                      style: Theme.of(context).textTheme.titleMedium),
+                      style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _name,
