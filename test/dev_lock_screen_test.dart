@@ -134,7 +134,7 @@ void main() {
       addTearDown(controller.dispose);
       await pumpScaffold(tester, controller, kLocked);
       expect(find.text('Private development environment'), findsOneWidget);
-      expect(find.byTooltip('Search by MD5 or URL'), findsNothing);
+      expect(find.byTooltip('Search by hash or URL'), findsNothing);
     });
 
     testWidgets('locked + allowlisted session: the normal app renders',
@@ -146,7 +146,7 @@ void main() {
       addTearDown(controller.dispose);
       await pumpScaffold(tester, controller, kLocked);
       expect(find.text('Private development environment'), findsNothing);
-      expect(find.byTooltip('Search by MD5 or URL'), findsOneWidget);
+      expect(find.byTooltip('Search by hash or URL'), findsOneWidget);
     });
 
     testWidgets('unlocked gate: behavior is untouched',
@@ -154,7 +154,7 @@ void main() {
       final controller = LoreController(repo: repo);
       addTearDown(controller.dispose);
       await pumpScaffold(tester, controller, kUnlocked);
-      expect(find.byTooltip('Search by MD5 or URL'), findsOneWidget);
+      expect(find.byTooltip('Search by hash or URL'), findsOneWidget);
       expect(find.text('Private development environment'), findsNothing);
     });
 
@@ -163,7 +163,7 @@ void main() {
       final controller = LoreController(repo: repo);
       addTearDown(controller.dispose);
       await pumpScaffold(tester, controller, null);
-      expect(find.byTooltip('Search by MD5 or URL'), findsOneWidget);
+      expect(find.byTooltip('Search by hash or URL'), findsOneWidget);
     });
   });
 }

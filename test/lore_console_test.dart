@@ -38,7 +38,7 @@ void main() {
       await LoreConsole([]).done;
 
       verify(mockStdout.writeln(
-              'Lore - The shared, single source of truth for everything.'))
+              'Lore - Every hash has a story. Permanent remarks on any file, URL or token.'))
           .called(1);
       verify(mockStdout.writeln(contains('Available commands:'))).called(1);
       expect(exitCodes, <int>[0]);

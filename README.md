@@ -2,13 +2,13 @@
 
 # Lore
 
-**Lore attaches notes and provenance to any file, keyed by its MD5 — so the
-same file carries the same history wherever it travels.**
+**Every hash has a story. Lore is a social ledger of anonymous hashes:
+anyone can leave permanent remarks and comments on any file, URL, or token
+by its hash — the content stays unknowable to us.**
 
-Lore is live at [loreapp.xyz](https://loreapp.xyz): look up any file by its
-hash and read the remarks people have attached to it — where a file came
-from, what license it carries, who checked it and what is wrong with it.
-File contents are never uploaded; only hashes and metadata are stored.
+Lore is live at [loreapp.xyz](https://loreapp.xyz): look up any hash and
+read the remarks people left on it. Contents never leave your machine —
+hashes are computed locally and only hashes and words are stored.
 
 ## Connect (MCP)
 
@@ -60,11 +60,11 @@ available over MCP yet — use the web app or the CLI below. Full docs:
 
 ## What is Lore?
 
-Lore is a repository of knowledge. It is a shared, single source of truth for anything based on the md5sum of the file. It is a place for people to leave comments or notes on any file.
+Lore is a social ledger of anonymous hashes: a permanent, public place where anyone can leave remarks and comments on any file, URL, or token, keyed by its hash. Lore never knows the content behind a hash — only hashes and metadata are stored, never file contents.
 
 ## Where is the data stored?
 
-At present, the data lives in **Cloud Firestore** (Firebase); authentication is Firebase Auth (email-link and Google). The earlier Supabase backend has been removed. See [`docs/firebase-setup.md`](docs/firebase-setup.md) for the step-by-step Firebase console setup.
+At present, the data lives in **Cloud Firestore** (Firebase); authentication is Firebase Auth (Anonymous, Email/Password and Google providers enabled). The earlier Supabase backend has been removed. See [`docs/firebase-setup.md`](docs/firebase-setup.md) for the step-by-step Firebase console setup.
 
 ## Setup Flutter
 
@@ -90,12 +90,13 @@ flutter pub get
 ## Set up Firebase
 
 Lore connects to a Firebase project (Cloud Firestore + Firebase Auth).
-`lib/firebase_options.dart` is a **stub** until you provision one:
+`lib/firebase_options.dart` ships with the real options for the production
+project — regenerate it if you point the app at a different project:
 
 1. Follow [`docs/firebase-setup.md`](docs/firebase-setup.md) — create project, web
    app, Firestore collections `artifacts` / `remarks` / `favorites`, enable
-   the Email-link and Google auth providers, deploy Hosting).
-2. Generate the real options file with the FlutterFire CLI:
+   the Anonymous, Email/Password and Google auth providers, deploy Hosting).
+2. Generate the options file with the FlutterFire CLI:
 
 ```bash
 dart pub global activate flutterfire_cli
@@ -196,14 +197,14 @@ Here are some examples of how to use the console application:
 lore help
 
 # Get artifact by MD5 hash or text content
-lore get d3486ae9136e7856bc42212385ea797e
+lore get 3e25960a79dbc69b674cd4ec67a72c62
 lore get "Hello, world!"
 
 # Log in with a Google ID token (session persists to ~/.config/lore/cli-session.json)
 lore login <your-google-id-token>
 
 # Add a remark to an artifact
-lore add-remark d3486ae9136e7856bc42212385ea797e "This is an important artifact"
+lore add-remark 3e25960a79dbc69b674cd4ec67a72c62 "This is an important artifact"
 
 # List your favorite artifacts
 lore list-favorites

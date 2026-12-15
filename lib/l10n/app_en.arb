@@ -7,9 +7,9 @@
     "@browseForFile": {
         "description": "Text for browse file button"
     },
-    "searchByMd5OrURL": "Search by MD5 or URL",
+    "searchByMd5OrURL": "Search by hash or URL",
     "@searchByMd5OrURL": {
-        "description": "Hint text for search bar"
+        "description": "Hint text for search bar (owner 2026-12-14: advertise \"hash\", never a specific algorithm)"
     },
     "addToFavorites": "Add to favorites",
     "@addToFavorites": {
@@ -135,7 +135,7 @@
     "onboardingDropHint": "Drop a file from anywhere on your computer into this window to start the conversation around it.",
     "onboardingWhatHappensToFile": "What happens to my file?",
     "onboardingFileStaysLocal": "Your file stays on your computer.",
-    "onboardingHashExplainer": "A hash is generated and used as a stand in for the file. That's what the \"md5\" field is.",
+    "onboardingHashExplainer": "A hash is generated and used as a stand in for the file. Lore identifies everything by that hash.",
     "onboardingSeeYouInTheComments": "Cool! I'll see you in the comments.",
     "@onboardingDropHint": {
         "description": "Onboarding remark explaining drag-and-drop"
@@ -144,7 +144,7 @@
     "@privacyPolicy": {
         "description": "Drawer/sign-in-screen link to the in-app privacy policy screen"
     },
-    "privacyEffectiveDate": "Last updated: December 12, 2026",
+    "privacyEffectiveDate": "Last updated: December 14, 2026",
     "@privacyEffectiveDate": {
         "description": "Effective/last-updated date line at the top of the privacy policy (DRAFT — owner must set the real launch date)"
     },
@@ -188,7 +188,7 @@
     "@privacyRetentionHeading": {
         "description": "Privacy policy: heading for the retention section"
     },
-    "privacyRetentionBody": "Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited. You may delete your own remarks at any time; nobody else can. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account's user ID, after your account is gone.",
+    "privacyRetentionBody": "Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited or deleted — by anyone, including you; the database rules refuse it. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account's user ID, after your account is gone.",
     "@privacyRetentionBody": {
         "description": "Privacy policy: retention, including the plain disclosure that posted remarks are permanent and survive account deletion"
     },

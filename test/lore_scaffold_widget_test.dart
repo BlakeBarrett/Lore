@@ -56,7 +56,7 @@ void main() {
 
       // App chrome: title in the app bar, search field present.
       expect(find.text('Lore'), findsWidgets);
-      expect(find.byTooltip('Search by MD5 or URL'), findsOneWidget);
+      expect(find.byTooltip('Search by hash or URL'), findsOneWidget);
 
       // artifact == null → the localized onboarding conversation renders.
       expect(find.text('First!'), findsOneWidget);

@@ -73,11 +73,12 @@ void main() {
             find.byType(SingleChildScrollView), const Offset(0, -400));
         await tester.pumpAndSettle();
       }
-      // Both halves of the retention disclosure (policy 2026-12-12): you can
-      // delete your own but never edit, and account deletion keeps remarks.
+      // Both halves of the retention disclosure (policy 2026-12-14): remarks
+      // are immutable for everyone (rules deny edit+delete), and account
+      // deletion keeps remarks.
       expect(
-          find.textContaining('a remark can never be edited. You may delete '
-              'your own remarks at any time; nobody else can.'),
+          find.textContaining('a remark can never be edited or deleted — by '
+              'anyone, including you'),
           findsOneWidget);
       expect(
           find.textContaining(

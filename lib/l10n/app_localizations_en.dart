@@ -15,7 +15,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browseForFile => 'Browse for file';
 
   @override
-  String get searchByMd5OrURL => 'Search by MD5 or URL';
+  String get searchByMd5OrURL => 'Search by hash or URL';
 
   @override
   String get addToFavorites => 'Add to favorites';
@@ -127,7 +127,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingHashExplainer =>
-      'A hash is generated and used as a stand in for the file. That\'s what the \"md5\" field is.';
+      'A hash is generated and used as a stand in for the file. Lore identifies everything by that hash.';
 
   @override
   String get onboardingSeeYouInTheComments =>
@@ -137,7 +137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicy => 'Privacy Policy';
 
   @override
-  String get privacyEffectiveDate => 'Last updated: December 12, 2026';
+  String get privacyEffectiveDate => 'Last updated: December 14, 2026';
 
   @override
   String get privacyIntro =>
@@ -176,7 +176,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyRetentionBody =>
-      'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited. You may delete your own remarks at any time; nobody else can. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account\'s user ID, after your account is gone.';
+      'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited or deleted — by anyone, including you; the database rules refuse it. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account\'s user ID, after your account is gone.';
 
   @override
   String get privacyAdsHeading => 'No ads, no third-party analytics';

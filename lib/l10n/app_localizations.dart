@@ -106,10 +106,10 @@ abstract class AppLocalizations {
   /// **'Browse for file'**
   String get browseForFile;
 
-  /// Hint text for search bar
+  /// Hint text for search bar (owner 2026-12-14: advertise "hash", never a specific algorithm)
   ///
   /// In en, this message translates to:
-  /// **'Search by MD5 or URL'**
+  /// **'Search by hash or URL'**
   String get searchByMd5OrURL;
 
   /// Button label for adding to favorites
@@ -325,7 +325,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingHashExplainer.
   ///
   /// In en, this message translates to:
-  /// **'A hash is generated and used as a stand in for the file. That\'s what the \"md5\" field is.'**
+  /// **'A hash is generated and used as a stand in for the file. Lore identifies everything by that hash.'**
   String get onboardingHashExplainer;
 
   /// No description provided for @onboardingSeeYouInTheComments.
@@ -343,7 +343,7 @@ abstract class AppLocalizations {
   /// Effective/last-updated date line at the top of the privacy policy (DRAFT — owner must set the real launch date)
   ///
   /// In en, this message translates to:
-  /// **'Last updated: December 12, 2026'**
+  /// **'Last updated: December 14, 2026'**
   String get privacyEffectiveDate;
 
   /// Privacy policy: intro paragraph
@@ -409,7 +409,7 @@ abstract class AppLocalizations {
   /// Privacy policy: retention, including the plain disclosure that posted remarks are permanent and survive account deletion
   ///
   /// In en, this message translates to:
-  /// **'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited. You may delete your own remarks at any time; nobody else can. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account\'s user ID, after your account is gone.'**
+  /// **'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited or deleted — by anyone, including you; the database rules refuse it. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account\'s user ID, after your account is gone.'**
   String get privacyRetentionBody;
 
   /// Privacy policy: heading for the ads/analytics section

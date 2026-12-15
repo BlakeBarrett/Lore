@@ -33,7 +33,8 @@ class Remark {
         Remark('What happens to my file?', 'You', DateTime.now()),
         Remark('Your file stays on your computer.', 'Lore', DateTime.now()),
         Remark(
-            'A hash is generated and used as a stand in for the file. That\'s what the "md5" field is.',
+            'A hash is generated and used as a stand in for the file. '
+            'Lore identifies everything by that hash.',
             'Lore',
             DateTime.now()),
         Remark('Cool! I\'ll see you in the comments.', 'You', DateTime.now()),
