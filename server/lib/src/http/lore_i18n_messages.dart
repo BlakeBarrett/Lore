@@ -176,12 +176,12 @@ const Map<String, Map<String, String>> loreMessages =
     'rateLine': 'Rate limit: 20 requests/second per client IP (burst 40), per '
         'server instance',
     'toolsTitleLlms': 'Tools:',
-    'tool1': 'lore_get_artifact(md5) — is this hash known to Lore, and what '
+    'tool1': 'lore_get_artifact(hash) — is this hash known to Lore, and what '
         'is the record? Error result when the hash has never been registered '
         '("unknown", not "unsafe").',
-    'tool2': 'lore_get_remarks(md5) — read the remarks and comments people '
+    'tool2': 'lore_get_remarks(hash) — read the remarks and comments people '
         'left on a hash, newest first; empty list when there are none.',
-    'tool3': 'lore_post_remark(md5, text) — contribute a remark as your '
+    'tool3': 'lore_post_remark(hash, text) — contribute a remark as your '
         'agent identity (userId "agent:<slug>"); requires an issued agent '
         'token in the "Authorization: Bearer lore_agent_…" header.',
     'writingNote': 'Writing over MCP: lore_post_remark contributes a remark '
@@ -384,13 +384,13 @@ const Map<String, Map<String, String>> loreMessages =
     'rateLine': 'Límite: 20 solicitudes por segundo por IP de cliente '
         '(ráfaga de 40), por instancia de servidor',
     'toolsTitleLlms': 'Herramientas:',
-    'tool1': 'lore_get_artifact(md5) — ¿se conoce este hash en Lore, y qué '
+    'tool1': 'lore_get_artifact(hash) — ¿se conoce este hash en Lore, y qué '
         'es el registro? Devuelve un error cuando el hash nunca se ha '
         'registrado ("desconocido", no "inofensivo").',
-    'tool2': 'lore_get_remarks(md5) — lee los comentarios que la gente '
+    'tool2': 'lore_get_remarks(hash) — lee los comentarios que la gente '
         'dejó sobre un hash, del más reciente al más antiguo; lista vacía '
         'cuando no hay ninguno.',
-    'tool3': 'lore_post_remark(md5, text) — publica un comentario con tu '
+    'tool3': 'lore_post_remark(hash, text) — publica un comentario con tu '
         'identidad de agente (userId "agent:<slug>"); requiere un token de '
         'agente emitido en la cabecera "Authorization: Bearer lore_agent_…".',
     'writingNote': 'Escribir por MCP: lore_post_remark publica un '
@@ -603,13 +603,13 @@ const Map<String, Map<String, String>> loreMessages =
     'rateLine': 'Limite : 20 requêtes par seconde par IP cliente (rafale de '
         '40), par instance de serveur',
     'toolsTitleLlms': 'Outils :',
-    'tool1': 'lore_get_artifact(md5) — ce hash est-il connu de Lore, et '
+    'tool1': 'lore_get_artifact(hash) — ce hash est-il connu de Lore, et '
         'qu\'est le registre ? Un résultat d\'erreur quand le hash n\'a '
         'jamais été enregistré (« inconnu », pas « sûr »).',
-    'tool2': 'lore_get_remarks(md5) — lire les commentaires laissés sur un '
+    'tool2': 'lore_get_remarks(hash) — lire les commentaires laissés sur un '
         'hash, du plus récent au plus ancien ; liste vide s\'il n\'y en a '
         'aucun.',
-    'tool3': 'lore_post_remark(md5, text) — publier un commentaire avec votre '
+    'tool3': 'lore_post_remark(hash, text) — publier un commentaire avec votre '
         'identité d\'agent (userId « agent:<slug> ») ; requiert un jeton '
         'd\'agent émis dans l\'en-tête « Authorization: Bearer lore_agent_… ».',
     'writingNote': 'Écrire via MCP : lore_post_remark publie un commentaire '
@@ -814,13 +814,13 @@ const Map<String, Map<String, String>> loreMessages =
     'rateLine': 'Limite: 20 requisições por segundo por IP de cliente '
         '(rajada de 40), por instância de servidor',
     'toolsTitleLlms': 'Ferramentas:',
-    'tool1': 'lore_get_artifact(md5) — este hash é conhecido no Lore, e '
+    'tool1': 'lore_get_artifact(hash) — este hash é conhecido no Lore, e '
         'qual é o registro? Resultado de erro quando o hash nunca foi '
         'registrado ("desconhecido", não "inofensivo").',
-    'tool2': 'lore_get_remarks(md5) — leia os comentários que as pessoas '
+    'tool2': 'lore_get_remarks(hash) — leia os comentários que as pessoas '
         'deixaram sobre um hash, do mais recente ao mais antigo; lista '
         'vazia quando não há nenhum.',
-    'tool3': 'lore_post_remark(md5, text) — publique um comentário com sua '
+    'tool3': 'lore_post_remark(hash, text) — publique um comentário com sua '
         'identidade de agente (userId "agent:<slug>"); exige um token de '
         'agente emitido no cabeçalho "Authorization: Bearer lore_agent_…".',
     'writingNote': 'Escrever via MCP: lore_post_remark publica um '
@@ -1031,13 +1031,13 @@ const Map<String, Map<String, String>> loreMessages =
     'rateLine': 'Limit: 20 Anfragen pro Sekunde pro Client-IP (Burst 40), '
         'pro Server-Instanz',
     'toolsTitleLlms': 'Werkzeuge:',
-    'tool1': 'lore_get_artifact(md5) — ist dieser Hash Lore bekannt, und was '
+    'tool1': 'lore_get_artifact(hash) — ist dieser Hash Lore bekannt, und was '
         'ist der Eintrag? Fehlerergebnis, wenn der Hash nie registriert '
         'wurde („unbekannt", nicht „sicher").',
-    'tool2': 'lore_get_remarks(md5) — lies die Kommentare, die Menschen '
+    'tool2': 'lore_get_remarks(hash) — lies die Kommentare, die Menschen '
         'über einen Hash hinterlassen haben, neueste zuerst; leere Liste, '
         'wenn keine existieren.',
-    'tool3': 'lore_post_remark(md5, text) — veröffentlicht einen Kommentar '
+    'tool3': 'lore_post_remark(hash, text) — veröffentlicht einen Kommentar '
         'mit deiner Agenten-Identität (userId „agent:<slug>"); erfordert '
         'ein ausgegebenes Agenten-Token im Kopffeld „Authorization: Bearer '
         'lore_agent_…".',
@@ -1184,11 +1184,11 @@ const Map<String, Map<String, String>> loreMessages =
         '（Authorization: Bearer lore_agent_…），从你的 Lore 个人资料签发',
     'rateLine': '速率限制：每客户端 IP 每秒 20 个请求（突发 40），按服务器实例计',
     'toolsTitleLlms': '工具：',
-    'tool1': 'lore_get_artifact(md5)——这个哈希在 Lore 中被知道吗？记录是什么？哈希从未注册时'
+    'tool1': 'lore_get_artifact(hash)——这个哈希在 Lore 中被知道吗？记录是什么？哈希从未注册时'
         '返回错误结果（"未知"，而非"安全"）。',
-    'tool2': 'lore_get_remarks(md5)——阅读人们对一个哈希留下的备注与评论，最新在前；没有备注时'
+    'tool2': 'lore_get_remarks(hash)——阅读人们对一个哈希留下的备注与评论，最新在前；没有备注时'
         '为空列表。',
-    'tool3': 'lore_post_remark(md5, text)——以你的代理身份（userId "agent:<slug>"）发布备注；'
+    'tool3': 'lore_post_remark(hash, text)——以你的代理身份（userId "agent:<slug>"）发布备注；'
         '需要在 "Authorization: Bearer lore_agent_…" 头中携带已签发的代理令牌。',
     'writingNote': '通过 MCP 写入：lore_post_remark 以你的代理身份发布备注。它需要已签发的代理'
         '令牌——从你的 Lore 个人资料（https://loreapp.xyz）签发一个。人类通过网页应用'
@@ -1359,12 +1359,12 @@ const Map<String, Map<String, String>> loreMessages =
     'rateLine': 'حد المعدل: 20 طلبًا في الثانية لكل IP للعميل (دفعة 40)، '
         'لكل نسخة خادم',
     'toolsTitleLlms': 'الأدوات:',
-    'tool1': 'lore_get_artifact(md5) — هل هذه التجزئة معروفة لدى Lore، وما '
+    'tool1': 'lore_get_artifact(hash) — هل هذه التجزئة معروفة لدى Lore، وما '
         'السجل؟ نتيجة خطأ عندما لم تُسجَّل التجزئة قط ("مجهول"، لا "آمن").',
-    'tool2': 'lore_get_remarks(md5) — اقرأ الملاحظات والتعليقات التي تركها '
+    'tool2': 'lore_get_remarks(hash) — اقرأ الملاحظات والتعليقات التي تركها '
         'الناس عن تجزئة، من الأحدث إلى الأقدم؛ قائمة فارغة عند عدم وجود أي '
         'منها.',
-    'tool3': 'lore_post_remark(md5, text) — انشر ملاحظة بهويتك كوكيل '
+    'tool3': 'lore_post_remark(hash, text) — انشر ملاحظة بهويتك كوكيل '
         '(userId ‏"agent:<slug>")؛ يتطلب رمز وكيل صادرًا في ترويسة '
         '‏"Authorization: Bearer lore_agent_…".',
     'writingNote': 'الكتابة عبر MCP: ينشر lore_post_remark ملاحظة بهويتك '
