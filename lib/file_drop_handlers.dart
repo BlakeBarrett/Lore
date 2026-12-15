@@ -85,12 +85,15 @@ class WebFileDropHandler extends StatelessWidget {
 Future<({String name, Uint8List bytes})> _readDroppedFile(
     final DropzoneViewController controller,
     final DropzoneFileInterface value) async {
-  final fileUrl = await controller.createFileUrl(value);
-  try {
-    final name = await controller.getFilename(value);
-    final bytes = await controller.getFileData(value);
-    return (name: name, bytes: bytes);
-  } finally {
-    await controller.releaseFileUrl(fileUrl);
-  }
+  // Read ONLY what the controller pipeline needs: the display name and
+  // the bytes (hashed for the md5/sha256 key). The previous version also
+  // created and then revoked a blob URL it never used — a pointless DOM
+  // round-trip whose `finally { await releaseFileUrl(...) }` was a prime
+  // suspect for the stray uncaught rejection thrown on every drop (owner
+  // report 2026-12-15). Errors from these interop calls are awaited by
+  // artifactFromInput inside LoreController.select's try/catch, so they
+  // surface as the app's error state, never as an uncaught rejection.
+  final name = await controller.getFilename(value);
+  final bytes = await controller.getFileData(value);
+  return (name: name, bytes: bytes);
 }
