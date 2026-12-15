@@ -71,8 +71,14 @@ class LoreApp extends StatelessWidget {
   Widget build(final BuildContext context) {
     final theme = buildLightTheme();
 
-    // Remove the splash screen once the app is fully loaded
-    FlutterNativeSplash.remove();
+    // Remove the splash screen once the app is fully loaded. Web is
+    // skipped: flutter_native_splash is configured `web: false`, so there
+    // is no web splash and removeSplashFromWeb() is never injected —
+    // calling it on web throws a PlatformException on EVERY build (this
+    // sits in build(), so any rebuild re-fired it: the repeated uncaught
+    // errors in the owner's console, owner report 2026-12-15). Mirrors the
+    // `if (!kIsWeb)` guard around preserve() in main.dart.
+    if (!kIsWeb) FlutterNativeSplash.remove();
 
     return MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
