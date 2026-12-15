@@ -108,8 +108,12 @@
     region between the LORE-LANDING markers per Accept-Language.
     -->
     <!--LORE-LANDING-START-->
-    <div id="landing" style="max-width:44em;margin:2em auto;padding:0 1.25em;font:16px/1.6 system-ui,-apple-system,sans-serif;color:#111;">
+    <div id="landing" style="max-width:44em;margin:2em auto;padding:0 1.25em;font:16px/1.6 system-ui,-apple-system,sans-serif;">
       <style>
+        /* Light-mode text color lives HERE, not inline: an inline color
+           would beat the dark-mode override below (inline styles outrank
+           stylesheet rules), leaving #111-on-#111 in dark mode. */
+        #landing { color: #111; }
         #landing h1 { font-size: 1.7em; margin-bottom: .2em; }
         #landing .pitch { font-size: 1.15em; }
         #landing pre { background: rgba(127,127,127,.14); padding: .8em 1em;

@@ -115,6 +115,10 @@ String pitchFor(final String tag) {
 // Code blocks, URLs and commands are never translated.
 
 const String _landingCss = '''
+        /* Light-mode text color lives HERE, not inline: an inline color
+           would beat the dark-mode override below (inline styles outrank
+           stylesheet rules), leaving #111-on-#111 in dark mode. */
+        #landing { color: #111; }
         #landing h1 { font-size: 1.7em; margin-bottom: .2em; }
         #landing .pitch { font-size: 1.15em; }
         #landing pre { background: rgba(127,127,127,.14); padding: .8em 1em;
@@ -139,7 +143,7 @@ String landingHtmlFor(final String tag) {
   final m = messagesFor(tag);
   final rtl = _isRtl(tag);
   return '''
-<div id="landing" style="max-width:44em;margin:2em auto;padding:0 1.25em;font:16px/1.6 system-ui,-apple-system,sans-serif;${rtl ? 'direction:rtl;' : ''}color:#111;">
+<div id="landing" style="max-width:44em;margin:2em auto;padding:0 1.25em;font:16px/1.6 system-ui,-apple-system,sans-serif;${rtl ? 'direction:rtl;' : ''}">
       <style>$_landingCss
         #landing pre { direction: ltr; text-align: left; }${rtl ? '\n        #landing ul { padding-right: 0; }' : ''}
       </style>
