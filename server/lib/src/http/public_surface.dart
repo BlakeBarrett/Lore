@@ -26,8 +26,7 @@ const String kPublicOrigin = 'https://loreapp.xyz';
 /// The tagline and the full pitch, shared verbatim by every surface
 /// (home page, /docs, /llms.txt, README, meta tags — owner workshop
 /// 2026-12-14). Advertise "hash", never a specific algorithm: the idea
-/// is format-agnostic (MD5 today; SHA-256, BLAKE2, address-style ids
-/// planned). Vocabulary (owner workshop 2026-12-14): "remark" is the
+/// is format-agnostic (MD5 today; other formats planned). Vocabulary (owner workshop 2026-12-14): "remark" is the
 /// product's formal noun; "comment" is the common-parlance synonym and
 /// people-facing copy pairs them as "remarks and comments".
 ///

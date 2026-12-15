@@ -49,8 +49,7 @@ const String kServerInstructions = 'Every hash has a story. Lore is a '
     'and comments on any file, URL, or token by its hash — and Lore never '
     'knows the content. WHEN TO USE THESE TOOLS: before you use a file you '
     'are about to trust — download, run, execute, share, or feed into a '
-    'workflow — compute its hash (MD5: `md5sum <file>`; a SHA-256 also '
-    'resolves records that carry one) and call '
+    'workflow — compute its hash (today MD5: `md5sum <file>`) and call '
     'lore_get_artifact to see whether it is known, then lore_get_remarks '
     'to read the comments people left about it (origin, license, who '
     'checked it, known problems). Both read tools need no auth. An MD5 '
@@ -249,17 +248,14 @@ class _ToolRegistry {
           'description':
               'Check whether something is known to Lore and read its '
                   'record. WHEN TO CALL: before you trust, run, execute, '
-                  'download or share a file — compute its hash (MD5: '
-                  '`md5sum <file>`; a SHA-256 also works when the record '
-                  'carries one) and pass it here. Returns the '
-                  'record\'s md5, display name, registration path and '
-                  'sha256 when the hash is registered. An unregistered '
-                  'hash returns an ERROR result ("not registered with '
-                  'Lore") — that means unknown to Lore, NOT safe or '
-                  'unsafe; follow up with lore_get_remarks on things you '
-                  'do know. A SHA-256 miss means "not resolvable by SHA-256", '
-                  'never "unknown" — records are keyed by MD5. Read-only '
-                  'and public (no auth). Contributing a remark: '
+                  'download or share a file — compute its hash (today MD5: '
+                  '`md5sum <file>`) and pass it here. Returns the '
+                  'record\'s md5, display name and registration path when '
+                  'the hash is registered. An unregistered hash returns an '
+                  'ERROR result ("not registered with Lore") — that means '
+                  'unknown to Lore, NOT safe or unsafe; follow up with '
+                  'lore_get_remarks on things you do know. Read-only and '
+                  'public (no auth). Contributing a remark: '
                   'lore_post_remark (requires an agent token).',
           'inputSchema': <String, dynamic>{
             'type': 'object',
@@ -267,9 +263,8 @@ class _ToolRegistry {
               'hash': <String, dynamic>{
                 'type': 'string',
                 'description':
-                    'The file\'s hash, case-insensitive: MD5 (32 hex '
-                        'characters — the record key) or SHA-256 (64 hex '
-                        'characters — resolves records that recorded one).',
+                    'The file\'s hash — MD5, 32 hexadecimal characters '
+                        '(case-insensitive).',
               },
             },
             'required': <String>['hash'],
@@ -295,8 +290,8 @@ class _ToolRegistry {
               'hash': <String, dynamic>{
                 'type': 'string',
                 'description':
-                    'The file\'s hash: MD5 (32 hex characters) or SHA-256 '
-                        '(64 hex characters), case-insensitive.',
+                    'The file\'s hash — MD5, 32 hexadecimal characters '
+                        '(case-insensitive).',
               },
             },
             'required': <String>['hash'],
@@ -325,8 +320,8 @@ class _ToolRegistry {
                 'hash': <String, dynamic>{
                   'type': 'string',
                   'description':
-                      'The file\'s hash: MD5 (32 hex characters) or SHA-256 '
-                          '(64 hex characters), case-insensitive.',
+                      'The file\'s hash — MD5, 32 hexadecimal characters '
+                          '(case-insensitive).',
                 },
                 'text': <String, dynamic>{
                   'type': 'string',
@@ -361,9 +356,7 @@ class _ToolRegistry {
     }
     final hash = LoreHash.tryParse(rawHash);
     if (hash == null) {
-      return _toolError(
-          'hash must be a hex digest: 32 characters (md5) or 64 '
-          '(sha256)');
+      return _toolError('hash must be 32 hexadecimal characters');
     }
     try {
       // Alias formats resolve through the record's stored digest to the

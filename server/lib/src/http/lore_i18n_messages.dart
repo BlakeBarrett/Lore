@@ -69,16 +69,15 @@ const Map<String, Map<String, String>> loreMessages =
         'and only hashes and words reach the server.',
     'nounsTitle': 'The two nouns',
     'artifactBody': '<strong>Artifact</strong> — a record keyed by the hash '
-        'of something: a file, a URL, a token. It carries a display name, '
-        'where it was registered from, and (when known) a SHA-256. An '
+        'of something: a file, a URL, a token. It carries a display name '
+        'and where it was registered from. An '
         'artifact is created the first time a signed-in user registers it, '
         'and it is immutable afterwards — the name is set by its first '
         'creator and never changes. The hash is the identity; renaming or '
         'moving the thing locally does not create a new artifact. '
         '<em>Records are keyed by MD5 — 32 hexadecimal characters, '
-        'case-insensitive — and a SHA-256 (64 hex characters) resolves any '
-        'record that recorded one; BLAKE2 and other formats are planned. '
-        'The pitch says "hash" because the idea is format-agnostic.</em>',
+        'case-insensitive. Other hash formats are planned. The pitch says '
+        '"hash" because the idea is format-agnostic.</em>',
     'remarkBody': '<strong>Remark</strong> — a comment attached to a hash: '
         'text (up to 4096 characters), the author\'s user id, and a server '
         'timestamp. Remarks are shown newest-first. Once posted, a remark\'s '
@@ -127,13 +126,10 @@ const Map<String, Map<String, String>> loreMessages =
         '(JSON-RPC 2.0 over POST), stateless. Reads need no auth; writing '
         'requires an issued agent token. Connect it to Claude '
         'Code with:',
-    'toolsArgs': 'The tools take one hash argument: <code>hash</code> — MD5 '
-        '(32 hexadecimal characters, the record key) or SHA-256 (64, an '
-        'alias that resolves records which recorded one), case-insensitive. '
-        'An unknown MD5 is an <em>error result</em> (artifact) or an '
-        '<em>empty list</em> (remarks): that means "unknown to Lore", not '
-        '"safe" or "unsafe". An unresolvable SHA-256 only means the '
-        'record was not filed under that digest — compute the MD5.',
+    'toolsArgs': 'The tools take one hash argument: <code>hash</code> — MD5, '
+        '32 hexadecimal characters, case-insensitive. An unknown hash is '
+        'an <em>error result</em> (artifact) or an <em>empty list</em> '
+        '(remarks): that means "unknown to Lore", not "safe" or "unsafe".',
     't1Title': 'lore_get_artifact — is this known, and what is it?',
     't1Body': 'Call it before trusting a file: compute its MD5 '
         '(<code>md5sum file</code>) and look it up. Returns the artifact, or '
@@ -157,10 +153,9 @@ const Map<String, Map<String, String>> loreMessages =
     // --- /llms.txt ---
     'desc': 'Lore is a public, permanent ledger of hashes. The key is a hash '
         'of anything — a file, a URL, a token (record key: MD5, 32 hex '
-        'characters; a SHA-256 alias resolves records that recorded one; '
-        'other formats are planned — the idea is format-agnostic). The '
-        'value is a record (display name, registration path, optional '
-        'SHA-256) plus an immutable, public remark history — comments anyone '
+        'characters; other formats are planned — the idea is '
+        'format-agnostic). The value is a record (display name, registration '
+        'path) plus an immutable, public remark history — comments anyone '
         'signed-in can append, newest first. Contents never leave your '
         'machine: only hashes and words are stored, so Lore never knows what '
         'is on the other side of a hash.',
@@ -268,15 +263,14 @@ const Map<String, Map<String, String>> loreMessages =
     'nounsTitle': 'Los dos sustantivos',
     'artifactBody': '<strong>Artefacto</strong> — un registro clave por el '
         'hash de algo: un archivo, una URL, un token. Lleva un nombre para '
-        'mostrar, dónde se registró y (cuando se conoce) un SHA-256. Un '
+        'mostrar y dónde se registró. Un '
         'artefacto se crea la primera vez que un usuario autenticado lo '
         'registra, y después es inmutable — el nombre lo fija su primer '
         'creador y nunca cambia. El hash es la identidad; renombrar o mover '
         'la cosa localmente no crea un artefacto nuevo. <em>Los registros '
         'se clavean por MD5 — 32 caracteres hexadecimales, sin distinguir '
-        'mayúsculas — y un SHA-256 (64 hex) resuelve cualquier registro que '
-        'haya guardado uno; BLAKE2 y otros formatos están planeados. '
-        'El lema dice "hash" porque la idea es agnóstica del formato.</em>',
+        'mayúsculas. Otros formatos de hash están planeados. El lema dice '
+        '"hash" porque la idea es agnóstica del formato.</em>',
     'remarkBody': '<strong>Comentario</strong> (en inglés, <em>remark</em>) '
         '— un texto adjunto a un hash: hasta 4096 caracteres, el id de '
         'usuario del autor y una marca de tiempo del servidor. Los '
@@ -329,14 +323,11 @@ const Map<String, Map<String, String>> loreMessages =
         'no requieren autenticación; escribir requiere un token de agente '
         'emitido. Conéctalo a Claude Code con:',
     'toolsArgs': 'Las herramientas toman un argumento de hash: '
-        '<code>hash</code> — MD5 (32 caracteres hexadecimales, la clave del '
-        'registro) o SHA-256 (64, un alias que resuelve los registros que '
-        'guardaron uno), sin distinguir mayúsculas. Un MD5 desconocido '
-        'devuelve un <em>resultado de error</em> (artefacto) o una '
-        '<em>lista vacía</em> (comentarios): eso significa "desconocido '
-        'para Lore", no "seguro" ni "peligroso". Un SHA-256 irresoluble '
-        'solo significa que el registro no está archivado bajo esa '
-        'digestación — calcula el MD5.',
+        '<code>hash</code> — MD5, 32 caracteres hexadecimales, sin '
+        'distinguir mayúsculas. Un hash desconocido devuelve un '
+        '<em>resultado de error</em> (artefacto) o una <em>lista vacía</em> '
+        '(comentarios): eso significa "desconocido para Lore", no "seguro" '
+        'ni "peligroso".',
     't1Title': 'lore_get_artifact — ¿se conoce esto, y qué es?',
     't1Body': 'Úsalo antes de confiar en un archivo: calcula su MD5 '
         '(<code>md5sum archivo</code>) y búscalo. Devuelve el artefacto, o '
@@ -362,11 +353,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
     'desc': 'Lore es un libro mayor público y permanente de hashes. La clave '
         'es el hash de cualquier cosa — un archivo, una URL, un token '
-        '(clave del registro: MD5, 32 caracteres hex; un alias SHA-256 '
-        'resuelve los registros que guardaron uno; otros formatos están '
+        '(clave del registro: MD5, 32 caracteres hex; otros formatos están '
         'planeados — la idea es agnóstica del formato). El valor es un '
-        'registro (nombre '
-        'para mostrar, ruta de registro, SHA-256 opcional) más un historial '
+        'registro (nombre para mostrar y ruta de registro) más un historial '
         'público e inmutable de comentarios — cualquiera autenticado puede '
         'añadirlos, del más reciente al más antiguo. Los contenidos nunca '
         'salen de tu máquina: solo se guardan hashes y palabras, así que '
@@ -481,15 +470,14 @@ const Map<String, Map<String, String>> loreMessages =
     'nounsTitle': 'Les deux noms',
     'artifactBody': '<strong>Artefact</strong> — un registre indexé par le '
         'hash de quelque chose : un fichier, une URL, un jeton. Il porte un '
-        'nom lisible, l\'endroit d\'où il a été enregistré et (quand on la '
-        'connaît) un SHA-256. Un artefact est créé la première fois qu\'un '
+        'nom lisible et l\'endroit d\'où il a été enregistré. Un artefact '
+        'est créé la première fois qu\'un '
         'utilisateur connecté l\'enregistre, puis il est immuable — le nom '
         'est fixé par son premier créateur et ne change jamais. Le hash est '
         'l\'identité ; renommer ou déplacer la chose localement ne crée pas '
         'un nouvel artefact. <em>Les enregistrements sont clés par MD5 — '
-        '32 caractères hexadécimaux, insensibles à la casse — et un SHA-256 '
-        '(64 hex) résout tout enregistrement qui en a stocké un ; BLAKE2 '
-        'et autres formats sont planifiés. La promesse dit « hash » parce '
+        '32 caractères hexadécimaux, insensibles à la casse. D\'autres '
+        'formats de hash sont planifiés. La promesse dit « hash » parce '
         'que l\'idée est agnostique du format.</em>',
     'remarkBody': '<strong>Commentaire</strong> (en anglais, <em>remark</em>) '
         '— un texte attaché à un hash : jusqu\'à 4096 caractères, '
@@ -546,14 +534,10 @@ const Map<String, Map<String, String>> loreMessages =
         'sont sans authentification ; l\'écriture requiert un jeton '
         'd\'agent émis. Connectez-le à Claude Code avec :',
     'toolsArgs': 'Les outils prennent un argument de hash : '
-        '<code>hash</code> — MD5 (32 caractères hexadécimaux, la clé de '
-        'l\'enregistrement) ou SHA-256 (64, un alias qui résout les '
-        'enregistrements qui en ont stocké un), insensibles à la casse. Un '
-        'MD5 inconnu renvoie un <em>résultat d\'erreur</em> (artefact) ou '
-        'une <em>liste vide</em> (commentaires) : cela signifie « inconnu '
-        'de Lore », pas « sûr » ou « dangereux ». Un SHA-256 irresolvable '
-        'signifie seulement que l\'enregistrement n\'est pas classé sous '
-        'cette empreinte — calculez le MD5.',
+        '<code>hash</code> — MD5, 32 caractères hexadécimaux, insensibles '
+        'à la casse. Un hash inconnu renvoie un <em>résultat d\'erreur</em> '
+        '(artefact) ou une <em>liste vide</em> (commentaires) : cela '
+        'signifie « inconnu de Lore », pas « sûr » ou « dangereux ».',
     't1Title': 'lore_get_artifact — est-ce connu, et qu\'est-ce ?',
     't1Body': 'Appelez-le avant de faire confiance à un fichier : calculez '
         'son MD5 (<code>md5sum fichier</code>) et cherchez-le. Renvoie '
@@ -579,12 +563,10 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
     'desc': 'Lore est un registre public et permanent de hashes. La clé est '
         'le hash de n\'importe quoi — un fichier, une URL, un jeton '
-        '(clé d\'enregistrement : MD5, 32 caractères hexadécimaux ; un '
-        'alias SHA-256 résout les enregistrements qui en ont stocké un ; '
+        '(clé d\'enregistrement : MD5, 32 caractères hexadécimaux ; '
         'd\'autres formats sont planifiés — l\'idée est agnostique du '
-        'format). La '
-        'valeur est un registre (nom lisible, chemin d\'enregistrement, '
-        'SHA-256 optionnel) plus un historique public et immuable de '
+        'format). La valeur est un registre (nom lisible, chemin '
+        'd\'enregistrement) plus un historique public et immuable de '
         'commentaires — n\'importe quel utilisateur connecté peut en '
         'ajouter, du plus récent au plus ancien. Les contenus ne quittent '
         'jamais votre machine : seuls des hashes et des mots sont stockés, '
@@ -698,15 +680,14 @@ const Map<String, Map<String, String>> loreMessages =
     'nounsTitle': 'Os dois substantivos',
     'artifactBody': '<strong>Artefato</strong> — um registro indexado pelo '
         'hash de algo: um arquivo, uma URL, um token. Carrega um nome de '
-        'exibição, de onde foi registrado e (quando conhecido) um SHA-256. '
+        'exibição e de onde foi registrado. '
         'Um artefato é criado na primeira vez que um usuário conectado o '
         'registra, e é imutável depois — o nome é definido pelo primeiro '
         'criador e nunca muda. O hash é a identidade; renomear ou mover a '
         'coisa localmente não cria um novo artefato. <em>Os registros são '
         'indexados por MD5 — 32 caracteres hexadecimais, sem distinção de '
-        'maiúsculas — e um SHA-256 (64 hex) resolve qualquer registro que '
-        'tenha gravado um; BLAKE2 e outros formatos estão planejados. O '
-        'lema diz "hash" porque a ideia é agnóstica quanto ao formato.</em>',
+        'maiúsculas. Outros formatos de hash estão planejados. O lema diz '
+        '"hash" porque a ideia é agnóstica quanto ao formato.</em>',
     'remarkBody': '<strong>Comentário</strong> (em inglês, <em>remark</em>) '
         '— um texto anexado a um hash: até 4096 caracteres, o id de usuário '
         'do autor e um carimbo de tempo do servidor. Os comentários '
@@ -760,14 +741,11 @@ const Map<String, Map<String, String>> loreMessages =
         'exigem autenticação; escrever exige um token de agente emitido. '
         'Conecte ao Claude Code com:',
     'toolsArgs': 'As ferramentas recebem um argumento de hash: '
-        '<code>hash</code> — MD5 (32 caracteres hexadecimais, a chave do '
-        'registro) ou SHA-256 (64, um alias que resolve registros que '
-        'gravaram um), sem distinção de maiúsculas. Um MD5 desconhecido '
-        'retorna um <em>resultado de erro</em> (artefato) ou uma '
-        '<em>lista vazia</em> (comentários): isso significa "desconhecido '
-        'para o Lore", não "seguro" ou "perigoso". Um SHA-256 irresolvível '
-        'só significa que o registro não está arquivado sob essa '
-        'digestação — calcule o MD5.',
+        '<code>hash</code> — MD5, 32 caracteres hexadecimais, sem distinção '
+        'de maiúsculas. Um hash desconhecido retorna um <em>resultado de '
+        'erro</em> (artefato) ou uma <em>lista vazia</em> (comentários): '
+        'isso significa "desconhecido para o Lore", não "seguro" ou '
+        '"perigoso".',
     't1Title': 'lore_get_artifact — isso é conhecido, e o que é?',
     't1Body': 'Use antes de confiar em um arquivo: calcule o MD5 '
         '(<code>md5sum arquivo</code>) e pesquise. Retorna o artefato, ou um '
@@ -792,11 +770,11 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
     'desc': 'Lore é um livro-razão público e permanente de hashes. A chave é '
         'o hash de qualquer coisa — um arquivo, uma URL, um token '
-        '(chave do registro: MD5, 32 caracteres hexadecimais; um alias '
-        'SHA-256 resolve registros que gravaram um; outros formatos estão '
-        'planejados — a ideia é agnóstica quanto ao formato). O valor é um '
-        'registro (nome de exibição, caminho de registro, SHA-256 opcional) '
-        'mais um histórico público e imutável de comentários — qualquer '
+        '(chave do registro: MD5, 32 caracteres hexadecimais; outros '
+        'formatos estão planejados — a ideia é agnóstica quanto ao '
+        'formato). O valor é um registro (nome de exibição, caminho de '
+        'registro) mais um histórico público e imutável de comentários — '
+        'qualquer '
         'usuário conectado pode acrescentar, do mais recente ao mais '
         'antigo. Conteúdos nunca saem da sua máquina: apenas hashes e '
         'palavras são armazenados, então o Lore nunca sabe o que há do '
@@ -911,16 +889,15 @@ const Map<String, Map<String, String>> loreMessages =
     'nounsTitle': 'Die zwei Substantive',
     'artifactBody': '<strong>Artefakt</strong> — ein Eintrag, geschlüsselt '
         'nach dem Hash von etwas: eine Datei, eine URL, ein Token. Er trägt '
-        'einen Anzeigenamen, den Registrierungsort und (falls bekannt) einen '
-        'SHA-256. Ein Artefakt entsteht, wenn eine angemeldete Person es zum '
+        'einen Anzeigenamen und den Registrierungsort. Ein Artefakt '
+        'entsteht, wenn eine angemeldete Person es zum '
         'ersten Mal registriert, und ist danach unveränderlich — der Name '
         'wird vom ersten Ersteller festgelegt und ändert sich nie. Der Hash '
         'ist die Identität; das lokale Umbenennen oder Verschieben erzeugt '
         'kein neues Artefakt. <em>Einträge sind nach MD5 geschlüsselt — 32 '
-        'Hexadezimalzeichen, Groß-/Kleinschreibung egal — und ein SHA-256 '
-        '(64 Hex) löst jeden Eintrag auf, der einen gespeichert hat; '
-        'BLAKE2 und weitere Formate sind geplant. Der Werbetext sagt „Hash", '
-        'weil die Idee formatagnostisch ist.</em>',
+        'Hexadezimalzeichen, Groß-/Kleinschreibung egal. Weitere '
+        'Hash-Formate sind geplant. Der Werbetext sagt „Hash", weil die '
+        'Idee formatagnostisch ist.</em>',
     'remarkBody': '<strong>Kommentar</strong> (im Englischen <em>remark</em>) '
         '— ein Text, der an einen Hash angehängt wird: bis zu 4096 Zeichen, '
         'die Benutzer-ID der Autor:in und ein Server-Zeitstempel. '
@@ -974,14 +951,10 @@ const Map<String, Map<String, String>> loreMessages =
         'Schreiben erfordert ein ausgegebenes Agenten-Token. Verbinde '
         'ihn mit Claude Code:',
     'toolsArgs': 'Die Werkzeuge nehmen ein Hash-Argument: <code>hash</code> '
-        '— MD5 (32 Hexadezimalzeichen, der Schlüssel des Eintrags) oder '
-        'SHA-256 (64, ein Alias, der Einträge auflöst, die einen '
-        'gespeichert haben), Groß-/Kleinschreibung egal. Ein unbekanntes '
-        'MD5 ergibt ein <em>Fehlerergebnis</em> (Artefakt) oder eine '
-        '<em>leere Liste</em> (Kommentare): das heißt „Lore kennt es '
-        'nicht", nicht „sicher" oder „unsicher". Ein nicht auflösbares '
-        'SHA-256 heißt nur, dass der Eintrag nicht unter diesem Digest '
-        'abgelegt ist — berechne den MD5.',
+        '— MD5, 32 Hexadezimalzeichen, Groß-/Kleinschreibung egal. Ein '
+        'unbekannter Hash ergibt ein <em>Fehlerergebnis</em> (Artefakt) '
+        'oder eine <em>leere Liste</em> (Kommentare): das heißt „Lore kennt '
+        'es nicht", nicht „sicher" oder „unsicher".',
     't1Title': 'lore_get_artifact — ist das bekannt, und was ist es?',
     't1Body': 'Rufe es auf, bevor du einer Datei vertraust: berechne ihren '
         'MD5 (<code>md5sum datei</code>) und schlage sie nach. Gibt das '
@@ -1008,11 +981,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
     'desc': 'Lore ist ein öffentliches, dauerhaftes Ledger aus Hashes. Der '
         'Schlüssel ist der Hash von allem — eine Datei, eine URL, ein Token '
-        '(Eintragsschlüssel: MD5, 32 Hexadezimalzeichen; ein SHA-256-Alias '
-        'löst Einträge auf, die einen gespeichert haben; weitere Formate '
+        '(Eintragsschlüssel: MD5, 32 Hexadezimalzeichen; weitere Formate '
         'sind geplant — die Idee ist formatagnostisch). Der Wert ist ein '
-        'Eintrag '
-        '(Anzeigename, Registrierungspfad, optional SHA-256) plus eine '
+        'Eintrag (Anzeigename, Registrierungspfad) plus eine '
         'unveränderliche, öffentliche Kommentar-Historie — die jede '
         'angemeldete Person anhängen kann, neueste zuerst. Inhalte verlassen '
         'deinen Rechner nie: nur Hashes und Worte werden gespeichert, Lore '
@@ -1112,11 +1083,10 @@ const Map<String, Map<String, String>> loreMessages =
         '内容永不离开你的机器：哈希在本地计算，只有哈希和文字到达服务器。',
     'nounsTitle': '两个名词',
     'artifactBody': '<strong>工件（Artifact）</strong>——以某物哈希为键的记录：文件、URL '
-        '或代币。它带有显示名称、注册来源路径，以及（已知时）SHA-256。工件在已登录用户首次'
+        '或代币。它带有显示名称和注册来源路径。工件在已登录用户首次'
         '注册时创建，此后不可变——名称由首位创建者设定，永不更改。哈希即身份；在本地重命名'
         '或移动该物不会创建新工件。<em>记录以 MD5 为键——32 个十六进制字符，不区分'
-        '大小写——SHA-256（64 个十六进制字符）可解析存储过它记录的任何记录；'
-        'BLAKE2 等其他格式已在计划中。宣传语说"哈希"，因为这个理念与格式无关。</em>',
+        '大小写。其他哈希格式已在计划中。宣传语说"哈希"，因为这个理念与格式无关。</em>',
     'remarkBody': '<strong>备注（Remark）</strong>——附加在哈希上的评论：文字（最多 4096 '
         '字符）、作者的用户 id、服务器时间戳。备注按最新在前显示。一旦发布，备注的文字'
         '永远不能编辑——但作者本人可以随时删除自己的备注；其他人不能。',
@@ -1150,11 +1120,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="https://modelcontextprotocol.io">MCP</a> 服务器：<code>https://loreapp.xyz/mcp</code>'
         '——Streamable HTTP 传输（POST 上的 JSON-RPC 2.0），无状态。读取无需认证；写入需要已签发的'
         '代理令牌。用以下命令连接到 Claude Code：',
-    'toolsArgs': '工具接受一个哈希参数：<code>hash</code>——MD5（32 个十六进制字符，'
-        '记录的键）或 SHA-256（64 个，可解析存储过它的记录），不区分大小写。'
-        '未知的 MD5 会返回<em>错误结果</em>（工件）或<em>空列表</em>（备注）：那意味着'
-        '"Lore 未知"，而不是"安全"或"不安全"。无法解析的 SHA-256 只意味着记录没有'
-        '归档在该摘要下——请计算 MD5。',
+    'toolsArgs': '工具接受一个哈希参数：<code>hash</code>——MD5，32 个十六进制字符，'
+        '不区分大小写。未知的哈希会返回<em>错误结果</em>（工件）或<em>空列表</em>'
+        '（备注）：那意味着"Lore 未知"，而不是"安全"或"不安全"。',
     't1Title': 'lore_get_artifact——这被知道吗？它是什么？',
     't1Body': '在信任一个文件之前调用它：计算它的 MD5（<code>md5sum 文件</code>）并查询。'
         '返回工件，或未注册时的错误结果。',
@@ -1170,9 +1138,8 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · 示例工件：<a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
     'desc': 'Lore 是一个公开、永久的哈希账本。键是任意事物的哈希——文件、URL、代币'
-        '（记录键：MD5，32 个十六进制字符；SHA-256 别名可解析存储过它的记录；'
-        '其他格式已在计划中——这个理念与格式无关）。值是一条记录'
-        '（显示名称、注册路径、可选 SHA-256）加上不可变、公开的备注历史——任何已登录用户都可以'
+        '（记录键：MD5，32 个十六进制字符；其他格式已在计划中——这个理念与格式无关）。'
+        '值是一条记录（显示名称、注册路径）加上不可变、公开的备注历史——任何已登录用户都可以'
         '追加评论，最新在前。内容永不离开你的机器：只存储哈希和文字，所以 Lore 永远不知道哈希'
         '另一端是什么。',
     'agentTitle': '从 AI 代理使用它（MCP）',
@@ -1261,14 +1228,13 @@ const Map<String, Map<String, String>> loreMessages =
         'والكلمات.',
     'nounsTitle': 'الاسمان',
     'artifactBody': '<strong>القطعة (Artifact)</strong> — سجل مفتاحه تجزئة '
-        'شيء ما: ملف أو رابط أو رمز. يحمل اسمًا للعرض، ومن أين سُجّل، '
-        'و(عند معرفة) SHA-256. تُنشأ القطعة مرة واحدة فقط عندما يسجّلها '
+        'شيء ما: ملف أو رابط أو رمز. يحمل اسمًا للعرض ومن أين سُجّل. '
+        'تُنشأ القطعة مرة واحدة فقط عندما يسجّلها '
         'مستخدم مسجّل الدخول، ثم تصبح غير قابلة للتغيير — يحدد الاسم منشئها '
         'الأول ولا يتغير أبدًا. التجزئة هي الهوية؛ إعادة تسمية الشيء أو نقله '
         'محليًا لا ينشئ قطعة جديدة. <em>تُفتح السجلات بمفتاح MD5 — 32 حرفًا '
-        'سداسيًا عشرًا، دون تمييز بين الأحرف الكبيرة والصغيرة — وتحلّ '
-        'SHA-256 (64 حرفًا) أي سجل حفظها؛ صيغ أخرى مثل BLAKE2 مخطط لها. '
-        'الشعار يقول "تجزئة" لأن الفكرة مستقلة عن الصيغة.</em>',
+        'سداسيًا عشرًا، دون تمييز بين الأحرف الكبيرة والصغيرة. صيغ تجزئة '
+        'أخرى مخطَّط لها. الشعار يقول "تجزئة" لأن الفكرة مستقلة عن الصيغة.</em>',
     'remarkBody': '<strong>الملاحظة (Remark)</strong> — تعليق مرفق بتجزئة: '
         'نص (حتى 4096 حرف)، ومعرف مستخدم المؤلف، وختام زمني من الخادم. '
         'تُعرض الملاحظات من الأحدث إلى الأقدم. مرة نُشرت، لا يمكن تعديل نص '
@@ -1314,12 +1280,10 @@ const Map<String, Map<String, String>> loreMessages =
         '<code>https://loreapp.xyz/mcp</code> — نقل Streamable HTTP '
         '(JSON-RPC 2.0 عبر POST)، بلا حالة. القراءات دون مصادقة؛ الكتابة '
         'تتطلب رمز وكيل صادرًا. صِله بـ Claude Code عبر:',
-    'toolsArgs': 'تأخذ الأدوات وسيط تجزئة واحدًا: <code>hash</code> — MD5 '
-        '(32 حرفًا سداسيًا عشرًا، مفتاح السجل) أو SHA-256 (64، اسم مستعار '
-        'يحلّ السجلات التي حفظتها)، دون تمييز حالة. MD5 مجهول يعطي '
-        '<em>نتيجة خطأ</em> (قطعة) أو <em>قائمة فارغة</em> (ملاحظات): هذا '
-        'يعني "مجهولة لدى Lore"، لا "آمنة" أو "خطيرة". SHA-256 غير قابل '
-        'لحلّه يعني فقط أن السجل غيرمؤرشف تحت هذه البصمة — احسب MD5.',
+    'toolsArgs': 'تأخذ الأدوات وسيط تجزئة واحدًا: <code>hash</code> — MD5، '
+        '32 حرفًا سداسيًا عشرًا (مفتاح السجل)، دون تمييز حالة. تجزئة '
+        'مجهولة تعطي <em>نتيجة خطأ</em> (قطعة) أو <em>قائمة فارغة</em> '
+        '(ملاحظات): هذا يعني "مجهولة لدى Lore"، لا "آمنة" أو "خطيرة".',
     't1Title': 'lore_get_artifact — هل هذا معروف، وما هو؟',
     't1Body': 'اتصل بها قبل الثقة بملف: احسب MD5 الخاص به (<code>md5sum '
         'ملف</code>) وابحث عنه. تعيد القطعة، أو نتيجة خطأ عند عدم التسجيل.',
@@ -1340,10 +1304,9 @@ const Map<String, Map<String, String>> loreMessages =
         'مثال: <a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
     'desc': 'Lore سجل عام ودائم للتجزئات. المفتاح تجزئة أي شيء — ملف أو '
-        'رابط أو رمز (مفتاح السجل: MD5، 32 حرفًا سداسيًا عشرًا؛ اسم مستعار '
-        'SHA-256 يحلّ السجلات التي حفظتها؛ صيغ أخرى مخطَّط لها — الفكرة '
-        'مستقلة عن الصيغة). القيمة سجل (اسم للعرض، مسار '
-        'التسجيل، SHA-256 اختياري) بالإضافة إلى تاريخ ملاحظات عام وغير قابل '
+        'رابط أو رمز (مفتاح السجل: MD5، 32 حرفًا سداسيًا عشرًا؛ صيغ أخرى '
+        'مخطَّط لها — الفكرة مستقلة عن الصيغة). القيمة سجل (اسم للعرض، '
+        'مسار التسجيل) بالإضافة إلى تاريخ ملاحظات عام وغير قابل '
         'للتغيير — يمكن لأي مستخدم مسجّل الإضافة، من الأحدث إلى الأقدم. '
         'المحتوى لا يغادر جهازك أبدًا: تُخزن التجزئات والكلمات فقط، لذا لا '
         'يعرف Lore أبدًا ما يوجد خلف التجزئة.',

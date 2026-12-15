@@ -444,8 +444,7 @@ Future<Object?> _readJsonBody(final Request request) async {
 
 
 /// The 400 sent when the path's hash segment is not a [LoreHash].
-const String _invalidHashMessage =
-    'hash must be a hex digest: 32 characters (md5) or 64 (sha256)';
+const String _invalidHashMessage = 'hash must be 32 hexadecimal characters';
 
 /// Parses the hash path segment into a [LoreHash], or null (the caller
 /// answers with [_invalidHashMessage]).
