@@ -254,8 +254,7 @@ lore add-remark &lt;md5&gt; "where this came from, what it is"</pre>
    "result":{"content":[{"type":"text","text":
      "{\\"md5\\":\\"3e25960a79dbc69b674cd4ec67a72c62\\",
        \\"name\\":\\"hello-world.txt\\",
-       \\"path\\":\\"hello-world.txt\\",
-       \\"sha256\\":\\"64ec88ca00b268e5ba1a35678a1b5316d212f4f366b2477232534a8aeca37f3c\\"}"}],
+       \\"path\\":\\"hello-world.txt\\"}"}],
     "isError":false}}</pre>
 
 <h3>${m['t2Title']}</h3>
