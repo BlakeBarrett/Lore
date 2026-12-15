@@ -134,7 +134,10 @@ authenticate `lore_post_remark` on `/mcp` and agent-bearer writes on
 Management: `/v1/agents` (app profile panel) + `server/tool/
 issue_agent_token.dart`. Per-agent write throttle (1/s, burst 5, per
 instance). Option (a) below was chosen for WRITES; (b)/(c) remain open for
-human-scale auth and paid tiers. Deploy + prod smoke still pending.
+human-scale auth and paid tiers. **Prod-shipped 2026-12-15**: dev
+r14–r19, prod `lore-server-00015-pxd` (image `prod-r13`) from
+`main-2.0`; smoke verified on loreapp.xyz. No prod agent tokens issued
+yet (`agents` collection empty).
 
 Read-only tools `lore_get_artifact` / `lore_get_remarks` stay public and
 auth-free — see `server/README.md` + `docs/openapi.yaml`. Rate limit: 20

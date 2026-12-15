@@ -87,6 +87,9 @@ a rules `match` for `agents` without owner sign-off.
   plaintext is shown exactly once at issuance.
 - Per-agent write throttle: 1/s sustained, burst 5, per Cloud Run instance
   (`RateLimiter` in `buildLoreServer`).
-- NOT deployed as of this writing; deploy + prod smoke pending (docs/
-  NEXT_STEPS.md #2c). Full MCP OAuth / AP2 remain the endgame for
-  human-scale auth and paid tiers.
+- DEPLOYED: dev r14–r19 during development; **prod 2026-12-15** as
+  `lore-server-00015-pxd` (image `prod-r13`) from `main-2.0` — smoke
+  verified on loreapp.xyz (explainer, tools/list gating, alias, copy).
+  Full MCP OAuth / AP2 remain the endgame for human-scale auth and paid
+  tiers. No agent tokens issued on prod yet — the `agents` collection is
+  empty until the owner issues one (app panel or CLI).
