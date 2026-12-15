@@ -1,4 +1,5 @@
 import 'package:lore/account_deletion.dart';
+import 'package:lore/agent_tokens_screen.dart';
 import 'package:lore/app_config.dart';
 import 'package:lore/auth_widget.dart';
 import 'package:lore/deployment_gate.dart';
@@ -316,6 +317,7 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
               await _controller.select(artifact);
             },
             onShowPrivacyPolicy: () => PrivacyPolicyScreen.show(context),
+            onShowAgentTokens: () => AgentTokensScreen.show(context),
             onRequestDeleteAccount: _deleteAccountFlow,
           ),
           body: CustomScrollView(

@@ -234,6 +234,265 @@ void main() {
     });
   });
 
+  // Agent identities on the write path + agent-account management
+  // (owner decision 2026-12-14).
+  group('agent identity', () {
+    late InMemoryAgentStore agents;
+    late Handler agentHandler;
+    late String agentToken;
+
+    /// Drive [agentHandler] like the outer helpers do.
+    Future<Response> sendAgent(final String method, final String path,
+            {final Object? body,
+            final Map<String, String> headers =
+                const <String, String>{}}) async =>
+        agentHandler(Request(
+          method,
+          Uri.parse('http://localhost$path'),
+          headers: <String, String>{
+            'content-type': 'application/json',
+            ...headers,
+          },
+          body: body == null ? null : jsonEncode(body),
+        ));
+
+    setUp(() async {
+      agents = InMemoryAgentStore();
+      agentHandler = buildLoreServer(
+          api: api, tokenVerifier: verifier, agentStore: agents);
+      agentToken = (await agents.createAgent(
+              slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice'))
+          .token;
+    });
+
+    test('POST remark with an agent bearer stamps agent:<slug>, '
+        'ignoring a body userId', () async {
+      final response = await sendAgent(
+        'POST',
+        '/v1/artifacts/$_md5/remarks',
+        body: <String, dynamic>{'text': 'from the agent', 'userId': 'alice'},
+        headers: <String, String>{'authorization': 'Bearer $agentToken'},
+      );
+      expect(response.statusCode, 201);
+      final created = await jsonOf(response);
+      expect(created['userId'], 'agent:hermes'); // NOT 'alice'
+      final list = (await jsonOf(
+              await sendAgent('GET', '/v1/artifacts/$_md5/remarks')))['remarks']
+          as List<dynamic>;
+      expect(
+          list
+              .cast<Map<String, dynamic>>()
+              .map((final r) => r['text']),
+          contains('from the agent'));
+    });
+
+    test('POST with an unknown agent token is 401 invalid_agent_token',
+        () async {
+      final response = await sendAgent('POST', '/v1/artifacts/$_md5/remarks',
+          body: <String, dynamic>{'text': 'hi'},
+          headers: <String, String>{
+            'authorization': 'Bearer ${kAgentTokenPrefix}nope'
+          });
+      expect(response.statusCode, 401);
+      expect((await errorOf(response))['code'], 'invalid_agent_token');
+    });
+
+    test('POST with a revoked agent token is 401', () async {
+      await agents.revokeAgent(slug: 'hermes', ownerUid: 'alice');
+      final response = await sendAgent('POST', '/v1/artifacts/$_md5/remarks',
+          body: <String, dynamic>{'text': 'hi'},
+          headers: <String, String>{'authorization': 'Bearer $agentToken'});
+      expect(response.statusCode, 401);
+      expect((await errorOf(response))['code'], 'invalid_agent_token');
+    });
+
+    test('agent writes are throttled per agent', () async {
+      // Burst capacity 5 (app.dart): the 6th write within the burst window
+      // is a 429; a different agent is unaffected.
+      for (var i = 0; i < 5; i++) {
+        final response = await sendAgent(
+            'POST',
+            '/v1/artifacts/$_md5/remarks',
+            body: <String, dynamic>{'text': 'burst $i'},
+            headers: <String, String>{'authorization': 'Bearer $agentToken'});
+        expect(response.statusCode, 201, reason: 'write $i');
+      }
+      final over = await sendAgent('POST', '/v1/artifacts/$_md5/remarks',
+          body: <String, dynamic>{'text': 'one too many'},
+          headers: <String, String>{'authorization': 'Bearer $agentToken'});
+      expect(over.statusCode, 429);
+      expect((await errorOf(over))['code'], 'rate_limited');
+      // Reads still work over the limit.
+      final read = await sendAgent('GET', '/v1/artifacts/$_md5/remarks');
+      expect(read.statusCode, 200);
+    });
+
+    test('a human Firebase token still works unchanged', () async {
+      final response = await sendAgent(
+          'POST',
+          '/v1/artifacts/$_md5/remarks',
+          body: <String, dynamic>{'text': 'human'},
+          headers: <String, String>{'authorization': 'Bearer good-bob'});
+      expect(response.statusCode, 201);
+      expect((await jsonOf(response))['userId'], 'bob');
+    });
+  });
+
+  group('/v1/agents management', () {
+    late InMemoryAgentStore agents;
+    late Handler agentHandler;
+
+    Future<Response> sendM(final String method, final String path,
+            {final Object? body,
+            final Map<String, String> headers =
+                const <String, String>{}}) async =>
+        agentHandler(Request(
+          method,
+          Uri.parse('http://localhost$path'),
+          headers: <String, String>{
+            'content-type': 'application/json',
+            ...headers,
+          },
+          body: body == null ? null : jsonEncode(body),
+        ));
+
+    setUp(() {
+      agents = InMemoryAgentStore();
+      agentHandler = buildLoreServer(
+          api: api, tokenVerifier: verifier, agentStore: agents);
+    });
+
+    Future<Map<String, dynamic>> jsonM(final Response response) async =>
+        jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+
+    test('POST creates an agent and shows the token exactly once',
+        () async {
+      final response = await sendM('POST', '/v1/agents',
+          body: <String, dynamic>{
+            'displayName': 'Hermes',
+            'slug': 'Hermes' // lowercased server-side
+          },
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      expect(response.statusCode, 201);
+      final json = await jsonM(response);
+      expect(json['token'], startsWith(kAgentTokenPrefix));
+      final agent = json['agent'] as Map<String, dynamic>;
+      expect(agent['slug'], 'hermes');
+      expect(agent['ownerUid'], 'alice');
+      // The hash NEVER leaves the server.
+      expect(agent.containsKey('tokenHash'), isFalse);
+      // The token actually works.
+      final post = await sendM('POST', '/v1/artifacts/$_md5/remarks',
+          body: <String, dynamic>{'text': 'hi'},
+          headers: <String, String>{
+            'authorization': 'Bearer ${json['token']}'
+          });
+      expect(post.statusCode, 201);
+    });
+
+    test('anonymous sessions cannot issue agent tokens', () async {
+      final anonVerifier = FakeTokenVerifier(
+        <String, String>{'good-guest': 'guest-uid'},
+        claimsByToken: <String, Map<String, dynamic>>{
+          'good-guest': <String, dynamic>{
+            'firebase': <String, dynamic>{'sign_in_provider': 'anonymous'},
+          },
+        },
+      );
+      final anonHandler = buildLoreServer(
+          api: api, tokenVerifier: anonVerifier, agentStore: agents);
+      final response = await anonHandler(Request(
+        'POST',
+        Uri.parse('http://localhost/v1/agents'),
+        headers: <String, String>{
+          'content-type': 'application/json',
+          'authorization': 'Bearer good-guest',
+        },
+        body: jsonEncode(<String, dynamic>{
+          'displayName': 'Sneaky',
+          'slug': 'sneaky'
+        }),
+      ));
+      expect(response.statusCode, 403);
+      final error = (jsonDecode(await response.readAsString()) as Map<String, dynamic>)['error']
+          as Map<String, dynamic>;
+      expect(error['code'], 'forbidden');
+    });
+
+    test('slug collisions are 409 conflict', () async {
+      await sendM('POST', '/v1/agents',
+          body: <String, dynamic>{'displayName': 'A', 'slug': 'taken'},
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      final response = await sendM('POST', '/v1/agents',
+          body: <String, dynamic>{'displayName': 'B', 'slug': 'taken'},
+          headers: <String, String>{'authorization': 'Bearer good-bob'});
+      expect(response.statusCode, 409);
+      final error =
+          (jsonDecode(await response.readAsString()) as Map<String, dynamic>)['error']
+              as Map<String, dynamic>;
+      expect(error['code'], 'conflict');
+    });
+
+    test('invalid slug is 400', () async {
+      final response = await sendM('POST', '/v1/agents',
+          body: <String, dynamic>{'displayName': 'A', 'slug': 'Bad Slug!'},
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      expect(response.statusCode, 400);
+      await response.readAsString();
+    });
+
+    test('GET lists only the caller\'s agents', () async {
+      await sendM('POST', '/v1/agents',
+          body: <String, dynamic>{'displayName': 'A', 'slug': 'mine'},
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      await sendM('POST', '/v1/agents',
+          body: <String, dynamic>{'displayName': 'B', 'slug': 'theirs'},
+          headers: <String, String>{'authorization': 'Bearer good-bob'});
+      final response =
+          await sendM('GET', '/v1/agents',
+              headers: <String, String>{'authorization': 'Bearer good-alice'});
+      expect(response.statusCode, 200);
+      final list = (await jsonM(response))['agents'] as List<dynamic>;
+      expect(list.cast<Map<String, dynamic>>().map((final a) => a['slug']),
+          <String>['mine']);
+    });
+
+    test('revoke is owner-scoped: foreign slug is 404', () async {
+      await sendM('POST', '/v1/agents',
+          body: <String, dynamic>{'displayName': 'A', 'slug': 'mine'},
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      final foreign = await sendM('POST', '/v1/agents/mine/revoke',
+          headers: <String, String>{'authorization': 'Bearer good-bob'});
+      expect(foreign.statusCode, 404);
+      await foreign.readAsString();
+      final owner = await sendM('POST', '/v1/agents/mine/revoke',
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      expect(owner.statusCode, 200);
+      final revoked = await jsonM(owner);
+      expect(revoked['revokedAt'], isNotNull);
+      // Idempotent: revoking again still succeeds.
+      final again = await sendM('POST', '/v1/agents/mine/revoke',
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      expect(again.statusCode, 200);
+      await again.readAsString();
+    });
+
+    test('management routes require a Firebase token', () async {
+      for (final call in <List<String>>[
+        <String>['POST', '/v1/agents'],
+        <String>['GET', '/v1/agents'],
+        <String>['POST', '/v1/agents/x/revoke'],
+      ]) {
+        final response = await sendM(call[0], call[1],
+            body: call[0] == 'POST' && call[1] != '/v1/agents/x/revoke'
+                ? <String, dynamic>{'displayName': 'A', 'slug': 'a'}
+                : null);
+        expect(response.statusCode, 401, reason: '${call[0]} ${call[1]}');
+        await response.readAsString();
+      }
+    });
+  });
+
   group('backend failure mapping', () {
     test('LoreApiException maps to the envelope (502)', () async {
       final h = buildLoreServer(

@@ -549,6 +549,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The signed-in account is not on this deployment\'s allowlist.'**
   String get devLockedDeniedBody;
+
+  /// Drawer row + screen title for the agent-token management panel (owner decision 2026-12-14)
+  ///
+  /// In en, this message translates to:
+  /// **'Agent tokens'**
+  String get agentTokens;
+
+  /// Intro paragraph on the agent-tokens screen explaining what agent tokens are
+  ///
+  /// In en, this message translates to:
+  /// **'Agent tokens let your scripts and AI agents post remarks on artifacts through the Lore API and MCP server, as an identity you name. Each token acts as your agent: remarks it posts are stamped with its name and are permanent.'**
+  String get agentTokensIntro;
+
+  /// Empty state of the agent-tokens list
+  ///
+  /// In en, this message translates to:
+  /// **'You have no agent tokens yet. Create one to let a script or agent post remarks as you.'**
+  String get agentTokensEmpty;
+
+  /// Heading of the create-agent form
+  ///
+  /// In en, this message translates to:
+  /// **'New agent token'**
+  String get agentTokensNew;
+
+  /// Label for the agent display-name field
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get agentTokensNameLabel;
+
+  /// Label for the agent slug field (URL-safe identity, e.g. my-script)
+  ///
+  /// In en, this message translates to:
+  /// **'Slug'**
+  String get agentTokensSlugLabel;
+
+  /// Submit button for creating an agent token
+  ///
+  /// In en, this message translates to:
+  /// **'Create token'**
+  String get agentTokensCreate;
+
+  /// Warning shown with the freshly created token, which the server never stores in the clear
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this token now — it is shown only once and cannot be recovered. Keep it secret: anyone holding it can post remarks as this agent.'**
+  String get agentTokensShownOnce;
+
+  /// Button that copies the freshly created agent token to the clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Copy token'**
+  String get agentTokensCopy;
+
+  /// Confirmation after copying the agent token
+  ///
+  /// In en, this message translates to:
+  /// **'Token copied to the clipboard.'**
+  String get agentTokensCopied;
+
+  /// Button that revokes an agent token (stops it working immediately)
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get agentTokensRevoke;
+
+  /// Confirmation dialog title before revoking an agent token
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this agent token?'**
+  String get agentTokensRevokeConfirmTitle;
+
+  /// Confirmation dialog body before revoking an agent token
+  ///
+  /// In en, this message translates to:
+  /// **'The token stops working immediately for your scripts and agents. Remarks it already posted stay as they are. This cannot be undone.'**
+  String get agentTokensRevokeConfirmBody;
+
+  /// Badge on an agent row whose token has been revoked
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get agentTokensRevoked;
+
+  /// Hint under the slug field describing the allowed characters
+  ///
+  /// In en, this message translates to:
+  /// **'Lowercase letters, numbers and dashes (2-32 characters), e.g. my-script'**
+  String get agentTokensSlugHint;
+
+  /// Generic cancel button label
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// Generic close button label
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
 }
 
 class _AppLocalizationsDelegate

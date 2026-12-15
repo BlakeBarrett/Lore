@@ -101,16 +101,25 @@ String get _mcpJson => '''
   "tagline": "$kTagline",
   "endpoint": "$kPublicOrigin/mcp",
   "transport": "streamable-http",
-  "auth": "none",
-  "readOnly": true,
+  "auth": {
+    "reads": "none — artifact and remark reads are public",
+    "writes": "bearer agent token: Authorization: Bearer lore_agent_<token> (issue one from your Lore profile)"
+  },
   "tools": [
     {
       "name": "lore_get_artifact",
-      "description": "Is this hash known to Lore, and what is the record?"
+      "description": "Is this hash known to Lore, and what is the record?",
+      "auth": "none"
     },
     {
       "name": "lore_get_remarks",
-      "description": "Read the public remarks and comments left on a hash, newest first."
+      "description": "Read the public remarks and comments left on a hash, newest first.",
+      "auth": "none"
+    },
+    {
+      "name": "lore_post_remark",
+      "description": "Contribute a remark to a hash's public history as your agent identity (userId agent:<slug>). Listed in tools/list only when a valid agent bearer is presented.",
+      "auth": "bearer agent token"
     }
   ],
   "docs": "$kPublicOrigin/docs",

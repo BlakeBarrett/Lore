@@ -39,7 +39,7 @@ void main() {
       expect(body, contains('comment'));
       // Truthfulness pins: the page must not imply features that
       // do not exist, and must state the real limits.
-      expect(body, contains('not available yet')); // MCP writes
+      expect(body, contains('lore_post_remark')); // MCP writes (agent token)
       expect(body, contains('no private artifacts')); // no private data
       expect(body, contains('planned')); // other hash formats
       expect(body, contains('20 requests/second')); // rate limit
@@ -80,11 +80,19 @@ void main() {
       expect(json['name'], 'lore-mcp');
       expect(json['endpoint'], 'https://loreapp.xyz/mcp');
       expect(json['transport'], 'streamable-http');
-      expect(json['auth'], 'none');
+      // Auth split (owner decision 2026-12-14): reads public, writes need
+      // an issued agent bearer token.
+      final auth = json['auth']! as Map<String, dynamic>;
+      expect(auth['reads'], contains('none'));
+      expect(auth['writes'], contains('lore_agent_'));
       final tools = (json['tools']! as List<dynamic>)
           .cast<Map<String, dynamic>>()
           .map((final t) => t['name']);
-      expect(tools, containsAll(<String>['lore_get_artifact', 'lore_get_remarks']));
+      expect(tools, containsAll(<String>[
+        'lore_get_artifact',
+        'lore_get_remarks',
+        'lore_post_remark',
+      ]));
     });
   });
 

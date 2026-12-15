@@ -33,6 +33,7 @@ Future<void> main(final List<String> args) async {
 
   final onCloudRun = Platform.environment.containsKey('K_SERVICE');
   final LoreApi api;
+  final AgentStore agentStore;
   final TokenVerifier verifier;
   if (config.hasFirestoreBackend ||
       (config.firebaseProjectId != null && onCloudRun)) {
@@ -47,6 +48,8 @@ Future<void> main(final List<String> args) async {
             <String>[FirestoreLoreApi.datastoreScope]);
     api = FirestoreLoreApi(
         projectId: config.firebaseProjectId!, client: authClient);
+    agentStore = FirestoreAgentStore(
+        projectId: config.firebaseProjectId!, client: authClient);
     verifier = FirebaseIdTokenVerifier(
       projectId: config.firebaseProjectId!,
       keySource: GoogleCertificateKeySource(
@@ -59,6 +62,7 @@ Future<void> main(final List<String> args) async {
         '(${config.serviceAccountCredentialsPath == null ? "metadata-server ADC" : "service-account key"}).');
   } else {
     api = InMemoryLoreApi();
+    agentStore = InMemoryAgentStore();
     verifier = config.firebaseProjectId == null
         ? const UnconfiguredTokenVerifier()
         : FirebaseIdTokenVerifier(
@@ -80,7 +84,8 @@ Future<void> main(final List<String> args) async {
       tokenVerifier: verifier,
       staticDir: config.staticDir,
       mcpAllowedHosts: config.mcpAllowedHosts,
-      allowedUids: config.devAllowedUids);
+      allowedUids: config.devAllowedUids,
+      agentStore: agentStore);
   final server = await serveLoreServer(handler: handler, port: config.port);
   log.info('lore_server listening on :${server.port} '
       '(static dir: ${config.staticDir})');

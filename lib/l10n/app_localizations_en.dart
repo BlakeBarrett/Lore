@@ -255,4 +255,60 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get devLockedDeniedBody =>
       'The signed-in account is not on this deployment\'s allowlist.';
+
+  @override
+  String get agentTokens => 'Agent tokens';
+
+  @override
+  String get agentTokensIntro =>
+      'Agent tokens let your scripts and AI agents post remarks on artifacts through the Lore API and MCP server, as an identity you name. Each token acts as your agent: remarks it posts are stamped with its name and are permanent.';
+
+  @override
+  String get agentTokensEmpty =>
+      'You have no agent tokens yet. Create one to let a script or agent post remarks as you.';
+
+  @override
+  String get agentTokensNew => 'New agent token';
+
+  @override
+  String get agentTokensNameLabel => 'Name';
+
+  @override
+  String get agentTokensSlugLabel => 'Slug';
+
+  @override
+  String get agentTokensCreate => 'Create token';
+
+  @override
+  String get agentTokensShownOnce =>
+      'Copy this token now — it is shown only once and cannot be recovered. Keep it secret: anyone holding it can post remarks as this agent.';
+
+  @override
+  String get agentTokensCopy => 'Copy token';
+
+  @override
+  String get agentTokensCopied => 'Token copied to the clipboard.';
+
+  @override
+  String get agentTokensRevoke => 'Revoke';
+
+  @override
+  String get agentTokensRevokeConfirmTitle => 'Revoke this agent token?';
+
+  @override
+  String get agentTokensRevokeConfirmBody =>
+      'The token stops working immediately for your scripts and agents. Remarks it already posted stay as they are. This cannot be undone.';
+
+  @override
+  String get agentTokensRevoked => 'Revoked';
+
+  @override
+  String get agentTokensSlugHint =>
+      'Lowercase letters, numbers and dashes (2-32 characters), e.g. my-script';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get close => 'Close';
 }

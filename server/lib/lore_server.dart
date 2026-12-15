@@ -9,11 +9,33 @@
 ///   production, fakes in tests — no network required anywhere).
 library;
 
+export 'src/api/agent_store.dart'
+    show
+        AgentStore,
+        AgentAccount,
+        AgentStoreException,
+        IssuedAgentToken,
+        InMemoryAgentStore,
+        FirestoreAgentStore,
+        kAgentTokenPrefix,
+        kAgentSlugPattern,
+        generateAgentToken,
+        hashAgentToken,
+        looksLikeAgentToken,
+        validateAgentInput;
 export 'src/api/firestore_lore_api.dart' show FirestoreLoreApi;
 export 'src/api/in_memory_lore_api.dart' show InMemoryLoreApi;
 export 'src/api/lore_api.dart' show LoreApi, LoreApiException;
 export 'src/auth/auth_middleware.dart'
-    show requireAuth, requireAllowedUid, verifiedTokenOf;
+    show
+        requireAuth,
+        requireAllowedUid,
+        requireWriter,
+        verifiedTokenOf,
+        writerIdentityOf,
+        writerIdentityContextKey,
+        WriterIdentity,
+        WriterKind;
 export 'src/auth/firebase_id_token_verifier.dart' show FirebaseIdTokenVerifier;
 export 'src/auth/signing_key_source.dart'
     show
@@ -60,6 +82,7 @@ export 'src/mcp/mcp_handler.dart'
     show
         buildMcpHandler,
         isValidMd5,
+        kMaxRemarkLength,
         kSupportedProtocolVersions,
         kServerInstructions;
 export 'src/mcp/rate_limiter.dart' show RateLimiter;

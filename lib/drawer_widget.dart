@@ -32,6 +32,7 @@ class DrawerWidget extends StatelessWidget {
       required this.onShowAuthWidget,
       required this.onShowArtifact,
       required this.onShowPrivacyPolicy,
+      required this.onShowAgentTokens,
       required this.onRequestDeleteAccount});
 
   final bool authenticated;
@@ -48,6 +49,10 @@ class DrawerWidget extends StatelessWidget {
   /// Opens the in-app privacy policy screen (available to everyone,
   /// signed-out users included — it's what they're consenting to).
   final void Function() onShowPrivacyPolicy;
+
+  /// Opens the agent-token management screen (owner decision 2026-12-14:
+  /// issued tokens let scripts/agents post remarks as a named identity).
+  final void Function() onShowAgentTokens;
 
   /// Starts the account-deletion flow (host shows the confirmation
   /// dialog; the drawer itself never deletes anything).
@@ -237,6 +242,18 @@ class DrawerWidget extends StatelessWidget {
             onTap: () {
               Navigator.of(context).pop(context);
               onLogout();
+            },
+          ),
+          // Agent tokens: issue/revoke the bearer tokens that let the
+          // user's scripts and AI agents post remarks (server refuses
+          // anonymous sessions, so the row needs a signed-in account).
+          ListTile(
+            enabled: authenticated,
+            leading: const Icon(Icons.smart_toy_outlined),
+            title: Text(l10n?.agentTokens ?? 'Agent tokens'),
+            onTap: () {
+              Navigator.of(context).pop(context);
+              onShowAgentTokens();
             },
           ),
           // Privacy policy: reachable by everyone, including signed-out

@@ -12,9 +12,10 @@ hashes are computed locally and only hashes and words are stored.
 
 ## Connect (MCP)
 
-Lore runs a public, read-only [MCP](https://modelcontextprotocol.io) server
-at `https://loreapp.xyz/mcp` — Streamable HTTP transport, no auth, so your
-AI agent can check a file's history before trusting it.
+Lore runs a public [MCP](https://modelcontextprotocol.io) server at
+`https://loreapp.xyz/mcp` — Streamable HTTP transport. Reads need no auth,
+so your AI agent can check a file's history before trusting it; agents with
+an issued token can contribute remarks too.
 
 **Claude Code:**
 
@@ -36,9 +37,11 @@ claude mcp add --transport http lore https://loreapp.xyz/mcp
 ```
 
 Tools: `lore_get_artifact` (is this file known, and what is it?) and
-`lore_get_remarks` (what do people say about it?). Writing remarks is not
-available over MCP yet — use the web app or the CLI below. Full docs:
-<https://loreapp.xyz/docs>.
+`lore_get_remarks` (what do people say about it?). Agents can also write:
+`lore_post_remark` contributes a remark as your agent identity, using an
+issued agent token (`Authorization: Bearer lore_agent_…`) from your Lore
+profile — or `server/tool/issue_agent_token.dart` for bootstrapping. Full
+docs: <https://loreapp.xyz/docs>.
 
 ## Table of Contents
 

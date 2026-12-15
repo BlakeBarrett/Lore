@@ -14,20 +14,44 @@ lib/lore_server.dart   public surface (buildLoreServer, LoreApi, TokenVerifier �
 lib/src/api/           LoreApi seam: Firestore REST impl + in-memory impl
 lib/src/auth/          Firebase ID-token verification (Google certs, injectable)
 lib/src/http/          shelf wiring: routes, error envelope, request-id, static SPA
-lib/src/mcp/           read-only MCP server (stateless Streamable HTTP) + rate limiter
-test/                  95 tests — all hermetic (no network, no credentials)
+lib/src/mcp/           MCP server (stateless Streamable HTTP) + rate limiter
+lib/src/api/agent_store.dart  agent accounts (issued bearer tokens, hashed)
+tool/issue_agent_token.dart   owner-run agent-token issuer / revoker
+test/                  163 tests — all hermetic (no network, no credentials)
 Dockerfile             multi-stage web build + AOT server binary (context = repo root)
 ```
 
 ## MCP endpoint (`/mcp`)
 
-Read-only, public, stateless Streamable HTTP (JSON-RPC 2.0 over POST; GET/
-DELETE 405; notifications 202). Tools: `lore_get_artifact {md5}` and
-`lore_get_remarks {md5}` — same JSON shapes as `/v1`. Rate limited per
-client IP (20 req/s sustained, burst 40, **per instance**; 429 +
-`Retry-After`). `Host`/`Origin` are checked against `MCP_ALLOWED_HOSTS`
-(DNS-rebinding guard; loopback always passes). Writes are absent until real
-MCP auth lands — see docs/NEXT_STEPS.md.
+Stateless Streamable HTTP (JSON-RPC 2.0 over POST; GET answers a
+human-readable explainer; DELETE 405; notifications 202). Tools:
+`lore_get_artifact {md5}` and `lore_get_remarks {md5}` — public, no auth —
+plus `lore_post_remark {md5, text}`, listed in `tools/list` only for
+requests carrying a valid agent bearer (`Authorization: Bearer lore_agent_…`)
+and answered with a tool-level auth error otherwise. Agent writes are
+additionally throttled per agent (1/s sustained, burst 5, **per instance**).
+Reads are rate limited per client IP (20 req/s sustained, burst 40,
+**per instance**; 429 + `Retry-After`). `Host`/`Origin` are checked against
+`MCP_ALLOWED_HOSTS` (DNS-rebinding guard; loopback always passes). Full
+MCP OAuth / AP2 remain the endgame — see docs/NEXT_STEPS.md.
+
+## Agent tokens (writes by scripts and AI agents)
+
+`POST /v1/artifacts/<md5>/remarks` accepts a Firebase ID token **or** an
+issued agent token; agent writes are stamped `userId: agent:<slug>`.
+Manage agents through `/v1/agents` (Firebase-token auth, owner-scoped —
+the app's profile panel) or the CLI:
+
+```sh
+cd server
+FIREBASE_PROJECT_ID=lore-5b6b8 GOOGLE_APPLICATION_CREDENTIALS=/path/key.json \
+  dart run tool/issue_agent_token.dart --slug hermes --name Hermes --owner <uid>
+```
+
+The plaintext token is printed once; only its SHA-256 hash is stored
+(collection `agents`, server-managed — clients are default-denied by
+Firestore rules). The same token works on `/mcp` via the `Authorization`
+header.
 
 ```sh
 curl -sX POST http://localhost:8080/mcp -H content-type:application/json \

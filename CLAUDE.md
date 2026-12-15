@@ -64,3 +64,29 @@ project = `lore-5b6b8`). Verified state below.
   `web/index.html` was never needed: the app signs in through firebase_auth,
   which reads the web client from `firebase_options.dart`. Sign-in verified
   working on prod (remarks exist with real userIds).
+
+## Agent-authored remarks (2026-12-14)
+
+Owner decision 2026-12-14: agents (and API users) can post remarks via
+**issued agent tokens** — long-lived bearers `lore_agent_<random>`; only
+their SHA-256 hashes are stored, in the new Firestore **`agents`**
+collection (doc id = slug). The collection is SERVER-MANAGED ONLY:
+`firestore.rules` has no `match` block for it, so clients are
+default-denied — all access goes through `FirestoreAgentStore` on the
+service account (which also bypasses rules for remark writes). Do NOT add
+a rules `match` for `agents` without owner sign-off.
+
+- Surfaces: `POST /v1/artifacts/<md5>/remarks` accepts a Firebase ID token
+  OR an agent bearer (`requireWriter` in `server/lib/src/auth/`); `/mcp`
+  gains `lore_post_remark`, listed in `tools/list` only with a valid agent
+  bearer. Agent remarks are stamped `userId: agent:<slug>`.
+- Management: `/v1/agents` routes (Firebase-token auth, owner-scoped,
+  anonymous refused) + the app's drawer → "Agent tokens" screen
+  (`lib/agent_tokens_screen.dart`) + `server/tool/issue_agent_token.dart`
+  (owner-run CLI: `--slug --name --owner`, `--revoke`, `--list`). Token
+  plaintext is shown exactly once at issuance.
+- Per-agent write throttle: 1/s sustained, burst 5, per Cloud Run instance
+  (`RateLimiter` in `buildLoreServer`).
+- NOT deployed as of this writing; deploy + prod smoke pending (docs/
+  NEXT_STEPS.md #2c). Full MCP OAuth / AP2 remain the endgame for
+  human-scale auth and paid tiers.

@@ -83,8 +83,11 @@ class FakeKeySource implements SigningKeySource {
 
 /// [TokenVerifier] for route tests: maps exact bearer strings to user ids.
 class FakeTokenVerifier implements TokenVerifier {
-  FakeTokenVerifier(final Map<String, String> userIdByToken)
-      : _userByToken = Map<String, String>.of(userIdByToken);
+  FakeTokenVerifier(final Map<String, String> userIdByToken,
+      {final Map<String, Map<String, dynamic>> claimsByToken =
+          const <String, Map<String, dynamic>>{}})
+      : _userByToken = Map<String, String>.of(userIdByToken),
+        _claimsByToken = claimsByToken;
 
   /// Convenience: token `good-<uid>` verifies as uid `<uid>`.
   factory FakeTokenVerifier.forUsers(final List<String> userIds) =>
@@ -93,6 +96,7 @@ class FakeTokenVerifier implements TokenVerifier {
       });
 
   final Map<String, String> _userByToken;
+  final Map<String, Map<String, dynamic>> _claimsByToken;
 
   String tokenFor(final String userId) => 'good-$userId';
 
@@ -103,6 +107,10 @@ class FakeTokenVerifier implements TokenVerifier {
       throw AuthException.invalid('unknown test token');
     }
     return VerifiedToken(
-        userId: userId, claims: <String, dynamic>{'sub': userId});
+        userId: userId,
+        claims: <String, dynamic>{
+          'sub': userId,
+          ...?_claimsByToken[jwt],
+        });
   }
 }

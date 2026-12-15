@@ -15,6 +15,15 @@ class VerifiedToken {
 
   final Map<String, dynamic> claims;
 
+  /// True for anonymous-auth sessions (`firebase.sign_in_provider ==
+  /// "anonymous"`). Routes that require a REAL account (issuing agent
+  /// tokens) refuse these; guests keep read + remark-post rights.
+  bool get isAnonymous {
+    final firebase = claims['firebase'];
+    return firebase is Map<String, dynamic> &&
+        firebase['sign_in_provider'] == 'anonymous';
+  }
+
   @override
   String toString() => 'VerifiedToken($userId)';
 }

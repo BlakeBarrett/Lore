@@ -112,13 +112,14 @@ void main() {
           (envelope['result']! as Map<String, dynamic>)['instructions']
               as String;
       // The owner brief (MCP-IMPROVEMENTS 2026-12-14): when-to-call
-      // guidance, read-only/public statement, unknown-MD5 semantics, and
-      // how (or whether) writing works.
+      // guidance, public-read statement, unknown-MD5 semantics, and how
+      // writing works (agent bearer tokens, owner decision 2026-12-14).
       expect(instructions, contains('WHEN TO USE'));
       expect(instructions, contains('md5sum'));
-      expect(instructions, contains('read-only'));
+      expect(instructions, contains('read tools need no auth'));
       expect(instructions, contains('NOT a safety signal'));
-      expect(instructions, contains('not available over MCP'));
+      expect(instructions, contains('lore_post_remark'));
+      expect(instructions, contains('lore_agent_'));
     });
   });
 
@@ -400,6 +401,172 @@ void main() {
       expect(envelope['id'], 7);
       expect(
           (envelope['result']! as Map<String, dynamic>)['tools'], isNotEmpty);
+    });
+  });
+
+  // The write tool: agent identity via bearer token (owner decision
+  // 2026-12-14).
+  group('lore_post_remark (agent identity)', () {
+    late InMemoryAgentStore agents;
+    late Handler agentHandler;
+    late String agentToken;
+
+    Future<Map<String, dynamic>> rpcAgent(
+      final String method, {
+      final Object? params,
+      final Object? id = 1,
+      final String? bearer,
+    }) async {
+      final response = await agentHandler(Request(
+        'POST',
+        Uri.parse('http://localhost/mcp'),
+        headers: <String, String>{
+          'content-type': 'application/json',
+          if (bearer != null) 'authorization': 'Bearer $bearer',
+        },
+        body: jsonEncode(<String, dynamic>{
+          'jsonrpc': '2.0',
+          'method': method,
+          if (params != null) 'params': params,
+          if (id != null) 'id': id,
+        }),
+      ));
+      expect(response.statusCode, 200);
+      return jsonDecode(await response.readAsString())
+          as Map<String, dynamic>;
+    }
+
+    setUp(() async {
+      agents = InMemoryAgentStore();
+      agentHandler = buildMcpHandler(
+        api: api,
+        limiter: RateLimiter(
+            ratePerSecond: 1000, burstCapacity: 10000, clock: () => clockMs),
+        agentStore: agents,
+        // Rate 1/s (like production) so the burst of 5 is observable:
+        // refill can't keep up with the test loop.
+        agentWriteLimiter: RateLimiter(ratePerSecond: 1, burstCapacity: 5),
+      );
+      agentToken = (await agents.createAgent(
+              slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice'))
+          .token;
+    });
+
+    test('tools/list hides the write tool without a bearer, shows it with',
+        () async {
+      final anon = await rpcAgent('tools/list');
+      final anonNames = (anon['result']! as Map<String, dynamic>)['tools']
+          as List<dynamic>;
+      expect(
+          anonNames
+              .map((final t) => (t as Map<String, dynamic>)['name']),
+          isNot(contains('lore_post_remark')));
+
+      final authed = await rpcAgent('tools/list', bearer: agentToken);
+      final authedNames =
+          (authed['result']! as Map<String, dynamic>)['tools'] as List<dynamic>;
+      expect(
+          authedNames
+              .map((final t) => (t as Map<String, dynamic>)['name']),
+          containsAll(<String>[
+            'lore_get_artifact',
+            'lore_get_remarks',
+            'lore_post_remark',
+          ]));
+    });
+
+    test('calling the write tool without a bearer is a tool error',
+        () async {
+      final envelope = await rpcAgent('tools/call', params: <String, dynamic>{
+        'name': 'lore_post_remark',
+        'arguments': <String, dynamic>{'md5': md5, 'text': 'hello'},
+      });
+      final decoded = decodeToolResult(envelope);
+      expect(decoded['isError'], true);
+      expect(decoded['text'], contains('lore_agent_'));
+    });
+
+    test('an unknown or revoked bearer never breaks the read tools',
+        () async {
+      final envelope = await rpcAgent('tools/call',
+          bearer: '${kAgentTokenPrefix}bogus', params: <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'md5': md5},
+      });
+      expect(decodeToolResult(envelope)['isError'], false);
+      await agents.revokeAgent(slug: 'hermes', ownerUid: 'alice');
+      final revoked = await rpcAgent('tools/call', bearer: agentToken,
+          params: <String, dynamic>{
+        'name': 'lore_post_remark',
+        'arguments': <String, dynamic>{'md5': md5, 'text': 'hi'},
+      });
+      expect(decodeToolResult(revoked)['isError'], true);
+    });
+
+    test('posts a remark stamped agent:<slug>, visible via lore_get_remarks',
+        () async {
+      final posted = await rpcAgent('tools/call', bearer: agentToken,
+          params: <String, dynamic>{
+        'name': 'lore_post_remark',
+        'arguments': <String, dynamic>{
+          'md5': md5.toUpperCase(),
+          'text': 'Verified checksum against upstream.',
+        },
+      });
+      final decoded = decodeToolResult(posted);
+      expect(decoded['isError'], false);
+      final remark = jsonDecode(decoded['text']! as String)
+          as Map<String, dynamic>;
+      expect(remark['userId'], 'agent:hermes');
+      expect(remark['id'], isNotNull);
+
+      final read = await rpcAgent('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_remarks',
+        'arguments': <String, dynamic>{'md5': md5},
+      });
+      final readJson =
+          jsonDecode(decodeToolResult(read)['text']! as String)
+              as Map<String, dynamic>;
+      final remarks =
+          (readJson['remarks'] as List<dynamic>).cast<Map<String, dynamic>>();
+      expect(remarks.map((final r) => r['userId']), contains('agent:hermes'));
+    });
+
+    test('validates md5 and text like the REST route', () async {
+      for (final arguments in <Map<String, dynamic>>[
+        <String, dynamic>{'md5': 'nope', 'text': 'hi'},
+        <String, dynamic>{'md5': md5, 'text': '   '},
+        <String, dynamic>{'md5': md5, 'text': 'x' * (kMaxRemarkLength + 1)},
+      ]) {
+        final envelope = await rpcAgent('tools/call', bearer: agentToken,
+            params: <String, dynamic>{
+          'name': 'lore_post_remark',
+          'arguments': arguments,
+        });
+        expect(decodeToolResult(envelope)['isError'], true,
+            reason: 'arguments: $arguments');
+      }
+    });
+
+    test('agent writes are throttled per agent', () async {
+      // Burst 5 on the write limiter (per-IP limiter is far looser here).
+      for (var i = 0; i < 5; i++) {
+        final envelope = await rpcAgent('tools/call', bearer: agentToken,
+            params: <String, dynamic>{
+          'name': 'lore_post_remark',
+          'arguments': <String, dynamic>{'md5': md5, 'text': 'burst $i'},
+        });
+        expect(decodeToolResult(envelope)['isError'], false,
+            reason: 'write $i');
+      }
+      final over = await rpcAgent('tools/call', bearer: agentToken,
+          params: <String, dynamic>{
+        'name': 'lore_post_remark',
+        'arguments': <String, dynamic>{'md5': md5, 'text': 'one too many'},
+      });
+      final decoded = decodeToolResult(over);
+      expect(decoded['isError'], true);
+      expect(decoded['text'], contains('rate limited'));
     });
   });
 }

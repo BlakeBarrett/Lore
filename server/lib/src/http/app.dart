@@ -7,6 +7,7 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_router/shelf_router.dart';
 import 'package:shelf_static/shelf_static.dart';
 
+import '../api/agent_store.dart';
 import '../api/lore_api.dart';
 import '../auth/auth_middleware.dart';
 import '../auth/token_verifier.dart';
@@ -27,13 +28,23 @@ Handler buildLoreServer({
   final Logger? logger,
   final Set<String> mcpAllowedHosts = const <String>{'loreapp.xyz'},
   final Set<String>? allowedUids,
+  final AgentStore? agentStore,
 }) {
   final log = logger ?? Logger('lore_server');
+  // Agent identity store: in-memory when not wired (dev/tests without a
+  // Firestore backend). Production (bin/server.dart) passes a
+  // FirestoreAgentStore whenever the data API is Firestore-backed.
+  final agents = agentStore ?? InMemoryAgentStore();
+  // Per-agent write throttle (owner decision 2026-12-14): 1 write/second
+  // sustained, burst 5 — per instance, like the MCP IP limiter.
+  final agentWriteLimiter = RateLimiter(ratePerSecond: 1, burstCapacity: 5);
   final router = _buildRouter(
       api: api,
       tokenVerifier: tokenVerifier,
       mcpAllowedHosts: mcpAllowedHosts,
-      allowedUids: allowedUids);
+      allowedUids: allowedUids,
+      agentStore: agents,
+      agentWriteLimiter: agentWriteLimiter);
   // Dev-only uid gate on the DATA surface (/v1, /mcp); /health and /ready
   // stay open (liveness probes must never need a token), and null
   // (prod) leaves dispatch exactly as it was.
@@ -88,13 +99,15 @@ Handler buildLoreServer({
     // screen must be able to ask "are we locked, and who is allowed?" before
     // anyone holds a token. It discloses nothing secret (uids already appear
     // in the public userId field of every remark).
-    // GET /mcp is exempt: since 2026-12-14 it answers a static
-    // human-readable explainer page (no data, no Firestore, identical on
-    // prod) — gating it would 401 the very cold visitors the page exists
-    // for. Everything else on /mcp (POST JSON-RPC → tools → data) stays
-    // gated on dev.
-    final isDataApi = (path.startsWith('/v1/') && path != '/v1/gate') ||
-        (path == '/mcp' && request.method != 'GET');
+    // ALL of /mcp is exempt from the dev gate (owner decision 2026-12-14,
+    // agent-endpoint testing): the MCP surface carries its own auth —
+    // reads are public by Firestore policy (GET answers the static
+    // explainer; JSON-RPC reads hit the same public data), and writes go
+    // through issued AGENT TOKENS the gate knows nothing about. Gating
+    // /mcp on a Blake-uid Firebase token would 401 every external agent
+    // (Copilot, Hermes, …) — exactly the clients the surface exists for.
+    // /v1 stays gated: it is the app's human API.
+    final isDataApi = path.startsWith('/v1/') && path != '/v1/gate';
     if (dataGate != null && isDataApi) return dataGate(router.call)(request);
     return router.call(request);
   }
@@ -117,6 +130,8 @@ Router _buildRouter({
   required final TokenVerifier tokenVerifier,
   required final Set<String> mcpAllowedHosts,
   required final Set<String>? allowedUids,
+  required final AgentStore agentStore,
+  required final RateLimiter agentWriteLimiter,
 }) {
   final router = Router(
     notFoundHandler: (final Request request) => errorResponse(404, 'not_found',
@@ -194,13 +209,16 @@ Router _buildRouter({
     });
   });
 
-  // Mutations require a verified ID token; userId comes from token.sub —
-  // a userId field in the body is ignored, never trusted.
+  // Mutations require a verified credential; userId comes from the
+  // verified identity (Firebase token sub, or agent:<slug> for an issued
+  // agent token) — a userId field in the body is ignored, never trusted.
   final auth = requireAuth(tokenVerifier);
+  final writer = requireWriter(agentStore, tokenVerifier,
+      agentWriteLimiter: agentWriteLimiter);
 
   router.post(
     '/v1/artifacts/<md5>/remarks',
-    auth.addHandler((final Request request) async {
+    writer.addHandler((final Request request) async {
       final md5 = pathParam(request, 'md5');
       if (!_isMd5(md5)) {
         return errorResponse(400, 'invalid_argument',
@@ -216,12 +234,12 @@ Router _buildRouter({
         return errorResponse(400, 'invalid_argument',
             'text must be a non-empty string', requestIdOf(request));
       }
-      if (text.length > _maxRemarkLength) {
+      if (text.length > kMaxRemarkLength) {
         return errorResponse(400, 'invalid_argument',
-            'text exceeds $_maxRemarkLength characters', requestIdOf(request));
+            'text exceeds $kMaxRemarkLength characters', requestIdOf(request));
       }
-      // The acting user is the token's sub — never a body field.
-      final userId = verifiedTokenOf(request).userId;
+      // The acting identity was bound by requireWriter — never a body field.
+      final userId = writerIdentityOf(request).userId;
       return _guard(requestIdOf(request), () async {
         final created = await api.createRemark(
             md5sum: md5.toLowerCase(), userId: userId, text: text);
@@ -259,17 +277,96 @@ Router _buildRouter({
     }),
   );
 
-  // Read-only MCP server (stateless Streamable HTTP). Rate limited per
-  // client IP; DNS-rebinding host guard inside the handler.
+  // ------------------------------------------------------- v1/agents
+  // Agent-account management (owner decision 2026-12-14). Firebase-ID-token
+  // only (agents manage agents is not a thing), scoped to the caller's own
+  // uid. Token hashes NEVER appear in a response; a plaintext token is
+  // returned exactly once, at creation.
+  router.post('/v1/agents', auth.addHandler((final Request request) async {
+    final token = verifiedTokenOf(request);
+    if (token.isAnonymous) {
+      return errorResponse(
+          403,
+          'forbidden',
+          'anonymous sessions cannot issue agent tokens — sign in with a '
+          'real account.',
+          requestIdOf(request));
+    }
+    final body = await _readJsonBody(request);
+    if (body is! Map<String, dynamic>) {
+      return errorResponse(400, 'invalid_argument',
+          'body must be a JSON object', requestIdOf(request));
+    }
+    final displayName = body['displayName'];
+    final slug = body['slug'];
+    if (displayName is! String || slug is! String) {
+      return errorResponse(
+          400,
+          'invalid_argument',
+          'body must carry "displayName" and "slug" strings',
+          requestIdOf(request));
+    }
+    try {
+      final issued = await agentStore.createAgent(
+          slug: slug.toLowerCase(),
+          displayName: displayName,
+          ownerUid: token.userId);
+      return jsonResponse(<String, dynamic>{
+        'agent': issued.agent.toPublicJson(),
+        // Shown ONCE — the store keeps only the hash.
+        'token': issued.token,
+      }, status: 201);
+    } on AgentStoreException catch (e) {
+      return errorResponse(
+          e.statusCode,
+          e.statusCode == 409 ? 'conflict' : 'invalid_argument',
+          e.message,
+          requestIdOf(request));
+    }
+  }));
+
+  router.get('/v1/agents', auth.addHandler((final Request request) async {
+    final userId = verifiedTokenOf(request).userId;
+    try {
+      final owned = await agentStore.listForOwner(userId);
+      return jsonResponse(<String, dynamic>{
+        'agents': owned.map((final a) => a.toPublicJson()).toList(),
+      });
+    } on AgentStoreException catch (e) {
+      return errorResponse(e.statusCode, 'agent_store_error', e.message,
+          requestIdOf(request));
+    }
+  }));
+
+  router.post('/v1/agents/<slug>/revoke',
+      auth.addHandler((final Request request) async {
+    final slug = pathParam(request, 'slug');
+    final userId = verifiedTokenOf(request).userId;
+    try {
+      final revoked = await agentStore.revokeAgent(
+          slug: slug, ownerUid: userId);
+      return jsonResponse(revoked.toPublicJson());
+    } on AgentStoreException catch (e) {
+      // 404 doubles as "not yours" — never disclose ownership.
+      final code = e.statusCode == 404 ? 'not_found' : 'agent_store_error';
+      return errorResponse(e.statusCode, code, e.message, requestIdOf(request));
+    }
+  }));
+
+  // MCP server (stateless Streamable HTTP): public read tools, plus
+  // lore_post_remark for requests carrying a valid agent bearer. Rate
+  // limited per client IP; DNS-rebinding host guard inside the handler.
   router.all(
       '/mcp',
       buildMcpHandler(
-          api: api, limiter: RateLimiter(), allowedHosts: mcpAllowedHosts));
+          api: api,
+          limiter: RateLimiter(),
+          allowedHosts: mcpAllowedHosts,
+          agentStore: agentStore,
+          agentWriteLimiter: agentWriteLimiter));
 
   return router;
 }
-
-const int _maxRemarkLength = 4096;
 
 /// shelf_router path parameter [name] ('' when absent).
 String pathParam(final Request request, final String name) {

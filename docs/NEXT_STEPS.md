@@ -127,14 +127,23 @@ State:
 
 ## #2c — MCP server at loreapp.xyz/mcp — LIVE 2026-12-13 (r6; prod now r14 = lore-server-00014-rz6)
 
-Read-only, public, stateless Streamable HTTP (JSON-RPC 2.0 over POST), tools
-`lore_get_artifact` / `lore_get_remarks` — see `server/README.md` +
-`docs/openapi.yaml`. Rate limit: 20 req/s + burst 40 per client IP **per
-instance** (Cloud Run autoscaling multiplies this; a shared limiter is part
-of the follow-on below).
+**Agent writes LANDED 2026-12-14 (owner decision):** issued agent tokens
+(`lore_agent_…`, SHA-256-hashed in the server-managed `agents` collection)
+authenticate `lore_post_remark` on `/mcp` and agent-bearer writes on
+`POST /v1/artifacts/<md5>/remarks`; remarks are stamped `agent:<slug>`.
+Management: `/v1/agents` (app profile panel) + `server/tool/
+issue_agent_token.dart`. Per-agent write throttle (1/s, burst 5, per
+instance). Option (a) below was chosen for WRITES; (b)/(c) remain open for
+human-scale auth and paid tiers. Deploy + prod smoke still pending.
 
-**Follow-on (owner ask 2026-12-13): MCP auth + paid tiers.** Plan needed for
-authenticating MCP clients and potentially selling unlimited access/speed.
+Read-only tools `lore_get_artifact` / `lore_get_remarks` stay public and
+auth-free — see `server/README.md` + `docs/openapi.yaml`. Rate limit: 20
+req/s + burst 40 per client IP **per instance** (Cloud Run autoscaling
+multiplies this; a shared limiter is part of the follow-on below).
+
+**Follow-on (owner ask 2026-12-13): MCP auth + paid tiers.** ~~Plan needed
+for authenticating MCP clients~~ DONE for agent writes (above); still open:
+selling unlimited access/speed.
 Options on the table: (a) Firebase ID token bearer — works today, tokens
 expire hourly so unusable for humans; (b) full MCP OAuth authorization
 server — the spec'd path, significant build; (c) **Google AP2 (Agent

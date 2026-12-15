@@ -7,9 +7,11 @@ import 'package:test/test.dart';
 
 import 'test_auth.dart';
 
-/// Dev-deployment uid gate (DEV_ALLOWED_UIDS): API/MCP paths demand a
-/// verified Firebase ID token whose uid is allowlisted; shell/health stay
-/// open; unset allowlist means no gate at all.
+/// Dev-deployment uid gate (DEV_ALLOWED_UIDS): /v1 paths demand a
+/// verified Firebase ID token whose uid is allowlisted; /mcp, shell and
+/// health stay open (the MCP surface carries its own auth — public reads,
+/// agent-token writes, owner decision 2026-12-14); unset allowlist means
+/// no gate at all.
 void main() {
   const md5 = '0123456789abcdef0123456789abcdef';
   late Directory buildDir;
@@ -32,13 +34,15 @@ void main() {
 
   Future<Response> send(
           final Handler handler, final String method, final String path,
-          {final String? token}) async =>
+          {final String? token, final Object? body}) async =>
       handler(Request(
         method,
         Uri.parse('http://localhost$path'),
         headers: <String, String>{
           if (token != null) 'authorization': 'Bearer $token',
+          if (body != null) 'content-type': 'application/json',
         },
+        body: body == null ? null : jsonEncode(body),
       ));
 
   group('gate enabled (DEV_ALLOWED_UIDS set)', () {
@@ -61,9 +65,25 @@ void main() {
       expect(response.statusCode, 200);
     });
 
-    test('/mcp is gated too (anonymous POST is 401)', () async {
-      final response = await send(gated(), 'POST', '/mcp');
-      expect(response.statusCode, 401);
+    test('/mcp is OUTSIDE the gate (owner decision 2026-12-14): anonymous '
+        'JSON-RPC reaches the public read tools', () async {
+      // The MCP surface carries its own auth: public reads, agent-token
+      // writes. Gating it on a Blake-uid Firebase token would 401 every
+      // external agent (Copilot, Hermes, …) — the clients it exists for.
+      final response = await send(gated(), 'POST', '/mcp',
+          body: <String, dynamic>{
+            'jsonrpc': '2.0',
+            'id': 1,
+            'method': 'tools/list',
+          });
+      expect(response.statusCode, 200);
+      final envelope =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      final tools =
+          (envelope['result']! as Map<String, dynamic>)['tools'] as List;
+      expect(
+          tools.map((final t) => (t as Map<String, dynamic>)['name']),
+          contains('lore_get_artifact'));
     });
 
     test('GET /mcp stays open under the gate (static explainer, no data)',

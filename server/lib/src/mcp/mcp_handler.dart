@@ -2,25 +2,30 @@ import 'dart:convert';
 
 import 'package:shelf/shelf.dart';
 
+import '../api/agent_store.dart';
 import '../api/lore_api.dart';
 import '../http/errors.dart';
 import '../http/lore_i18n.dart';
 import 'rate_limiter.dart';
 
-/// Lore's MCP surface: a read-only, STATELESS MCP server speaking the
-/// Streamable HTTP transport (JSON-RPC 2.0 over `POST /mcp`).
+/// Lore's MCP surface: a STATELESS MCP server speaking the Streamable HTTP
+/// transport (JSON-RPC 2.0 over `POST /mcp`).
 ///
-/// Scope (owner decision 2026-12-13): two public read tools —
-/// `lore_get_artifact` and `lore_get_remarks` — backed by the same [LoreApi]
-/// seam as `/v1`. No auth (artifact/remark reads are public by Firestore
-/// policy). Write tools are deliberately absent until real MCP auth lands
-/// (Firebase ID tokens expire hourly; the endgame is an MCP OAuth authority
-/// or Google AP2 / x402 micro-payments — tracked in docs/NEXT_STEPS.md).
+/// Scope: two public read tools — `lore_get_artifact` and
+/// `lore_get_remarks` — backed by the same [LoreApi] seam as `/v1`, no auth
+/// (artifact/remark reads are public by Firestore policy). PLUS one write
+/// tool — `lore_post_remark` — that activates only for requests carrying a
+/// valid agent bearer token (`Authorization: Bearer lore_agent_…`, owner
+/// decision 2026-12-14): `tools/list` advertises it only to authenticated
+/// agents, and the call 401s at the tool level otherwise. Full MCP OAuth
+/// (the spec'd path) and AP2/x402 payments remain the endgame for
+/// human-scale auth — tracked in docs/NEXT_STEPS.md.
 ///
 /// Stateless means: no `MCP-Session-Id`, no session channels (GET answers
 /// a human-readable explainer page, everything else non-POST is 405), each
 /// POST is one complete JSON-RPC message (batches rejected). Per
-/// [RateLimiter] the surface is throttled per client IP.
+/// [RateLimiter] the surface is throttled per client IP; agent writes carry
+/// an additional per-agent throttle.
 
 /// Protocol revisions this server will negotiate.
 const List<String> kSupportedProtocolVersions = <String>[
@@ -46,12 +51,17 @@ const String kServerInstructions = 'Every hash has a story. Lore is a '
     'workflow — compute its hash (today MD5: `md5sum <file>`) and call '
     'lore_get_artifact to see whether it is known, then lore_get_remarks '
     'to read the comments people left about it (origin, license, who '
-    'checked it, known problems). Both tools are read-only and need no '
-    'auth. An MD5 Lore has never seen is NOT a safety signal: '
-    'lore_get_artifact returns an error result and lore_get_remarks an '
-    'empty list — treat that as "unknown to Lore". Writing is not '
-    'available over MCP yet: remarks are posted through the Lore web app '
-    '(https://loreapp.xyz) or its CLI. Docs: https://loreapp.xyz/docs';
+    'checked it, known problems). Both read tools need no auth. An MD5 '
+    'Lore has never seen is NOT a safety signal: lore_get_artifact returns '
+    'an error result and lore_get_remarks an empty list — treat that as '
+    '"unknown to Lore". WRITING: lore_post_remark contributes a remark as '
+    'your agent identity — it requires an issued agent token in the '
+    '"Authorization: Bearer lore_agent_…" header (issue one from your '
+    'Lore profile at https://loreapp.xyz); it appears in tools/list only '
+    'when such a token is presented. Docs: https://loreapp.xyz/docs';
+
+/// Maximum remark text length (shared by the REST route and MCP tool).
+const int kMaxRemarkLength = 4096;
 
 /// md5 join-key validation shared by /v1 routes and MCP tools: exactly 32
 /// hex characters (case-insensitive; tools lowercase before lookup).
@@ -68,8 +78,13 @@ Handler buildMcpHandler({
   required final RateLimiter limiter,
   final Set<String> allowedHosts = const <String>{'loreapp.xyz'},
   final String serverVersion = '1.0.0',
+  final AgentStore? agentStore,
+  final RateLimiter? agentWriteLimiter,
 }) {
   final tools = _ToolRegistry(api: api);
+  // Identity store: in-memory when not wired (tests exercising only the
+  // public read tools); production passes the shared FirestoreAgentStore.
+  final agents = agentStore ?? InMemoryAgentStore();
   return (final Request request) async {
     // --- DNS-rebinding guards (MCP Streamable HTTP spec MUSTs). ---
     final hostRejection = _checkHost(
@@ -119,6 +134,11 @@ Handler buildMcpHandler({
             'retry-after': '1',
           });
     }
+
+    // --- Optional agent identity (write tool only). ---
+    // A broken/unknown bearer never blocks the public read tools: it just
+    // means no identity. The write tool reports lookup failures itself.
+    final AgentAccount? agent = await _resolveAgent(request, agents);
 
     // --- JSON-RPC envelope. ---
     final raw = await request.readAsString();
@@ -179,8 +199,13 @@ Handler buildMcpHandler({
         return _jsonRpcHttpResponse(
             _jsonRpcResponse(requestId, result: <String, dynamic>{}));
       case 'tools/list':
+        // Identity-aware: the write tool is advertised only to requests
+        // presenting a valid agent bearer (clients may cache the list —
+        // calling it without a token still gets a clear tool error).
         return _jsonRpcHttpResponse(_jsonRpcResponse(requestId,
-            result: <String, dynamic>{'tools': tools.definitions}));
+            result: <String, dynamic>{
+          'tools': tools.definitions(includeWrite: agent != null),
+        }));
       case 'tools/call':
         final params = parsed['params'];
         if (params is! Map<String, dynamic> || params['name'] is! String) {
@@ -191,7 +216,12 @@ Handler buildMcpHandler({
         final arguments = params['arguments'] is Map<String, dynamic>
             ? params['arguments']! as Map<String, dynamic>
             : const <String, dynamic>{};
-        final result = await tools.call(params['name']! as String, arguments);
+        final result = await tools.call(
+          params['name']! as String,
+          arguments,
+          agent: agent,
+          agentWriteLimiter: agentWriteLimiter,
+        );
         return _jsonRpcHttpResponse(
             _jsonRpcResponse(requestId, result: result));
       default:
@@ -202,13 +232,15 @@ Handler buildMcpHandler({
   };
 }
 
-/// The two read tools, exposed as MCP tool definitions + a dispatch.
+/// The tool surface: two public read tools + one agent-authenticated write
+/// tool, exposed as MCP tool definitions + a dispatch.
 class _ToolRegistry {
   _ToolRegistry({required this.api});
 
   final LoreApi api;
 
-  List<Map<String, dynamic>> get definitions => <Map<String, dynamic>>[
+  List<Map<String, dynamic>> definitions({final bool includeWrite = false}) =>
+      <Map<String, dynamic>>[
         <String, dynamic>{
           'name': 'lore_get_artifact',
           'description':
@@ -221,8 +253,8 @@ class _ToolRegistry {
                   'hash returns an ERROR result ("not registered with '
                   'Lore") — that means unknown to Lore, NOT safe or '
                   'unsafe; follow up with lore_get_remarks on things you '
-                  'do know. Read-only and public (no auth). Writing is '
-                  'not available over MCP.',
+                  'do know. Read-only and public (no auth). Contributing '
+                  'a remark: lore_post_remark (requires an agent token).',
           'inputSchema': <String, dynamic>{
             'type': 'object',
             'properties': <String, dynamic>{
@@ -247,10 +279,9 @@ class _ToolRegistry {
                   'Returns an EMPTY list for hashes with no remarks, '
                   'including ones Lore has never seen (empty is not a '
                   'clean bill of health). Each remark: id, text, userId '
-                  '(the author\'s opaque id), timestamp. Remarks are '
-                  'immutable and public; posting them is NOT available '
-                  'over MCP (use the Lore web app or CLI). Read-only, no '
-                  'auth.',
+                  '(the author\'s opaque id — "agent:<name>" marks an '
+                  'agent-authored remark), timestamp. Remarks are '
+                  'immutable and public. Read-only, no auth.',
           'inputSchema': <String, dynamic>{
             'type': 'object',
             'properties': <String, dynamic>{
@@ -262,15 +293,55 @@ class _ToolRegistry {
             'required': <String>['md5'],
           },
         },
+        if (includeWrite)
+          <String, dynamic>{
+            'name': 'lore_post_remark',
+            'description':
+                'Contribute a remark to something\'s public history: '
+                    'origin notes, license findings, who checked the file, '
+                    'known problems — anything a future reader (human or '
+                    'agent) should know before trusting it by hash. WHEN '
+                    'TO CALL: after you learned something worth keeping — '
+                    'verified a hash, found provenance, hit a problem. '
+                    'Remarks are permanent and public, are stamped with '
+                    'your agent identity (userId "agent:<slug>"), and '
+                    'cannot be edited (only the author\'s account can '
+                    'delete). REQUIRES an issued agent token in the '
+                    '"Authorization: Bearer lore_agent_…" header — issue '
+                    'one from your Lore profile at https://loreapp.xyz. '
+                    'Rate limited per agent.',
+            'inputSchema': <String, dynamic>{
+              'type': 'object',
+              'properties': <String, dynamic>{
+                'md5': <String, dynamic>{
+                  'type': 'string',
+                  'description':
+                      'The file\'s MD5: 32 hexadecimal characters '
+                          '(case-insensitive).',
+                },
+                'text': <String, dynamic>{
+                  'type': 'string',
+                  'description':
+                      'The remark: 1-$kMaxRemarkLength characters of '
+                          'plain text.',
+                },
+              },
+              'required': <String>['md5', 'text'],
+            },
+          },
       ];
 
   /// Tool-level outcomes are RESULTS (`content` + `isError`), never
   /// JSON-RPC errors — that is how tool failures reach the model.
   Future<Map<String, dynamic>> call(
     final String name,
-    final Map<String, dynamic> arguments,
-  ) async {
-    if (name != 'lore_get_artifact' && name != 'lore_get_remarks') {
+    final Map<String, dynamic> arguments, {
+    final AgentAccount? agent,
+    final RateLimiter? agentWriteLimiter,
+  }) async {
+    if (name != 'lore_get_artifact' &&
+        name != 'lore_get_remarks' &&
+        name != 'lore_post_remark') {
       return _toolError('unknown tool "$name"');
     }
     final md5 = arguments['md5'];
@@ -286,10 +357,35 @@ class _ToolRegistry {
         }
         return _toolResult(artifact.toJson());
       }
-      final remarks = await api.loadRemarks(md5sum);
-      return _toolResult(<String, dynamic>{
-        'remarks': remarks.map((final r) => r.toJson()).toList(),
-      });
+      if (name == 'lore_get_remarks') {
+        final remarks = await api.loadRemarks(md5sum);
+        return _toolResult(<String, dynamic>{
+          'remarks': remarks.map((final r) => r.toJson()).toList(),
+        });
+      }
+      // lore_post_remark — agent identity required.
+      if (agent == null) {
+        return _toolError(
+            'lore_post_remark requires an agent token: send '
+            '"Authorization: Bearer lore_agent_…" (issue one from your '
+            'Lore profile at https://loreapp.xyz).');
+      }
+      if (agentWriteLimiter != null &&
+          !agentWriteLimiter.allow(agent.slug)) {
+        return _toolError(
+            'rate limited: agent "${agent.slug}" is writing faster than '
+            'its allowed rate; slow down and retry.');
+      }
+      final text = arguments['text'];
+      if (text is! String || text.trim().isEmpty) {
+        return _toolError('text must be a non-empty string');
+      }
+      if (text.length > kMaxRemarkLength) {
+        return _toolError('text exceeds $kMaxRemarkLength characters');
+      }
+      final created = await api.createRemark(
+          md5sum: md5sum, userId: agent.remarkUserId, text: text);
+      return _toolResult(created.toJson());
     } on LoreApiException catch (e) {
       return _toolError('Lore backend request failed (${e.statusCode})');
     }
@@ -347,6 +443,34 @@ Response? _checkHost(final Request request, final Set<String> allowedHosts,
     }
   }
   return null;
+}
+
+/// The bearer credential from `Authorization`, or null (non-bearer schemes
+/// are ignored — Firebase ID tokens never reach the MCP surface; only agent
+/// tokens do).
+String? _bearerToken(final Request request) {
+  final header = request.headers['authorization'];
+  if (header == null || !header.toLowerCase().startsWith('bearer ')) {
+    return null;
+  }
+  final token = header.substring(7).trim();
+  return token.isEmpty ? null : token;
+}
+
+/// Resolves the request's agent identity, if any. ANY failure — no
+/// bearer, wrong prefix, unknown/revoked token, backend error — degrades
+/// to "anonymous": the public read tools must never break because an
+/// optional credential is bad. lore_post_remark then answers its own
+/// tool-level auth error.
+Future<AgentAccount?> _resolveAgent(
+    final Request request, final AgentStore agentStore) async {
+  final bearer = _bearerToken(request);
+  if (bearer == null || !looksLikeAgentToken(bearer)) return null;
+  try {
+    return await agentStore.resolveActiveByToken(bearer);
+  } catch (_) {
+    return null;
+  }
 }
 
 String _clientKey(final Request request) {
