@@ -200,7 +200,14 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).primaryColor,
         iconTheme: Theme.of(context).primaryIconTheme,
-        title: Text(l10n?.agentTokens ?? 'Agent tokens'),
+        // Title styled like every other primary app bar (LoreAppBar /
+        // PrivacyPolicyScreen): white on the primary colour, not the
+        // default dark title style.
+        title: Text(
+          l10n?.agentTokens ?? 'Agent tokens',
+          overflow: TextOverflow.fade,
+          style: Theme.of(context).primaryTextTheme.titleLarge,
+        ),
       ),
       body: SafeArea(
         child: Center(
