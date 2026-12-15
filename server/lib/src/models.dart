@@ -105,6 +105,10 @@ class Artifact {
   /// Display path/name of the underlying file (never used as identity).
   final String path;
 
+  /// The record's stored SHA-256 (alias-lookup support; owner decision
+  /// 2026-12-14). INTERNAL ONLY — deliberately excluded from [toJson]:
+  /// API/MCP responses never echo it (the feature is wired in but not
+  /// advertised).
   final String? sha256;
 
   String get name {
@@ -119,7 +123,6 @@ class Artifact {
         'md5': md5sum,
         'name': name,
         'path': path,
-        if (sha256 != null) 'sha256': sha256,
       };
 
   @override

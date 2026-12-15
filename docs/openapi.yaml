@@ -410,7 +410,6 @@ components:
         md5: { type: string }
         name: { type: string, description: File basename. }
         path: { type: string, description: Path supplied at creation. }
-        sha256: { type: string, nullable: true }
     Remark:
       type: object
       required: [text]

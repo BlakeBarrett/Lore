@@ -140,7 +140,9 @@ void main() {
       expect(response.statusCode, 200);
       final json = await jsonOf(response);
       expect(json['md5'], _md5);
-      expect(json['sha256'], sha);
+      // The stored digest is internal: responses never echo it
+      // (owner decision 2026-12-14 — alias wired in, not advertised).
+      expect(json.containsKey('sha256'), isFalse);
     });
 
     test('GET remarks by sha256 resolves to the MD5 key', () async {

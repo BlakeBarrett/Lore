@@ -162,7 +162,8 @@ void main() {
           jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
       expect(artifact['md5'], md5); // upper-case input lowercased.
       expect(artifact['name'], 'hello.txt');
-      expect(artifact['sha256'], 'ab'.padRight(64, '0'));
+      // The stored digest is internal: tool results never echo it.
+      expect(artifact.containsKey('sha256'), isFalse);
     });
 
     test('lore_get_artifact of an unknown hash is a tool error', () async {
@@ -319,7 +320,7 @@ void main() {
       final artifact =
           jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
       expect(artifact['md5'], md5);
-      expect(artifact['sha256'], sha);
+      expect(artifact.containsKey('sha256'), isFalse);
     });
 
     test('lore_get_remarks resolves through the alias', () async {
