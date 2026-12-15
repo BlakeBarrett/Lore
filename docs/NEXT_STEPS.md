@@ -159,6 +159,16 @@ Decide alongside rate-limit enforcement (shared/Redis-backed vs per-instance).
 Master plan lives in `docs/LAUNCH_v1_PLAN.md`; tick items as they land.
 Open items (post-launch-week triage is fine):
 
+- **Landing page rework (owner note 2026-12-15):** the prerendered
+  no-JS landing in `web/index.html` (swapped per-locale by the server)
+  flashes on every load until Flutter mounts, and now reads as more
+  visible after the dark-mode contrast fix (`33078b4`). Owner wants a
+  proper landing-page pass eventually — decide then whether to keep the
+  prerender (no-JS/crawler face), hide it once JS is detected, or
+  replace it with a designed splash that matches the app's first paint.
+  Files: `web/index.html` (LORE-LANDING markers),
+  `server/lib/src/http/lore_i18n.dart` (`landingHtmlFor`/`_landingCss`),
+  `lib/lore_app.dart` (first-frame render).
 - Privacy-policy owner fields: effective date + contact email in the
   `privacy*` keys of `lib/l10n/app_en.arb`.
 - Decide: disable the Email/Password auth provider (owner call).
