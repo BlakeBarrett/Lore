@@ -18,7 +18,7 @@
 
     <meta charset="UTF-8" />
     <meta content="IE=Edge" http-equiv="X-UA-Compatible" />
-    <meta name="description" content="Lore — the shared source of truth for a file's history. Identify any file by its hash and read the remarks people have attached to it." />
+    <meta name="description" content="Every hash has a story. Lore is a social ledger of anonymous hashes: permanent remarks and comments on any file, URL, or token — the content stays unknowable to us." />
 
     <!-- Social/crawler card (this is what link-unfurlers and search
          results show; keep it a real human sentence). -->
@@ -27,14 +27,14 @@
     <meta property="og:title" content="Lore" />
     <meta
       property="og:description"
-      content="The shared source of truth for a file's history — identify a file by its hash, read its remarks."
+      content="Every hash has a story. Lore is a social ledger of anonymous hashes: permanent remarks and comments on any file, URL, or token — the content stays unknowable to us."
     />
     <meta property="og:url" content="https://loreapp.xyz/" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Lore" />
     <meta
       name="twitter:description"
-      content="The shared source of truth for a file's history — identify a file by its hash, read its remarks."
+      content="Every hash has a story. Lore is a social ledger of anonymous hashes: permanent remarks and comments on any file, URL, or token — the content stays unknowable to us."
     />
     <link rel="canonical" href="https://loreapp.xyz/" />
 
@@ -102,9 +102,12 @@
     that only read HTML. JS users see it briefly as the app loads; the
     loader below retires it once the Flutter app is running. If JS never
     runs (blocked, old engine, Focus), this stays — no white page.
-    Keep every claim true to what the code does today; the same copy
-    lives in server/lib/src/http/public_surface.dart (/docs, /llms.txt).
+    Keep every claim true to what the code does today. The English copy
+    here is canonical for the bundle; translations live in
+    server/lib/src/http/lore_i18n_messages.dart and the server swaps the
+    region between the LORE-LANDING markers per Accept-Language.
     -->
+    <!--LORE-LANDING-START-->
     <div id="landing" style="max-width:44em;margin:2em auto;padding:0 1.25em;font:16px/1.6 system-ui,-apple-system,sans-serif;color:#111;">
       <style>
         #landing h1 { font-size: 1.7em; margin-bottom: .2em; }
@@ -126,30 +129,32 @@
       </style>
       <h1>Lore</h1>
       <p class="pitch">
-        <strong>Lore attaches notes and provenance to any file, keyed by its
-        MD5 — so the same file carries the same history wherever it
-        travels.</strong>
+        <strong>Every hash has a story. Lore is a social ledger of anonymous
+        hashes: anyone can leave permanent remarks and comments on any
+        file, URL, or token by its hash — the content stays unknowable to
+        us.</strong>
       </p>
       <p>
-        Compute a file's hash on your machine — the file itself is never
-        uploaded — look the hash up, and read what people have recorded
-        about it: where it came from, what license it carries, who checked
-        it and what is wrong with it.
+        Compute a hash on your machine — the content itself is never
+        uploaded — look it up, and read what people left: where something
+        came from, what license it carries, who checked it and what is
+        wrong with it.
       </p>
 
       <h2>Why you would use it</h2>
       <ul>
-        <li><strong>You downloaded a script or binary.</strong> Before you
-        run it, look up its MD5 on Lore and read the remarks about what the
+        <li><strong>Check before you trust.</strong> You downloaded a script
+        or binary? Look up its hash and read the remarks about what the
         file actually is.</li>
-        <li><strong>Your team shares a dataset or model file.</strong>
-        Attach notes to its hash — where it came from, what license it
-        carries, who checked it and what is wrong with it — so the
-        knowledge travels with the file instead of living in someone's
+        <li><strong>Share knowledge with your team.</strong> Your dataset
+        or model file gets remarks on its hash — where it came from, what
+        license it carries, who checked it and what is wrong with it — so
+        the knowledge travels with the file instead of living in someone's
         head or a chat log.</li>
-        <li><strong>Files move, get renamed, get re-saved.</strong> The key
-        is the content's hash, so the history follows the file across
-        machines, people and time.</li>
+        <li><strong>Commentary that travels.</strong> The key is the
+        content's hash, so remarks follow whatever they describe across
+        machines, people and time — while the content itself stays
+        unknowable to Lore.</li>
       </ul>
 
       <h2>Connect</h2>
@@ -185,6 +190,7 @@
         <a href="/.well-known/mcp.json">mcp.json</a>
       </p>
     </div>
+    <!--LORE-LANDING-END-->
     <script>
       window.addEventListener('load', function (ev) {
         // Download main.dart.js

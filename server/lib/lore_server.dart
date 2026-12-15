@@ -33,13 +33,27 @@ export 'src/http/errors.dart'
         verifiedTokenContextKey;
 export 'src/http/middleware.dart'
     show requestId, requestLogger, requestIdHeader;
+export 'src/http/lore_i18n.dart'
+    show
+        negotiateLocale,
+        kSupportedLocales,
+        kRtlLocales,
+        messagesFor,
+        pitchFor,
+        landingHtmlFor,
+        docsHtmlFor,
+        llmsTxtFor,
+        mcpExplainerHtmlFor;
+export 'src/http/lore_i18n_messages.dart' show loreMessages;
 export 'src/http/public_surface.dart'
     show
         docsPage,
         llmsTxt,
         mcpWellKnown,
+        localeOf,
         kPublicOrigin,
-        kOneSentencePitch,
+        kTagline,
+        kPitch,
         kExampleMd5;
 export 'src/mcp/mcp_handler.dart'
     show

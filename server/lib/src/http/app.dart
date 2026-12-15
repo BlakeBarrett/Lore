@@ -13,6 +13,7 @@ import '../auth/token_verifier.dart';
 import '../mcp/mcp_handler.dart';
 import '../mcp/rate_limiter.dart';
 import 'errors.dart';
+import 'lore_i18n.dart';
 import 'middleware.dart';
 import 'public_surface.dart';
 
@@ -312,6 +313,13 @@ bool _isRemarkId(final String value) =>
 /// Serves the Flutter web build from [staticDir] with SPA index fallback;
 /// null when the directory does not exist (dev without a build — the
 /// Cascade then answers the app shell URL with a dev hint).
+///
+/// The English landing is prerendered inside `web/index.html` between
+/// `<!--LORE-LANDING-START-->` / `<!--LORE-LANDING-END-->` markers so the
+/// Firebase-Hosting copy of the bundle keeps a no-JS face. For other
+/// locales the server swaps that region for [landingHtmlFor] (owner
+/// decision 2026-12-14); marker-less index.html (tests, older builds)
+/// passes through untouched.
 Handler? _staticHandler(final String? staticDir, final Logger logger) {
   if (staticDir == null) return null;
   if (!Directory(staticDir).existsSync()) {
@@ -321,19 +329,59 @@ Handler? _staticHandler(final String? staticDir, final Logger logger) {
   }
   final files = createStaticHandler(staticDir, defaultDocument: 'index.html');
   final indexPath = '$staticDir/index.html';
+  final localizedCache = <String, String?>{};
+
+  /// index.html with its landing region replaced by the [tag] rendering,
+  /// or null when English, the file is missing, or the markers are absent.
+  String? localizedIndex(final String tag) {
+    if (tag == 'en') return null;
+    if (localizedCache.containsKey(tag)) return localizedCache[tag];
+    final index = File(indexPath);
+    String? result;
+    if (index.existsSync()) {
+      const startMarker = '<!--LORE-LANDING-START-->';
+      const endMarker = '<!--LORE-LANDING-END-->';
+      final src = index.readAsStringSync();
+      final start = src.indexOf(startMarker);
+      final end = src.indexOf(endMarker);
+      if (start >= 0 && end >= start + startMarker.length) {
+        result = '${src.substring(0, start + startMarker.length)}\n      '
+            '${landingHtmlFor(tag)}\n    '
+            '${src.substring(end)}';
+      }
+    }
+    localizedCache[tag] = result;
+    return result;
+  }
+
   return (final Request request) async {
     if (request.method != 'GET' && request.method != 'HEAD') {
       return Response.notFound('not found');
     }
     final response = await files(request);
     if (response.statusCode != 404 || _looksLikeAsset(request.url.path)) {
-      return response;
+      if (request.url.path.isNotEmpty) return response;
+      // Root: localize the prerendered landing for non-English visitors.
+      final localized = localizedIndex(localeOf(request));
+      if (localized == null) return response;
+      return Response.ok(utf8.encode(localized), headers: <String, String>{
+        'content-type': 'text/html; charset=utf-8',
+        'vary': 'accept-language',
+      });
     }
     // SPA deep link (root `/<md5>` hash, /favorites, …): serve index.html so
     // client-side routing owns the path. The X-Robots-Tag is the content
     // fence (owner decision 2026-12-13): robots may crawl the homepage
     // shell only — deep links are noindex even if a JS-rendering bot
     // reaches them (web/robots.txt is the courtesy layer; this is the rule).
+    final localized = localizedIndex(localeOf(request));
+    if (localized != null) {
+      return Response.ok(utf8.encode(localized), headers: <String, String>{
+        'content-type': 'text/html; charset=utf-8',
+        'x-robots-tag': 'noindex, nofollow',
+        'vary': 'accept-language',
+      });
+    }
     final index = File(indexPath);
     if (!index.existsSync()) return response;
     return Response.ok(index.readAsBytesSync(), headers: <String, String>{

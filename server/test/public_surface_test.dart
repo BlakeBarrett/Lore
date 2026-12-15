@@ -27,16 +27,21 @@ void main() {
       expect(response.statusCode, 200);
       expect(response.headers['content-type'], startsWith('text/html'));
       final body = await response.readAsString();
-      // What is Lore / why use it.
-      expect(body, contains(kOneSentencePitch));
+      // What is Lore / why use it — the shared pitch, verbatim.
+      expect(body, contains(kPitch));
+      expect(body, contains(kTagline));
       // How to connect.
       expect(body, contains('lore_get_artifact'));
       expect(body, contains('lore_get_remarks'));
       expect(body, contains('claude mcp add --transport http lore'));
+      // Vocabulary decided in the 2026-12-14 workshop: "comment" rides
+      // along with the formal noun "remark".
+      expect(body, contains('comment'));
       // Truthfulness pins: the page must not imply features that
       // do not exist, and must state the real limits.
       expect(body, contains('not available yet')); // MCP writes
       expect(body, contains('no private artifacts')); // no private data
+      expect(body, contains('planned')); // other hash formats
       expect(body, contains('20 requests/second')); // rate limit
       expect(body, contains(kExampleMd5)); // a real example to try
     });
@@ -60,7 +65,7 @@ void main() {
       expect(body, contains('lore_get_artifact'));
       expect(body, contains('lore_get_remarks'));
       expect(body, contains('https://loreapp.xyz/docs'));
-      expect(body, contains(kOneSentencePitch));
+      expect(body, contains(kPitch));
     });
   });
 

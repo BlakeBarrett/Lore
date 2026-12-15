@@ -4,6 +4,7 @@ import 'package:shelf/shelf.dart';
 
 import '../api/lore_api.dart';
 import '../http/errors.dart';
+import '../http/lore_i18n.dart';
 import 'rate_limiter.dart';
 
 /// Lore's MCP surface: a read-only, STATELESS MCP server speaking the
@@ -37,20 +38,20 @@ const String _serverName = 'lore-mcp';
 /// The `initialize` instructions string: tells an agent WHEN to use the
 /// tools, not only what they return (MCP-IMPROVEMENTS brief 2026-12-14).
 /// Shared with the GET /mcp explainer page so the two never drift.
-const String kServerInstructions = 'Lore is a public knowledge base of file '
-    'provenance: notes and history attached to any file, keyed by its MD5, '
-    'so the same file carries the same history wherever it travels. '
-    'WHEN TO USE THESE TOOLS: before you use a file you are about to '
-    'trust — download, run, execute, share, or feed into a workflow — '
-    'compute its MD5 (e.g. `md5sum <file>`) and call lore_get_artifact to '
-    'see whether the file is known, then lore_get_remarks to read what '
-    'people recorded about it (origin, license, who checked it, known '
-    'problems). Both tools are read-only and need no auth. An MD5 Lore has '
-    'never seen is NOT a safety signal: lore_get_artifact returns an error '
-    'result and lore_get_remarks an empty list — treat that as "unknown to '
-    'Lore". Writing is not available over MCP yet: remarks are posted '
-    'through the Lore web app (https://loreapp.xyz) or its CLI. Docs: '
-    'https://loreapp.xyz/docs';
+const String kServerInstructions = 'Every hash has a story. Lore is a '
+    'social ledger of anonymous hashes: anyone can leave permanent remarks '
+    'and comments on any file, URL, or token by its hash — and Lore never '
+    'knows the content. WHEN TO USE THESE TOOLS: before you use a file you '
+    'are about to trust — download, run, execute, share, or feed into a '
+    'workflow — compute its hash (today MD5: `md5sum <file>`) and call '
+    'lore_get_artifact to see whether it is known, then lore_get_remarks '
+    'to read the comments people left about it (origin, license, who '
+    'checked it, known problems). Both tools are read-only and need no '
+    'auth. An MD5 Lore has never seen is NOT a safety signal: '
+    'lore_get_artifact returns an error result and lore_get_remarks an '
+    'empty list — treat that as "unknown to Lore". Writing is not '
+    'available over MCP yet: remarks are posted through the Lore web app '
+    '(https://loreapp.xyz) or its CLI. Docs: https://loreapp.xyz/docs';
 
 /// md5 join-key validation shared by /v1 routes and MCP tools: exactly 32
 /// hex characters (case-insensitive; tools lowercase before lookup).
@@ -80,7 +81,12 @@ Handler buildMcpHandler({
       // Human/agent-facing explainer instead of a bare 405 (owner brief
       // 2026-12-14): a browser or curl arriving cold learns what this
       // endpoint is. NOT an SSE channel — the server stays stateless.
-      return _mcpExplainer();
+      // Localized like the other HTML surfaces (owner decision
+      // 2026-12-14): `?lang=` wins, then Accept-Language.
+      return _mcpExplainer(negotiateLocale(
+        acceptLanguage: request.headers['accept-language'],
+        queryTag: request.url.queryParameters['lang'],
+      ));
     }
     if (request.method != 'POST') {
       // Stateless server: no session teardown (DELETE) or other methods.
@@ -206,17 +212,17 @@ class _ToolRegistry {
         <String, dynamic>{
           'name': 'lore_get_artifact',
           'description':
-              'Check whether a file is known to Lore and read its '
-                  'provenance record. WHEN TO CALL: before you trust, run, '
-                  'execute, download or share a file — compute its MD5 '
-                  '(e.g. `md5sum <file>`) and pass it here. Returns the '
-                  'artifact\'s md5, display name, registration path and '
-                  'sha256 when the MD5 is registered. An unregistered MD5 '
-                  'returns an ERROR result ("not registered with Lore") — '
-                  'that means unknown to Lore, NOT safe or unsafe; follow '
-                  'up with lore_get_remarks on files you do know. '
-                  'Read-only and public (no auth). Writing is not '
-                  'available over MCP.',
+              'Check whether something is known to Lore and read its '
+                  'record. WHEN TO CALL: before you trust, run, execute, '
+                  'download or share a file — compute its hash (today MD5: '
+                  '`md5sum <file>`) and pass it here. Returns the '
+                  'record\'s md5, display name, registration path and '
+                  'sha256 when the hash is registered. An unregistered '
+                  'hash returns an ERROR result ("not registered with '
+                  'Lore") — that means unknown to Lore, NOT safe or '
+                  'unsafe; follow up with lore_get_remarks on things you '
+                  'do know. Read-only and public (no auth). Writing is '
+                  'not available over MCP.',
           'inputSchema': <String, dynamic>{
             'type': 'object',
             'properties': <String, dynamic>{
@@ -233,17 +239,18 @@ class _ToolRegistry {
         <String, dynamic>{
           'name': 'lore_get_remarks',
           'description':
-              'Read what people recorded about a file: its public remark '
-                  'history (origin, license notes, who checked it, known '
-                  'problems), newest first. WHEN TO CALL: alongside '
-                  'lore_get_artifact, before trusting a file — the '
-                  'remarks are where the actual knowledge lives. Returns '
-                  'an EMPTY list for MD5s with no remarks, including MD5s '
-                  'Lore has never seen (empty is not a clean bill of '
-                  'health). Each remark: id, text, userId (the author\'s '
-                  'opaque id), timestamp. Remarks are immutable and '
-                  'public; posting them is NOT available over MCP (use '
-                  'the Lore web app or CLI). Read-only, no auth.',
+              'Read the remarks and comments people left about something: '
+                  'its public history — origin, license notes, who checked '
+                  'it, known problems — newest first. WHEN TO CALL: '
+                  'alongside lore_get_artifact, before trusting a file; '
+                  'the remarks are where the actual knowledge lives. '
+                  'Returns an EMPTY list for hashes with no remarks, '
+                  'including ones Lore has never seen (empty is not a '
+                  'clean bill of health). Each remark: id, text, userId '
+                  '(the author\'s opaque id), timestamp. Remarks are '
+                  'immutable and public; posting them is NOT available '
+                  'over MCP (use the Lore web app or CLI). Read-only, no '
+                  'auth.',
           'inputSchema': <String, dynamic>{
             'type': 'object',
             'properties': <String, dynamic>{
@@ -359,33 +366,14 @@ String _clientKey(final Request request) {
 
 /// The GET /mcp explainer: a short, human-readable page for anyone who
 /// lands on the endpoint in a browser (not a JSON-RPC channel).
-Response _mcpExplainer() => Response.ok(
-      '<!DOCTYPE html>\n<html lang="en">\n<head>\n'
-      '<meta charset="utf-8">\n'
-      '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-      '<title>Lore MCP endpoint</title>\n'
-      '<style>body{max-width:44em;margin:2em auto;padding:0 1em;'
-      'font:16px/1.6 system-ui,sans-serif}code,pre{font-family:ui-monospace,'
-      'Menlo,Consolas,monospace;font-size:.9em}pre{background:rgba(127,127,'
-      '127,.12);padding:.8em 1em;border-radius:8px;overflow-x:auto}</style>\n'
-      '</head>\n<body>\n'
-      '<h1>Lore MCP endpoint</h1>\n'
-      '<p>This is Lore\'s <strong>Model Context Protocol</strong> endpoint: '
-      'a public, read-only server that lets AI agents look up a file\'s '
-      'provenance — notes and history attached to any file, keyed by its '
-      'MD5.</p>\n'
-      '<p>It speaks JSON-RPC 2.0 over <code>POST</code> (Streamable HTTP '
-      'transport, stateless — this GET page is not a subscription channel) '
-      'and needs no auth. Tools: <code>lore_get_artifact</code> and '
-      '<code>lore_get_remarks</code>.</p>\n'
-      '<p>Connect Claude Code with:</p>\n'
-      '<pre>claude mcp add --transport http lore '
-      'https://loreapp.xyz/mcp</pre>\n'
-      '<p>Full docs: <a href="/docs">/docs</a> · machine-readable: '
-      '<a href="/llms.txt">/llms.txt</a>, '
-      '<a href="/.well-known/mcp.json">/.well-known/mcp.json</a></p>\n'
-      '</body>\n</html>\n',
-      headers: <String, String>{'content-type': 'text/html; charset=utf-8'},
+/// Localized via the shared templates (lore_i18n.dart); the JSON-RPC
+/// payload itself stays English (no locale signal in MCP).
+Response _mcpExplainer(final String tag) => Response.ok(
+      mcpExplainerHtmlFor(tag),
+      headers: <String, String>{
+        'content-type': 'text/html; charset=utf-8',
+        'vary': 'accept-language',
+      },
     );
 
 Map<String, dynamic> _jsonRpcErrorObject(

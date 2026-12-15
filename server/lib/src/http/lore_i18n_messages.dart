@@ -1,0 +1,1188 @@
+/// Locale message bundles for Lore's server-rendered public surface.
+///
+/// Keys are shared across locales (completeness is pinned by
+/// lore_i18n_test.dart); values may carry inline HTML (<a>, <code>,
+/// <strong>, <em>) — these are authored constants, never user input.
+/// Commands, JSON examples and URLs are NEVER translated and live in the
+/// templates (lore_i18n.dart), not here.
+///
+/// Vocabulary (owner workshop 2026-12-14): "remark" is the product's
+/// formal noun; "comment" the common-parlance synonym; people-facing
+/// copy pairs them ("remarks and comments"). Advertise "hash" — never a
+/// specific algorithm (MD5 today; others planned).
+///
+/// Map keys are LOWERCASE locale tags (messagesFor lowercases before
+/// lookup). English is canonical; the others are translations of it.
+const Map<String, Map<String, String>> loreMessages =
+    <String, Map<String, String>>{
+  'en': <String, String>{
+    // --- shared ---
+    'tagline': 'Every hash has a story.',
+    'pitchBody': 'Lore is a social ledger of anonymous hashes: anyone can '
+        'leave permanent remarks and comments on any file, URL, or token by '
+        'its hash — the content stays unknowable to us.',
+    // --- landing ---
+    'lead': 'Compute a hash on your machine — the content itself is never '
+        'uploaded — look it up, and read what people left: where something '
+        'came from, what license it carries, who checked it and what is '
+        'wrong with it.',
+    'whyTitle': 'Why you would use it',
+    'use1Title': 'Check before you trust.',
+    'use1Body': 'You downloaded a script or binary? Look up its hash and '
+        'read the remarks about what the file actually is.',
+    'use2Title': 'Share knowledge with your team.',
+    'use2Body': 'Your dataset or model file gets remarks on its hash — where '
+        'it came from, what license it carries, who checked it and what is '
+        'wrong with it — so the knowledge travels with the file instead of '
+        'living in someone\'s head or a chat log.',
+    'use3Title': 'Commentary that travels.',
+    'use3Body': 'The key is the content\'s hash, so remarks follow whatever '
+        'they describe across machines, people and time — while the content '
+        'itself stays unknowable to Lore.',
+    'connectTitle': 'Connect',
+    'connectBody': 'Lore runs a public, read-only <a '
+        'href="https://modelcontextprotocol.io">MCP</a> server at '
+        '<code>https://loreapp.xyz/mcp</code> — no auth. Tools: '
+        '<code>lore_get_artifact</code> and <code>lore_get_remarks</code>.',
+    'ccLabel': 'Claude Code:',
+    'cdLabel': 'Claude Desktop (<code>claude_desktop_config.json</code>, via '
+        '<code>mcp-remote</code>):',
+    'tryTitle': 'Try it',
+    'tryBody': 'A real artifact you can read right now: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
+        '(<code>hello-world.txt</code>).',
+    'footer': '<a href="/docs">Docs</a> · <a href="/mcp">MCP endpoint</a> · '
+        '<a href="/llms.txt">llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">mcp.json</a>',
+    // --- /docs ---
+    'docTitle': 'Lore docs — what it is, how to use it, how to connect',
+    'metaDesc': 'Every hash has a story. Lore is a social ledger of anonymous '
+        'hashes: permanent remarks and comments on any file, URL, or token. '
+        'What an artifact and a remark are, what is public, how to comment, '
+        'and the two read-only MCP tools.',
+    'h1': 'Lore docs',
+    'introAfter': 'Lore is live at <a href="https://loreapp.xyz">loreapp.xyz'
+        '</a>. Contents never leave your machine: hashes are computed locally '
+        'and only hashes and words reach the server.',
+    'nounsTitle': 'The two nouns',
+    'artifactBody': '<strong>Artifact</strong> — a record keyed by the hash '
+        'of something: a file, a URL, a token. It carries a display name, '
+        'where it was registered from, and (when known) a SHA-256. An '
+        'artifact is created the first time a signed-in user registers it, '
+        'and it is immutable afterwards — the name is set by its first '
+        'creator and never changes. The hash is the identity; renaming or '
+        'moving the thing locally does not create a new artifact. '
+        '<em>Today Lore\'s keys are MD5 — 32 hexadecimal characters, '
+        'case-insensitive. Support for other hash formats (SHA-256, BLAKE2, '
+        'address-style ids) is planned; the pitch says "hash" because the '
+        'idea is format-agnostic.</em>',
+    'remarkBody': '<strong>Remark</strong> — a comment attached to a hash: '
+        'text (up to 4096 characters), the author\'s user id, and a server '
+        'timestamp. Remarks are append-only and are shown newest-first. Once '
+        'posted, a remark can be neither edited nor deleted — the database '
+        'rules refuse it.',
+    'publicTitle': 'What is public, and what needs sign-in',
+    'pubReads': '<strong>Public, no sign-in:</strong> reading any artifact '
+        'and its full remark history — in the app, over the REST API '
+        '(<code>GET /v1/artifacts/&lt;md5&gt;</code>, <code>GET '
+        '/v1/artifacts/&lt;md5&gt;/remarks</code>), and over MCP.',
+    'pubWrites': '<strong>Sign-in required:</strong> registering an artifact '
+        'and posting remarks (comments). Sign-in is Google-only in the app; '
+        'anonymous guests can read everything.',
+    'pubPrivate': '<strong>Private:</strong> your favorites list is visible '
+        'only to you. There are no private artifacts and no team spaces — '
+        'everything else is public by design.',
+    'howTitle': 'How to leave a remark',
+    'howBody': '<strong>Web app:</strong> open <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>, look up the hash (or '
+        'search), sign in with Google, and post. <strong>CLI:</strong> build '
+        'the console app (<code>dart tool/build_console.dart</code> in the '
+        'repo), then:',
+    'mcpNote': 'Writing over MCP is <strong>not available yet</strong> — the '
+        'MCP server is deliberately read-only until proper MCP auth lands.',
+    'seeTitle': 'Who can see what I write',
+    'seeBody': 'Everything you post is public and permanent. Your remarks '
+        'show your Firebase user id (an opaque string — not your name or '
+        'email) next to the text, and that id is readable by anyone. Remarks '
+        'cannot be removed, so never post anything you would not defend '
+        'publicly, and never post secrets, personal data, or anything you do '
+        'not have the rights to say.',
+    'rateTitle': 'Rate limits',
+    'rateBody': 'The MCP endpoint allows <strong>20 requests/second per '
+        'client IP</strong> with a burst of 40, enforced per server instance '
+        '(Cloud Run scales horizontally, so the effective global ceiling is '
+        'higher). Over budget you get HTTP 429 with a <code>Retry-After</code> '
+        'header. The REST API and the web app are not rate-limited beyond '
+        'platform defaults.',
+    'toolsTitle': 'The two MCP tools',
+    'toolsIntro': 'Lore runs a public, read-only <a '
+        'href="https://modelcontextprotocol.io">MCP</a> server at '
+        '<code>https://loreapp.xyz/mcp</code> — Streamable HTTP transport '
+        '(JSON-RPC 2.0 over POST), stateless, no auth. Connect it to Claude '
+        'Code with:',
+    'toolsArgs': 'Both tools take one argument: <code>md5</code> — 32 '
+        'hexadecimal characters, case-insensitive. A hash Lore has never '
+        'seen is an <em>error result</em> (artifact) or an <em>empty '
+        'list</em> (remarks): that means "unknown to Lore", not "safe" or '
+        '"unsafe".',
+    't1Title': 'lore_get_artifact — is this known, and what is it?',
+    't1Body': 'Call it before trusting a file: compute its MD5 '
+        '(<code>md5sum file</code>) and look it up. Returns the artifact, or '
+        'an error result when unregistered.',
+    't2Title': 'lore_get_remarks — what do people say about it?',
+    't2Body': 'Call it alongside <code>lore_get_artifact</code>: the remarks '
+        'are where the actual knowledge lives — origin, license notes, known '
+        'problems. Newest first.',
+    'machineFooter': 'Machine-readable copies: <a href="/llms.txt">/llms.txt'
+        '</a> · <a href="/.well-known/mcp.json">/.well-known/mcp.json</a> · '
+        'example artifact: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
+    // --- /llms.txt ---
+    'desc': 'Lore is a public, permanent ledger of hashes. The key is a hash '
+        'of anything — a file, a URL, a token (today: MD5, 32 hex characters; '
+        'other hash formats are planned — the idea is format-agnostic). The '
+        'value is a record (display name, registration path, optional '
+        'SHA-256) plus an immutable, public remark history — comments anyone '
+        'signed-in can append, newest first. Contents never leave your '
+        'machine: only hashes and words are stored, so Lore never knows what '
+        'is on the other side of a hash.',
+    'agentTitle': 'Use it from an AI agent (MCP)',
+    'agentIntro': 'Lore runs a public, read-only MCP server (Model Context '
+        'Protocol):',
+    'epLine': 'Endpoint: https://loreapp.xyz/mcp',
+    'trLine': 'Transport: Streamable HTTP (JSON-RPC 2.0 over POST); '
+        'stateless, no session',
+    'authLine': 'Auth: none — reads are public',
+    'rateLine': 'Rate limit: 20 requests/second per client IP (burst 40), per '
+        'server instance',
+    'toolsTitleLlms': 'Tools:',
+    'tool1': 'lore_get_artifact(md5) — is this hash known to Lore, and what '
+        'is the record? Error result when the hash has never been registered '
+        '("unknown", not "unsafe").',
+    'tool2': 'lore_get_remarks(md5) — read the remarks and comments people '
+        'left on a hash, newest first; empty list when there are none.',
+    'writingNote': 'Writing is NOT available over MCP yet: remarks are '
+        'posted through the Lore web app (https://loreapp.xyz, Google '
+        'sign-in) or the `lore` CLI.',
+    'linksTitle': 'Links',
+    'linkDocs': 'Docs (human): https://loreapp.xyz/docs',
+    'linkApp': 'Web app: https://loreapp.xyz',
+    'linkDescriptor': 'MCP descriptor: '
+        'https://loreapp.xyz/.well-known/mcp.json',
+    'linkExample': 'Example artifact to try: '
+        'https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62 '
+        '(hello-world.txt)',
+    // --- GET /mcp explainer ---
+    'expTitle': 'Lore MCP endpoint',
+    'expP1': 'This is Lore\'s <strong>Model Context Protocol</strong> '
+        'endpoint: a public, read-only server that lets AI agents read the '
+        'remarks and comments anyone has left on a hash. Every hash has a '
+        'story — Lore is a social ledger of anonymous hashes, and never '
+        'knows the content.',
+    'expP2': 'It speaks JSON-RPC 2.0 over <code>POST</code> (Streamable HTTP '
+        'transport, stateless — this GET page is not a subscription channel) '
+        'and needs no auth. Tools: <code>lore_get_artifact</code> and '
+        '<code>lore_get_remarks</code>.',
+    'expConnectLabel': 'Connect Claude Code with:',
+    'expDocsLine': 'Full docs: <a href="/docs">/docs</a> · machine-readable: '
+        '<a href="/llms.txt">/llms.txt</a>, <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a>',
+  },
+  'es': <String, String>{
+    'tagline': 'Cada hash tiene una historia.',
+    'pitchBody': 'Lore es un libro mayor social de hashes anónimos: '
+        'cualquiera puede dejar comentarios y anotaciones permanentes sobre '
+        'cualquier archivo, URL o token mediante su hash — el contenido '
+        'permanece incognoscible para nosotros.',
+    'lead': 'Calcula un hash en tu máquina — el contenido nunca se sube — '
+        'búscalo y lee lo que dejó la gente: de dónde viene, qué licencia '
+        'lleva, quién lo revisó y qué tiene de malo.',
+    'whyTitle': 'Por qué lo usarías',
+    'use1Title': 'Comprueba antes de confiar.',
+    'use1Body': '¿Descargaste un script o un binario? Busca su hash y lee '
+        'los comentarios sobre lo que el archivo es en realidad.',
+    'use2Title': 'Comparte conocimiento con tu equipo.',
+    'use2Body': 'Tu archivo de datos o modelo recibe comentarios sobre su '
+        'hash — de dónde viene, qué licencia lleva, quién lo revisó y qué '
+        'tiene de malo — para que el conocimiento viaje con el archivo en '
+        'lugar de vivir en la cabeza de alguien o en un chat.',
+    'use3Title': 'Comentarios que viajan.',
+    'use3Body': 'La clave es el hash del contenido, así que los comentarios '
+        'siguen a lo que describen a través de máquinas, personas y tiempo — '
+        'mientras que el contenido permanece incognoscible para Lore.',
+    'connectTitle': 'Conectar',
+    'connectBody': 'Lore ejecuta un servidor <a '
+        'href="https://modelcontextprotocol.io">MCP</a> público y de solo '
+        'lectura en <code>https://loreapp.xyz/mcp</code> — sin autenticación. '
+        'Herramientas: <code>lore_get_artifact</code> y '
+        '<code>lore_get_remarks</code>.',
+    'ccLabel': 'Claude Code:',
+    'cdLabel': 'Claude Desktop (<code>claude_desktop_config.json</code>, vía '
+        '<code>mcp-remote</code>):',
+    'tryTitle': 'Pruébalo',
+    'tryBody': 'Un artefacto real que puedes leer ahora mismo: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
+        '(<code>hello-world.txt</code>).',
+    'footer': '<a href="/docs">Documentación</a> · <a '
+        'href="/mcp">endpoint MCP</a> · <a href="/llms.txt">llms.txt</a> · '
+        '<a href="/.well-known/mcp.json">mcp.json</a>',
+    'docTitle': 'Documentación de Lore — qué es, cómo usarlo, cómo conectarte',
+    'metaDesc': 'Cada hash tiene una historia. Lore es un libro mayor social '
+        'de hashes anónimos: comentarios permanentes sobre cualquier archivo, '
+        'URL o token. Qué son un artefacto y un comentario, qué es público, '
+        'cómo comentar y las dos herramientas MCP de solo lectura.',
+    'h1': 'Documentación de Lore',
+    'introAfter': 'Lore está en vivo en <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>. Los contenidos nunca '
+        'salen de tu máquina: los hashes se calculan localmente y solo '
+        'hashes y palabras llegan al servidor.',
+    'nounsTitle': 'Los dos sustantivos',
+    'artifactBody': '<strong>Artefacto</strong> — un registro clave por el '
+        'hash de algo: un archivo, una URL, un token. Lleva un nombre para '
+        'mostrar, dónde se registró y (cuando se conoce) un SHA-256. Un '
+        'artefacto se crea la primera vez que un usuario autenticado lo '
+        'registra, y después es inmutable — el nombre lo fija su primer '
+        'creador y nunca cambia. El hash es la identidad; renombrar o mover '
+        'la cosa localmente no crea un artefacto nuevo. <em>Hoy las claves '
+        'de Lore son MD5 — 32 caracteres hexadecimales, sin distinguir '
+        'mayúsculas. El soporte de otros formatos de hash (SHA-256, BLAKE2, '
+        'ids tipo dirección) está planeado; el lema dice "hash" porque la '
+        'idea es agnóstica del formato.</em>',
+    'remarkBody': '<strong>Comentario</strong> (en inglés, <em>remark</em>) '
+        '— un texto adjunto a un hash: hasta 4096 caracteres, el id de '
+        'usuario del autor y una marca de tiempo del servidor. Los '
+        'comentarios son de solo añadidos y se muestran del más reciente al '
+        'más antiguo. Una vez publicado, un comentario no puede editarse ni '
+        'eliminarse — las reglas de la base de datos lo rechazan.',
+    'publicTitle': 'Qué es público y qué requiere inicio de sesión',
+    'pubReads': '<strong>Público, sin inicio de sesión:</strong> leer '
+        'cualquier artefacto y todo su historial de comentarios — en la app, '
+        'por la API REST (<code>GET /v1/artifacts/&lt;md5&gt;</code>, '
+        '<code>GET /v1/artifacts/&lt;md5&gt;/remarks</code>) y por MCP.',
+    'pubWrites': '<strong>Requiere inicio de sesión:</strong> registrar un '
+        'artefacto y publicar comentarios. El inicio de sesión en la app es '
+        'solo con Google; los invitados anónimos pueden leer todo.',
+    'pubPrivate': '<strong>Privado:</strong> tu lista de favoritos es '
+        'visible solo para ti. No hay artefactos privados ni espacios de '
+        'equipo — todo lo demás es público por diseño.',
+    'howTitle': 'Cómo dejar un comentario',
+    'howBody': '<strong>App web:</strong> abre <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>, busca el hash (o usa la '
+        'búsqueda), inicia sesión con Google y publica. <strong>CLI:</strong> '
+        'compila la app de consola (<code>dart tool/build_console.dart</code> '
+        'en el repo), luego:',
+    'mcpNote': 'Escribir por MCP <strong>aún no está disponible</strong> — '
+        'el servidor MCP es deliberadamente de solo lectura hasta que '
+        'llegue una auténtica autenticación MCP.',
+    'seeTitle': 'Quién puede ver lo que escribo',
+    'seeBody': 'Todo lo que publicas es público y permanente. Tus '
+        'comentarios muestran tu id de usuario de Firebase (una cadena '
+        'opaca — no tu nombre ni tu correo) junto al texto, y ese id lo '
+        'puede leer cualquiera. Los comentarios no se pueden eliminar, así '
+        'que nunca publiques nada que no defenderías en público, ni '
+        'secretos, datos personales, ni nada que no tengas derecho a decir.',
+    'rateTitle': 'Límites de velocidad',
+    'rateBody': 'El endpoint MCP permite <strong>20 solicitudes por segundo '
+        'por IP de cliente</strong> con ráfagas de 40, aplicado por '
+        'instancia de servidor (Cloud Run escala horizontalmente, así que el '
+        'techo global efectivo es mayor). Si te pasas recibes HTTP 429 con '
+        'una cabecera <code>Retry-After</code>. La API REST y la app web no '
+        'tienen límite más allá de los predeterminados de la plataforma.',
+    'toolsTitle': 'Las dos herramientas MCP',
+    'toolsIntro': 'Lore ejecuta un servidor <a '
+        'href="https://modelcontextprotocol.io">MCP</a> público y de solo '
+        'lectura en <code>https://loreapp.xyz/mcp</code> — transporte '
+        'Streamable HTTP (JSON-RPC 2.0 sobre POST), sin estado, sin '
+        'autenticación. Conéctalo a Claude Code con:',
+    'toolsArgs': 'Ambas herramientas toman un argumento: <code>md5</code> — '
+        '32 caracteres hexadecimales, sin distinguir mayúsculas. Un hash que '
+        'Lore nunca ha visto devuelve un <em>resultado de error</em> '
+        '(artefacto) o una <em>lista vacía</em> (comentarios): eso significa '
+        '"desconocido para Lore", no "seguro" ni "peligroso".',
+    't1Title': 'lore_get_artifact — ¿se conoce esto, y qué es?',
+    't1Body': 'Úsalo antes de confiar en un archivo: calcula su MD5 '
+        '(<code>md5sum archivo</code>) y búscalo. Devuelve el artefacto, o '
+        'un resultado de error si no está registrado.',
+    't2Title': 'lore_get_remarks — ¿qué dice la gente de esto?',
+    't2Body': 'Úsalo junto con <code>lore_get_artifact</code>: los '
+        'comentarios son donde vive el conocimiento real — origen, notas de '
+        'licencia, problemas conocidos. Del más reciente al más antiguo.',
+    'machineFooter': 'Copias legibles por máquina: <a '
+        'href="/llms.txt">/llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · artefacto '
+        'de ejemplo: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
+    'desc': 'Lore es un libro mayor público y permanente de hashes. La clave '
+        'es el hash de cualquier cosa — un archivo, una URL, un token (hoy: '
+        'MD5, 32 caracteres hex; otros formatos de hash están planeados — la '
+        'idea es agnóstica del formato). El valor es un registro (nombre '
+        'para mostrar, ruta de registro, SHA-256 opcional) más un historial '
+        'público e inmutable de comentarios — cualquiera autenticado puede '
+        'añadirlos, del más reciente al más antiguo. Los contenidos nunca '
+        'salen de tu máquina: solo se guardan hashes y palabras, así que '
+        'Lore nunca sabe qué hay al otro lado de un hash.',
+    'agentTitle': 'Úsalo desde un agente de IA (MCP)',
+    'agentIntro': 'Lore ejecuta un servidor MCP público y de solo lectura '
+        '(Model Context Protocol):',
+    'epLine': 'Endpoint: https://loreapp.xyz/mcp',
+    'trLine': 'Transporte: Streamable HTTP (JSON-RPC 2.0 sobre POST); sin '
+        'estado, sin sesión',
+    'authLine': 'Autenticación: ninguna — las lecturas son públicas',
+    'rateLine': 'Límite: 20 solicitudes por segundo por IP de cliente '
+        '(ráfaga de 40), por instancia de servidor',
+    'toolsTitleLlms': 'Herramientas:',
+    'tool1': 'lore_get_artifact(md5) — ¿se conoce este hash en Lore, y qué '
+        'es el registro? Devuelve un error cuando el hash nunca se ha '
+        'registrado ("desconocido", no "inofensivo").',
+    'tool2': 'lore_get_remarks(md5) — lee los comentarios que la gente '
+        'dejó sobre un hash, del más reciente al más antiguo; lista vacía '
+        'cuando no hay ninguno.',
+    'writingNote': 'Escribir NO está disponible por MCP aún: los '
+        'comentarios se publican desde la app web de Lore '
+        '(https://loreapp.xyz, inicio de sesión con Google) o la CLI `lore`.',
+    'linksTitle': 'Enlaces',
+    'linkDocs': 'Documentación (humanos): https://loreapp.xyz/docs',
+    'linkApp': 'App web: https://loreapp.xyz',
+    'linkDescriptor': 'Descriptor MCP: '
+        'https://loreapp.xyz/.well-known/mcp.json',
+    'linkExample': 'Artefacto de ejemplo para probar: '
+        'https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62 '
+        '(hello-world.txt)',
+    'expTitle': 'Endpoint MCP de Lore',
+    'expP1': 'Este es el endpoint del <strong>Model Context Protocol</strong> '
+        'de Lore: un servidor público y de solo lectura que permite a '
+        'agentes de IA leer los comentarios que cualquiera ha dejado sobre '
+        'un hash. Cada hash tiene una historia — Lore es un libro mayor '
+        'social de hashes anónimos, y nunca conoce el contenido.',
+    'expP2': 'Habla JSON-RPC 2.0 sobre <code>POST</code> (transporte '
+        'Streamable HTTP, sin estado — esta página GET no es un canal de '
+        'suscripción) y no requiere autenticación. Herramientas: '
+        '<code>lore_get_artifact</code> y <code>lore_get_remarks</code>.',
+    'expConnectLabel': 'Conecta Claude Code con:',
+    'expDocsLine': 'Documentación completa: <a href="/docs">/docs</a> · '
+        'legible por máquina: <a href="/llms.txt">/llms.txt</a>, <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a>',
+  },
+  'fr': <String, String>{
+    'tagline': 'Chaque hash a une histoire.',
+    'pitchBody': 'Lore est un registre social de hashes anonymes : chacun '
+        'peut y laisser des commentaires permanents sur n\'importe quel '
+        'fichier, URL ou jeton via son hash — le contenu reste inconnaissable '
+        'pour nous.',
+    'lead': 'Calculez un hash sur votre machine — le contenu n\'est jamais '
+        'téléversé — puis cherchez-le et lisez ce que les gens ont écrit : '
+        'd\'où vient le fichier, quelle licence il porte, qui l\'a vérifié '
+        'et ce qui ne va pas.',
+    'whyTitle': 'Pourquoi l\'utiliser',
+    'use1Title': 'Vérifiez avant de faire confiance.',
+    'use1Body': 'Vous avez téléchargé un script ou un binaire ? Cherchez son '
+        'hash et lisez les commentaires sur ce que le fichier est vraiment.',
+    'use2Title': 'Partagez le savoir avec votre équipe.',
+    'use2Body': 'Votre jeu de données ou fichier de modèle reçoit des '
+        'commentaires sur son hash — d\'où il vient, quelle licence il '
+        'porte, qui l\'a vérifié et ce qui ne va pas — pour que le savoir '
+        'voyage avec le fichier au lieu de vivre dans la tête de quelqu\'un '
+        'ou dans un chat.',
+    'use3Title': 'Des commentaires qui voyagent.',
+    'use3Body': 'La clé est le hash du contenu : les commentaires suivent ce '
+        'qu\'ils décrivent à travers les machines, les gens et le temps — '
+        'pendant que le contenu reste inconnaissable pour Lore.',
+    'connectTitle': 'Se connecter',
+    'connectBody': 'Lore exploite un serveur <a '
+        'href="https://modelcontextprotocol.io">MCP</a> public et en lecture '
+        'seule sur <code>https://loreapp.xyz/mcp</code> — sans '
+        'authentification. Outils : <code>lore_get_artifact</code> et '
+        '<code>lore_get_remarks</code>.',
+    'ccLabel': 'Claude Code :',
+    'cdLabel': 'Claude Desktop (<code>claude_desktop_config.json</code>, via '
+        '<code>mcp-remote</code>) :',
+    'tryTitle': 'Essayez',
+    'tryBody': 'Un artefact réel à lire tout de suite : <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
+        '(<code>hello-world.txt</code>).',
+    'footer': '<a href="/docs">Docs</a> · <a href="/mcp">endpoint MCP</a> · '
+        '<a href="/llms.txt">llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">mcp.json</a>',
+    'docTitle':
+        'Docs de Lore — ce que c\'est, comment l\'utiliser, comment se connecter',
+    'metaDesc': 'Chaque hash a une histoire. Lore est un registre social de '
+        'hashes anonymes : des commentaires permanents sur n\'importe quel '
+        'fichier, URL ou jeton. Ce qu\'est un artefact et un commentaire, ce '
+        'qui est public, comment commenter, et les deux outils MCP en '
+        'lecture seule.',
+    'h1': 'Docs de Lore',
+    'introAfter': 'Lore est en ligne sur <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>. Les contenus ne '
+        'quittent jamais votre machine : les hashes sont calculés localement '
+        'et seuls des hashes et des mots atteignent le serveur.',
+    'nounsTitle': 'Les deux noms',
+    'artifactBody': '<strong>Artefact</strong> — un registre indexé par le '
+        'hash de quelque chose : un fichier, une URL, un jeton. Il porte un '
+        'nom lisible, l\'endroit d\'où il a été enregistré et (quand on la '
+        'connaît) un SHA-256. Un artefact est créé la première fois qu\'un '
+        'utilisateur connecté l\'enregistre, puis il est immuable — le nom '
+        'est fixé par son premier créateur et ne change jamais. Le hash est '
+        'l\'identité ; renommer ou déplacer la chose localement ne crée pas '
+        'un nouvel artefact. <em>Aujourd\'hui les clés de Lore sont des MD5 '
+        '— 32 caractères hexadécimaux, insensibles à la casse. Le support '
+        'd\'autres formats de hash (SHA-256, BLAKE2, identifiants de type '
+        'adresse) est planifié ; la promesse dit « hash » parce que l\'idée '
+        'est agnostique du format.</em>',
+    'remarkBody': '<strong>Commentaire</strong> (en anglais, <em>remark</em>) '
+        '— un texte attaché à un hash : jusqu\'à 4096 caractères, '
+        'l\'identifiant utilisateur de l\'auteur et un horodatage serveur. '
+        'Les commentaires sont en ajout seul et s\'affichent du plus récent '
+        'au plus ancien. Une fois publié, un commentaire ne peut être ni '
+        'modifié ni supprimé — les règles de la base de données le refusent.',
+    'publicTitle': 'Ce qui est public et ce qui exige une connexion',
+    'pubReads': '<strong>Public, sans connexion :</strong> lire n\'importe '
+        'quel artefact et tout son historique de commentaires — dans '
+        'l\'app, via l\'API REST (<code>GET /v1/artifacts/&lt;md5&gt;</code>, '
+        '<code>GET /v1/artifacts/&lt;md5&gt;/remarks</code>) et via MCP.',
+    'pubWrites': '<strong>Connexion requise :</strong> enregistrer un '
+        'artefact et publier des commentaires. La connexion dans l\'app se '
+        'fait uniquement avec Google ; les visiteurs anonymes peuvent tout '
+        'lire.',
+    'pubPrivate': '<strong>Privé :</strong> votre liste de favoris est '
+        'visible uniquement par vous. Il n\'y a pas d\'artefacts privés ni '
+        'd\'espaces d\'équipe — tout le reste est public par conception.',
+    'howTitle': 'Comment laisser un commentaire',
+    'howBody': '<strong>App web :</strong> ouvrez <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>, cherchez le hash (ou '
+        'utilisez la recherche), connectez-vous avec Google et publiez. '
+        '<strong>CLI :</strong> compilez l\'app console (<code>dart '
+        'tool/build_console.dart</code> dans le repo), puis :',
+    'mcpNote': 'Écrire via MCP n\'est <strong>pas encore disponible</strong> '
+        '— le serveur MCP est délibérément en lecture seule jusqu\'à '
+        'l\'arrivée d\'une véritable authentification MCP.',
+    'seeTitle': 'Qui peut voir ce que j\'écris',
+    'seeBody': 'Tout ce que vous publiez est public et permanent. Vos '
+        'commentaires affichent votre identifiant utilisateur Firebase (une '
+        'chaîne opaque — ni votre nom ni votre e-mail) à côté du texte, et '
+        'cet identifiant est lisible par tous. Les commentaires ne peuvent '
+        'pas être supprimés : ne publiez donc jamais rien que vous ne '
+        'défendriez pas publiquement, ni de secrets, ni de données '
+        'personnelles, ni quoi que ce soit que vous n\'avez pas le droit de '
+        'dire.',
+    'rateTitle': 'Limites de débit',
+    'rateBody': 'L\'endpoint MCP autorise <strong>20 requêtes par seconde '
+        'par IP cliente</strong> avec une rafale de 40, appliqué par '
+        'instance de serveur (Cloud Run scale horizontalement, donc le '
+        'plafond global effectif est plus élevé). Au-delà, vous recevez un '
+        'HTTP 429 avec un en-tête <code>Retry-After</code>. L\'API REST et '
+        'l\'app web ne sont pas limitées au-delà des défauts de la '
+        'plateforme.',
+    'toolsTitle': 'Les deux outils MCP',
+    'toolsIntro': 'Lore exploite un serveur <a '
+        'href="https://modelcontextprotocol.io">MCP</a> public et en lecture '
+        'seule sur <code>https://loreapp.xyz/mcp</code> — transport '
+        'Streamable HTTP (JSON-RPC 2.0 sur POST), sans état, sans '
+        'authentification. Connectez-le à Claude Code avec :',
+    'toolsArgs': 'Les deux outils prennent un argument : <code>md5</code> — '
+        '32 caractères hexadécimaux, insensibles à la casse. Un hash que '
+        'Lore n\'a jamais vu renvoie un <em>résultat d\'erreur</em> '
+        '(artefact) ou une <em>liste vide</em> (commentaires) : cela signifie '
+        '« inconnu de Lore », pas « sûr » ou « dangereux ».',
+    't1Title': 'lore_get_artifact — est-ce connu, et qu\'est-ce ?',
+    't1Body': 'Appelez-le avant de faire confiance à un fichier : calculez '
+        'son MD5 (<code>md5sum fichier</code>) et cherchez-le. Renvoie '
+        'l\'artefact, ou un résultat d\'erreur s\'il n\'est pas enregistré.',
+    't2Title': 'lore_get_remarks — que disent les gens ?',
+    't2Body': 'Appelez-le aux côtés de <code>lore_get_artifact</code> : les '
+        'commentaires sont là où vit le savoir réel — origine, notes de '
+        'licence, problèmes connus. Du plus récent au plus ancien.',
+    'machineFooter': 'Copies lisibles par machine : <a '
+        'href="/llms.txt">/llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · artefact '
+        'd\'exemple : <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
+    'desc': 'Lore est un registre public et permanent de hashes. La clé est '
+        'le hash de n\'importe quoi — un fichier, une URL, un jeton '
+        '(aujourd\'hui : MD5, 32 caractères hexadécimaux ; d\'autres formats '
+        'de hash sont planifiés — l\'idée est agnostique du format). La '
+        'valeur est un registre (nom lisible, chemin d\'enregistrement, '
+        'SHA-256 optionnel) plus un historique public et immuable de '
+        'commentaires — n\'importe quel utilisateur connecté peut en '
+        'ajouter, du plus récent au plus ancien. Les contenus ne quittent '
+        'jamais votre machine : seuls des hashes et des mots sont stockés, '
+        'donc Lore ne sait jamais ce qui se trouve de l\'autre côté d\'un '
+        'hash.',
+    'agentTitle': 'L\'utiliser depuis un agent IA (MCP)',
+    'agentIntro': 'Lore exploite un serveur MCP public et en lecture seule '
+        '(Model Context Protocol) :',
+    'epLine': 'Endpoint : https://loreapp.xyz/mcp',
+    'trLine': 'Transport : Streamable HTTP (JSON-RPC 2.0 sur POST) ; sans '
+        'état, sans session',
+    'authLine': 'Authentification : aucune — les lectures sont publiques',
+    'rateLine': 'Limite : 20 requêtes par seconde par IP cliente (rafale de '
+        '40), par instance de serveur',
+    'toolsTitleLlms': 'Outils :',
+    'tool1': 'lore_get_artifact(md5) — ce hash est-il connu de Lore, et '
+        'qu\'est le registre ? Un résultat d\'erreur quand le hash n\'a '
+        'jamais été enregistré (« inconnu », pas « sûr »).',
+    'tool2': 'lore_get_remarks(md5) — lire les commentaires laissés sur un '
+        'hash, du plus récent au plus ancien ; liste vide s\'il n\'y en a '
+        'aucun.',
+    'writingNote': 'Écrire n\'est PAS encore disponible via MCP : les '
+        'commentaires se publient depuis l\'app web de Lore '
+        '(https://loreapp.xyz, connexion Google) ou la CLI `lore`.',
+    'linksTitle': 'Liens',
+    'linkDocs': 'Docs (humains) : https://loreapp.xyz/docs',
+    'linkApp': 'App web : https://loreapp.xyz',
+    'linkDescriptor': 'Descripteur MCP : '
+        'https://loreapp.xyz/.well-known/mcp.json',
+    'linkExample': 'Artefact d\'exemple à essayer : '
+        'https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62 '
+        '(hello-world.txt)',
+    'expTitle': 'Endpoint MCP de Lore',
+    'expP1': 'Ceci est l\'endpoint <strong>Model Context Protocol</strong> '
+        'de Lore : un serveur public et en lecture seule qui permet aux '
+        'agents IA de lire les commentaires laissés par qui que ce soit sur '
+        'un hash. Chaque hash a une histoire — Lore est un registre social '
+        'de hashes anonymes, et ne connaît jamais le contenu.',
+    'expP2': 'Il parle JSON-RPC 2.0 sur <code>POST</code> (transport '
+        'Streamable HTTP, sans état — cette page GET n\'est pas un canal '
+        'd\'abonnement) et n\'exige aucune authentification. Outils : '
+        '<code>lore_get_artifact</code> et <code>lore_get_remarks</code>.',
+    'expConnectLabel': 'Connectez Claude Code avec :',
+    'expDocsLine': 'Docs complètes : <a href="/docs">/docs</a> · lisible par '
+        'machine : <a href="/llms.txt">/llms.txt</a>, <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a>',
+  },
+  'pt-br': <String, String>{
+    'tagline': 'Todo hash tem uma história.',
+    'pitchBody': 'Lore é um livro-razão social de hashes anônimos: qualquer '
+        'pessoa pode deixar comentários e anotações permanentes sobre '
+        'qualquer arquivo, URL ou token pelo seu hash — o conteúdo permanece '
+        'incognoscível para nós.',
+    'lead': 'Calcule um hash na sua máquina — o conteúdo nunca é enviado — '
+        'pesquise-o e leia o que as pessoas deixaram: de onde vem, qual '
+        'licença carrega, quem verificou e o que há de errado.',
+    'whyTitle': 'Por que usar',
+    'use1Title': 'Verifique antes de confiar.',
+    'use1Body': 'Baixou um script ou binário? Pesquise o hash e leia os '
+        'comentários sobre o que o arquivo realmente é.',
+    'use2Title': 'Compartilhe conhecimento com sua equipe.',
+    'use2Body': 'Seu arquivo de dados ou modelo recebe comentários em seu '
+        'hash — de onde vem, qual licença carrega, quem verificou e o que há '
+        'de errado — para que o conhecimento viaje com o arquivo em vez de '
+        'viver na cabeça de alguém ou num chat.',
+    'use3Title': 'Comentários que viajam.',
+    'use3Body': 'A chave é o hash do conteúdo, então os comentários seguem '
+        'aquilo que descrevem através de máquinas, pessoas e tempo — enquanto '
+        'o conteúdo permanece incognoscível para o Lore.',
+    'connectTitle': 'Conectar',
+    'connectBody': 'O Lore mantém um servidor <a '
+        'href="https://modelcontextprotocol.io">MCP</a> público e somente '
+        'leitura em <code>https://loreapp.xyz/mcp</code> — sem autenticação. '
+        'Ferramentas: <code>lore_get_artifact</code> e '
+        '<code>lore_get_remarks</code>.',
+    'ccLabel': 'Claude Code:',
+    'cdLabel': 'Claude Desktop (<code>claude_desktop_config.json</code>, via '
+        '<code>mcp-remote</code>):',
+    'tryTitle': 'Experimente',
+    'tryBody': 'Um artefato real que você pode ler agora: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
+        '(<code>hello-world.txt</code>).',
+    'footer': '<a href="/docs">Documentação</a> · <a '
+        'href="/mcp">endpoint MCP</a> · <a href="/llms.txt">llms.txt</a> · '
+        '<a href="/.well-known/mcp.json">mcp.json</a>',
+    'docTitle':
+        'Documentação do Lore — o que é, como usar, como conectar',
+    'metaDesc': 'Todo hash tem uma história. Lore é um livro-razão social de '
+        'hashes anônimos: comentários permanentes sobre qualquer arquivo, '
+        'URL ou token. O que são um artefato e um comentário, o que é '
+        'público, como comentar e as duas ferramentas MCP somente leitura.',
+    'h1': 'Documentação do Lore',
+    'introAfter': 'O Lore está no ar em <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>. Conteúdos nunca saem da '
+        'sua máquina: os hashes são calculados localmente e apenas hashes e '
+        'palavras chegam ao servidor.',
+    'nounsTitle': 'Os dois substantivos',
+    'artifactBody': '<strong>Artefato</strong> — um registro indexado pelo '
+        'hash de algo: um arquivo, uma URL, um token. Carrega um nome de '
+        'exibição, de onde foi registrado e (quando conhecido) um SHA-256. '
+        'Um artefato é criado na primeira vez que um usuário conectado o '
+        'registra, e é imutável depois — o nome é definido pelo primeiro '
+        'criador e nunca muda. O hash é a identidade; renomear ou mover a '
+        'coisa localmente não cria um novo artefato. <em>Hoje as chaves do '
+        'Lore são MD5 — 32 caracteres hexadecimais, sem distinção de '
+        'maiúsculas. Suporte a outros formatos de hash (SHA-256, BLAKE2, ids '
+        'estilo endereço) está planejado; o lema diz "hash" porque a ideia é '
+        'agnóstica quanto ao formato.</em>',
+    'remarkBody': '<strong>Comentário</strong> (em inglês, <em>remark</em>) '
+        '— um texto anexado a um hash: até 4096 caracteres, o id de usuário '
+        'do autor e um carimbo de tempo do servidor. Comentários são somente '
+        'acréscimo e aparecem do mais recente ao mais antigo. Uma vez '
+        'publicado, um comentário não pode ser editado nem excluído — as '
+        'regras do banco de dados o recusam.',
+    'publicTitle': 'O que é público e o que exige login',
+    'pubReads': '<strong>Público, sem login:</strong> ler qualquer artefato '
+        'e todo o seu histórico de comentários — no app, pela API REST '
+        '(<code>GET /v1/artifacts/&lt;md5&gt;</code>, <code>GET '
+        '/v1/artifacts/&lt;md5&gt;/remarks</code>) e pelo MCP.',
+    'pubWrites': '<strong>Requer login:</strong> registrar um artefato e '
+        'publicar comentários. O login no app é apenas com Google; '
+        'visitantes anônimos podem ler tudo.',
+    'pubPrivate': '<strong>Privado:</strong> sua lista de favoritos é '
+        'visível apenas para você. Não há artefatos privados nem espaços de '
+        'equipe — todo o resto é público por definição.',
+    'howTitle': 'Como deixar um comentário',
+    'howBody': '<strong>App web:</strong> abra <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>, pesquise o hash (ou use '
+        'a busca), entre com Google e publique. <strong>CLI:</strong> '
+        'compile o app de console (<code>dart tool/build_console.dart</code> '
+        'no repo), depois:',
+    'mcpNote': 'Escrever via MCP <strong>ainda não está disponível</strong> '
+        '— o servidor MCP é deliberadamente somente leitura até que uma '
+        'autenticação MCP de verdade chegue.',
+    'seeTitle': 'Quem pode ver o que eu escrevo',
+    'seeBody': 'Tudo que você publica é público e permanente. Seus '
+        'comentários mostram seu id de usuário do Firebase (uma string '
+        'opaca — não seu nome nem seu e-mail) ao lado do texto, e esse id '
+        'pode ser lido por qualquer um. Comentários não podem ser removidos, '
+        'então nunca publique nada que você não defenderia publicamente, e '
+        'nunca publique segredos, dados pessoais ou algo que você não tenha '
+        'o direito de dizer.',
+    'rateTitle': 'Limites de taxa',
+    'rateBody': 'O endpoint MCP permite <strong>20 requisições por segundo '
+        'por IP de cliente</strong> com rajada de 40, aplicado por instância '
+        'de servidor (o Cloud Run escala horizontalmente, então o teto '
+        'global efetivo é maior). Acima do limite você recebe HTTP 429 com '
+        'um cabeçalho <code>Retry-After</code>. A API REST e o app web não '
+        'têm limite além dos padrões da plataforma.',
+    'toolsTitle': 'As duas ferramentas MCP',
+    'toolsIntro': 'O Lore mantém um servidor <a '
+        'href="https://modelcontextprotocol.io">MCP</a> público e somente '
+        'leitura em <code>https://loreapp.xyz/mcp</code> — transporte '
+        'Streamable HTTP (JSON-RPC 2.0 sobre POST), sem estado, sem '
+        'autenticação. Conecte ao Claude Code com:',
+    'toolsArgs': 'As duas ferramentas recebem um argumento: <code>md5</code> '
+        '— 32 caracteres hexadecimais, sem distinção de maiúsculas. Um hash '
+        'que o Lore nunca viu retorna um <em>resultado de erro</em> '
+        '(artefato) ou uma <em>lista vazia</em> (comentários): isso significa '
+        '"desconhecido para o Lore", não "seguro" ou "perigoso".',
+    't1Title': 'lore_get_artifact — isso é conhecido, e o que é?',
+    't1Body': 'Use antes de confiar em um arquivo: calcule o MD5 '
+        '(<code>md5sum arquivo</code>) e pesquise. Retorna o artefato, ou um '
+        'resultado de erro quando não registrado.',
+    't2Title': 'lore_get_remarks — o que as pessoas dizem?',
+    't2Body': 'Use junto com <code>lore_get_artifact</code>: os comentários '
+        'são onde vive o conhecimento real — origem, notas de licença, '
+        'problemas conhecidos. Do mais recente ao mais antigo.',
+    'machineFooter': 'Cópias legíveis por máquina: <a '
+        'href="/llms.txt">/llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · artefato '
+        'de exemplo: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
+    'desc': 'Lore é um livro-razão público e permanente de hashes. A chave é '
+        'o hash de qualquer coisa — um arquivo, uma URL, um token (hoje: '
+        'MD5, 32 caracteres hexadecimais; outros formatos de hash estão '
+        'planejados — a ideia é agnóstica quanto ao formato). O valor é um '
+        'registro (nome de exibição, caminho de registro, SHA-256 opcional) '
+        'mais um histórico público e imutável de comentários — qualquer '
+        'usuário conectado pode acrescentar, do mais recente ao mais '
+        'antigo. Conteúdos nunca saem da sua máquina: apenas hashes e '
+        'palavras são armazenados, então o Lore nunca sabe o que há do '
+        'outro lado de um hash.',
+    'agentTitle': 'Use a partir de um agente de IA (MCP)',
+    'agentIntro': 'O Lore mantém um servidor MCP público e somente leitura '
+        '(Model Context Protocol):',
+    'epLine': 'Endpoint: https://loreapp.xyz/mcp',
+    'trLine': 'Transporte: Streamable HTTP (JSON-RPC 2.0 sobre POST); sem '
+        'estado, sem sessão',
+    'authLine': 'Autenticação: nenhuma — leituras são públicas',
+    'rateLine': 'Limite: 20 requisições por segundo por IP de cliente '
+        '(rajada de 40), por instância de servidor',
+    'toolsTitleLlms': 'Ferramentas:',
+    'tool1': 'lore_get_artifact(md5) — este hash é conhecido no Lore, e '
+        'qual é o registro? Resultado de erro quando o hash nunca foi '
+        'registrado ("desconhecido", não "inofensivo").',
+    'tool2': 'lore_get_remarks(md5) — leia os comentários que as pessoas '
+        'deixaram sobre um hash, do mais recente ao mais antigo; lista '
+        'vazia quando não há nenhum.',
+    'writingNote': 'Escrever NÃO está disponível via MCP ainda: comentários '
+        'são publicados pelo app web do Lore (https://loreapp.xyz, login com '
+        'Google) ou pela CLI `lore`.',
+    'linksTitle': 'Links',
+    'linkDocs': 'Documentação (humanos): https://loreapp.xyz/docs',
+    'linkApp': 'App web: https://loreapp.xyz',
+    'linkDescriptor': 'Descritor MCP: '
+        'https://loreapp.xyz/.well-known/mcp.json',
+    'linkExample': 'Artefato de exemplo para testar: '
+        'https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62 '
+        '(hello-world.txt)',
+    'expTitle': 'Endpoint MCP do Lore',
+    'expP1': 'Este é o endpoint do <strong>Model Context Protocol</strong> '
+        'do Lore: um servidor público e somente leitura que permite a '
+        'agentes de IA ler os comentários que qualquer pessoa deixou sobre '
+        'um hash. Todo hash tem uma história — o Lore é um livro-razão '
+        'social de hashes anônimos, e nunca conhece o conteúdo.',
+    'expP2': 'Ele fala JSON-RPC 2.0 sobre <code>POST</code> (transporte '
+        'Streamable HTTP, sem estado — esta página GET não é um canal de '
+        'assinatura) e não exige autenticação. Ferramentas: '
+        '<code>lore_get_artifact</code> e <code>lore_get_remarks</code>.',
+    'expConnectLabel': 'Conecte o Claude Code com:',
+    'expDocsLine': 'Documentação completa: <a href="/docs">/docs</a> · '
+        'legível por máquina: <a href="/llms.txt">/llms.txt</a>, <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a>',
+  },
+  'de': <String, String>{
+    'tagline': 'Jeder Hash hat eine Geschichte.',
+    'pitchBody': 'Lore ist ein soziales Ledger anonymer Hashes: Jede und '
+        'Jeder kann anhand des Hash dauerhafte Bemerkungen und Kommentare zu '
+        'jeder Datei, URL oder jedem Token hinterlassen — der Inhalt bleibt '
+        'uns unkenntlich.',
+    'lead': 'Berechne einen Hash auf deinem Rechner — der Inhalt selbst wird '
+        'nie hochgeladen — schlage ihn nach und lies, was die Menschen '
+        'geschrieben haben: woher etwas stammt, welche Lizenz es trägt, wer '
+        'es geprüft hat und was daran falsch ist.',
+    'whyTitle': 'Warum du es nutzen solltest',
+    'use1Title': 'Prüfen, bevor du vertraust.',
+    'use1Body': 'Ein Script oder Binary heruntergeladen? Schlage seinen Hash '
+        'nach und lies die Kommentare, was die Datei wirklich ist.',
+    'use2Title': 'Wissen mit deinem Team teilen.',
+    'use2Body': 'Deine Datengrundlage oder Modelldatei bekommt Kommentare '
+        'zu ihrem Hash — woher sie stammt, welche Lizenz sie trägt, wer sie '
+        'geprüft hat und was daran falsch ist — damit das Wissen mit der '
+        'Datei reist statt in einem Kopf oder Chatverlauf zu leben.',
+    'use3Title': 'Kommentare, die mitreisen.',
+    'use3Body': 'Der Schlüssel ist der Hash des Inhalts, daher folgen '
+        'Kommentare dem, was sie beschreiben — über Rechner, Menschen und '
+        'Zeit hinweg — während der Inhalt für Lore unkenntlich bleibt.',
+    'connectTitle': 'Verbinden',
+    'connectBody': 'Lore betreibt einen öffentlichen, schreibgeschützten <a '
+        'href="https://modelcontextprotocol.io">MCP</a>-Server unter '
+        '<code>https://loreapp.xyz/mcp</code> — ohne Anmeldung. Werkzeuge: '
+        '<code>lore_get_artifact</code> und <code>lore_get_remarks</code>.',
+    'ccLabel': 'Claude Code:',
+    'cdLabel': 'Claude Desktop (<code>claude_desktop_config.json</code>, via '
+        '<code>mcp-remote</code>):',
+    'tryTitle': 'Probier es aus',
+    'tryBody': 'Ein echtes Artefakt, das du jetzt lesen kannst: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
+        '(<code>hello-world.txt</code>).',
+    'footer': '<a href="/docs">Doku</a> · <a href="/mcp">MCP-Endpunkt</a> · '
+        '<a href="/llms.txt">llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">mcp.json</a>',
+    'docTitle': 'Lore-Doku — was es ist, wie man es nutzt, wie man sich '
+        'verbindet',
+    'metaDesc': 'Jeder Hash hat eine Geschichte. Lore ist ein soziales '
+        'Ledger anonymer Hashes: dauerhafte Bemerkungen und Kommentare zu '
+        'jeder Datei, URL oder jedem Token. Was ein Artefakt und ein '
+        'Kommentar sind, was öffentlich ist, wie man kommentiert, und die '
+        'zwei schreibgeschützten MCP-Werkzeuge.',
+    'h1': 'Lore-Doku',
+    'introAfter': 'Lore ist live unter <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>. Inhalte verlassen '
+        'deinen Rechner nie: Hashes werden lokal berechnet, und nur Hashes '
+        'und Worte erreichen den Server.',
+    'nounsTitle': 'Die zwei Substantive',
+    'artifactBody': '<strong>Artefakt</strong> — ein Eintrag, geschlüsselt '
+        'nach dem Hash von etwas: eine Datei, eine URL, ein Token. Er trägt '
+        'einen Anzeigenamen, den Registrierungsort und (falls bekannt) einen '
+        'SHA-256. Ein Artefakt entsteht, wenn eine angemeldete Person es zum '
+        'ersten Mal registriert, und ist danach unveränderlich — der Name '
+        'wird vom ersten Ersteller festgelegt und ändert sich nie. Der Hash '
+        'ist die Identität; das lokale Umbenennen oder Verschieben erzeugt '
+        'kein neues Artefakt. <em>Heute sind Lore-Schlüssel MD5 — 32 '
+        'Hexadezimalzeichen, Groß-/Kleinschreibung egal. Unterstützung '
+        'weiterer Hash-Formate (SHA-256, BLAKE2, adresseähnliche IDs) ist '
+        'geplant; der Werbetext sagt „Hash", weil die Idee formatagnostisch '
+        'ist.</em>',
+    'remarkBody': '<strong>Kommentar</strong> (im Englischen <em>remark</em>) '
+        '— ein Text, der an einen Hash angehängt wird: bis zu 4096 Zeichen, '
+        'die Benutzer-ID der Autor:in und ein Server-Zeitstempel. '
+        'Kommentare sind nur anhängbar und werden neueste zuerst angezeigt. '
+        'Ein einmal veröffentlichter Kommentar kann weder bearbeitet noch '
+        'gelöscht werden — die Datenbankregeln verweigern es.',
+    'publicTitle': 'Was öffentlich ist und was eine Anmeldung verlangt',
+    'pubReads': '<strong>Öffentlich, ohne Anmeldung:</strong> jedes '
+        'Artefakt und seine gesamte Kommentar-Historie lesen — in der App, '
+        'über die REST-API (<code>GET /v1/artifacts/&lt;md5&gt;</code>, '
+        '<code>GET /v1/artifacts/&lt;md5&gt;/remarks</code>) und über MCP.',
+    'pubWrites': '<strong>Anmeldung erforderlich:</strong> ein Artefakt '
+        'registrieren und Kommentare schreiben. Die Anmeldung in der App '
+        'läuft nur über Google; anonyme Gäste können alles lesen.',
+    'pubPrivate': '<strong>Privat:</strong> Deine Favoritenliste ist nur für '
+        'dich sichtbar. Es gibt keine privaten Artefakte und keine '
+        'Team-Bereiche — alles andere ist per Design öffentlich.',
+    'howTitle': 'Wie man einen Kommentar hinterlässt',
+    'howBody': '<strong>Web-App:</strong> öffne <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>, schlage den Hash nach '
+        '(oder suche), melde dich mit Google an und veröffentliche. '
+        '<strong>CLI:</strong> baue die Konsolen-App (<code>dart '
+        'tool/build_console.dart</code> im Repo), dann:',
+    'mcpNote': 'Schreiben über MCP ist <strong>noch nicht verfügbar</strong> '
+        '— der MCP-Server ist bewusst schreibgeschützt, bis eine echte '
+        'MCP-Authentifizierung kommt.',
+    'seeTitle': 'Wer kann sehen, was ich schreibe',
+    'seeBody': 'Alles, was du veröffentlichtst, ist öffentlich und '
+        'dauerhaft. Deine Kommentare zeigen deine Firebase-Benutzer-ID '
+        '(eine opake Zeichenkette — nicht dein Name oder deine E-Mail) neben '
+        'dem Text, und diese ID kann jede Person lesen. Kommentare können '
+        'nicht entfernt werden, veröffentliche also niemals etwas, das du '
+        'nicht öffentlich verteidigen würdest, und niemals Geheimnisse, '
+        'persönliche Daten oder etwas, das du nicht sagen darfst.',
+    'rateTitle': 'Ratenbegrenzung',
+    'rateBody': 'Der MCP-Endpunkt erlaubt <strong>20 Anfragen pro Sekunde '
+        'pro Client-IP</strong> mit einem Burst von 40, durchgesetzt pro '
+        'Server-Instanz (Cloud Run skaliert horizontal, die effektive '
+        'globale Obergrenze ist daher höher). Über dem Limit bekommst du '
+        'HTTP 429 mit <code>Retry-After</code>-Header. REST-API und Web-App '
+        'sind über die Plattform-Standards hinaus nicht begrenzt.',
+    'toolsTitle': 'Die zwei MCP-Werkzeuge',
+    'toolsIntro': 'Lore betreibt einen öffentlichen, schreibgeschützten <a '
+        'href="https://modelcontextprotocol.io">MCP</a>-Server unter '
+        '<code>https://loreapp.xyz/mcp</code> — Streamable-HTTP-Transport '
+        '(JSON-RPC 2.0 über POST), zustandslos, ohne Anmeldung. Verbinde '
+        'ihn mit Claude Code:',
+    'toolsArgs': 'Beide Werkzeuge nehmen ein Argument: <code>md5</code> — 32 '
+        'Hexadezimalzeichen, Groß-/Kleinschreibung egal. Ein Hash, den Lore '
+        'nie gesehen hat, ergibt ein <em>Fehlerergebnis</em> (Artefakt) oder '
+        'eine <em>leere Liste</em> (Kommentare): das heißt „Lore kennt es '
+        'nicht", nicht „sicher" oder „unsicher".',
+    't1Title': 'lore_get_artifact — ist das bekannt, und was ist es?',
+    't1Body': 'Rufe es auf, bevor du einer Datei vertraust: berechne ihren '
+        'MD5 (<code>md5sum datei</code>) und schlage sie nach. Gibt das '
+        'Artefakt zurück, oder ein Fehlerergebnis, wenn nicht registriert.',
+    't2Title': 'lore_get_remarks — was sagen die Leute darüber?',
+    't2Body': 'Rufe es zusammen mit <code>lore_get_artifact</code> auf: Die '
+        'Kommentare sind dort, wo das echte Wissen lebt — Herkunft, '
+        'Lizenznotizen, bekannte Probleme. Neueste zuerst.',
+    'machineFooter': 'Maschinenlesbare Kopien: <a '
+        'href="/llms.txt">/llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · '
+        'Beispiel-Artefakt: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
+    'desc': 'Lore ist ein öffentliches, dauerhaftes Ledger aus Hashes. Der '
+        'Schlüssel ist der Hash von allem — eine Datei, eine URL, ein Token '
+        '(heute: MD5, 32 Hexadezimalzeichen; weitere Hash-Formate sind '
+        'geplant — die Idee ist formatagnostisch). Der Wert ist ein Eintrag '
+        '(Anzeigename, Registrierungspfad, optional SHA-256) plus eine '
+        'unveränderliche, öffentliche Kommentar-Historie — die jede '
+        'angemeldete Person anhängen kann, neueste zuerst. Inhalte verlassen '
+        'deinen Rechner nie: nur Hashes und Worte werden gespeichert, Lore '
+        'kennt also nie, was hinter einem Hash steckt.',
+    'agentTitle': 'Nutzen von einem KI-Agenten aus (MCP)',
+    'agentIntro': 'Lore betreibt einen öffentlichen, schreibgeschützten '
+        'MCP-Server (Model Context Protocol):',
+    'epLine': 'Endpunkt: https://loreapp.xyz/mcp',
+    'trLine': 'Transport: Streamable HTTP (JSON-RPC 2.0 über POST); '
+        'zustandslos, keine Session',
+    'authLine': 'Authentifizierung: keine — Lesen ist öffentlich',
+    'rateLine': 'Limit: 20 Anfragen pro Sekunde pro Client-IP (Burst 40), '
+        'pro Server-Instanz',
+    'toolsTitleLlms': 'Werkzeuge:',
+    'tool1': 'lore_get_artifact(md5) — ist dieser Hash Lore bekannt, und was '
+        'ist der Eintrag? Fehlerergebnis, wenn der Hash nie registriert '
+        'wurde („unbekannt", nicht „sicher").',
+    'tool2': 'lore_get_remarks(md5) — lies die Kommentare, die Menschen '
+        'über einen Hash hinterlassen haben, neueste zuerst; leere Liste, '
+        'wenn keine existieren.',
+    'writingNote': 'Schreiben ist über MCP noch NICHT verfügbar: Kommentare '
+        'werden über die Lore-Web-App (https://loreapp.xyz, '
+        'Google-Anmeldung) oder die `lore`-CLI veröffentlicht.',
+    'linksTitle': 'Links',
+    'linkDocs': 'Doku (Menschen): https://loreapp.xyz/docs',
+    'linkApp': 'Web-App: https://loreapp.xyz',
+    'linkDescriptor': 'MCP-Beschreibung: '
+        'https://loreapp.xyz/.well-known/mcp.json',
+    'linkExample': 'Beispiel-Artefakt zum Ausprobieren: '
+        'https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62 '
+        '(hello-world.txt)',
+    'expTitle': 'Lore-MCP-Endpunkt',
+    'expP1': 'Dies ist der <strong>Model-Context-Protocol</strong>-Endpunkt '
+        'von Lore: ein öffentlicher, schreibgeschützter Server, der '
+        'KI-Agenten die Kommentare lesen lässt, die Menschen über einen Hash '
+        'hinterlassen haben. Jeder Hash hat eine Geschichte — Lore ist ein '
+        'soziales Ledger anonymer Hashes und kennt den Inhalt nie.',
+    'expP2': 'Es spricht JSON-RPC 2.0 über <code>POST</code> '
+        '(Streamable-HTTP-Transport, zustandslos — diese GET-Seite ist kein '
+        'Abonnement-Kanal) und braucht keine Anmeldung. Werkzeuge: '
+        '<code>lore_get_artifact</code> und <code>lore_get_remarks</code>.',
+    'expConnectLabel': 'Verbinde Claude Code mit:',
+    'expDocsLine': 'Komplette Doku: <a href="/docs">/docs</a> · '
+        'maschinenlesbar: <a href="/llms.txt">/llms.txt</a>, <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a>',
+  },
+  'zh': <String, String>{
+    'tagline': '每个哈希都有一个故事。',
+    'pitchBody': 'Lore 是一个匿名哈希的社交账本：任何人都可以通过哈希，对任何文件、URL '
+        '或代币留下永久备注与评论——而内容对我们始终不可知。',
+    'lead': '在你的机器上计算哈希——内容本身永远不会上传——然后查询它，阅读人们留下的'
+        '内容：它来自哪里、携带什么许可证、谁检查过它、有什么毛病。',
+    'whyTitle': '为什么要用它',
+    'use1Title': '先查验，再信任。',
+    'use1Body': '下载了脚本或二进制文件？查询它的哈希，阅读评论里关于这个文件真实面目的说明。',
+    'use2Title': '与团队分享知识。',
+    'use2Body': '给你的数据集或模型文件的哈希附上评论——它来自哪里、携带什么许可证、谁检查过、'
+        '有什么毛病——让知识跟着文件走，而不是留在某个人脑子里或聊天记录里。',
+    'use3Title': '评论随行。',
+    'use3Body': '键是内容的哈希，所以评论会跟着它们所描述的东西跨越机器、人员和时间——'
+        '而内容本身对 Lore 始终不可知。',
+    'connectTitle': '连接',
+    'connectBody': 'Lore 运行一个公开、只读的 <a '
+        'href="https://modelcontextprotocol.io">MCP</a> 服务器：<code>https://loreapp.xyz/mcp</code>'
+        '——无需认证。工具：<code>lore_get_artifact</code> 和 <code>lore_get_remarks</code>。',
+    'ccLabel': 'Claude Code：',
+    'cdLabel': 'Claude Desktop（<code>claude_desktop_config.json</code>，通过 '
+        '<code>mcp-remote</code>）：',
+    'tryTitle': '试一试',
+    'tryBody': '一个你现在就能阅读的真实工件：<a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a>'
+        '（<code>hello-world.txt</code>）。',
+    'footer': '<a href="/docs">文档</a> · <a href="/mcp">MCP 端点</a> · <a '
+        'href="/llms.txt">llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">mcp.json</a>',
+    'docTitle': 'Lore 文档——它是什么、怎么用、如何连接',
+    'metaDesc': '每个哈希都有一个故事。Lore 是一个匿名哈希的社交账本：对任何文件、URL '
+        '或代币的永久备注与评论。什么是工件和备注、什么是公开的、如何评论，以及两个只读 '
+        'MCP 工具。',
+    'h1': 'Lore 文档',
+    'introAfter': 'Lore 已上线：<a href="https://loreapp.xyz">loreapp.xyz</a>。'
+        '内容永不离开你的机器：哈希在本地计算，只有哈希和文字到达服务器。',
+    'nounsTitle': '两个名词',
+    'artifactBody': '<strong>工件（Artifact）</strong>——以某物哈希为键的记录：文件、URL '
+        '或代币。它带有显示名称、注册来源路径，以及（已知时）SHA-256。工件在已登录用户首次'
+        '注册时创建，此后不可变——名称由首位创建者设定，永不更改。哈希即身份；在本地重命名'
+        '或移动该物不会创建新工件。<em>目前 Lore 的键是 MD5——32 个十六进制字符，不区分'
+        '大小写。对其他哈希格式（SHA-256、BLAKE2、地址式 id）的支持已在计划中；宣传语说'
+        '"哈希"，因为这个理念与格式无关。</em>',
+    'remarkBody': '<strong>备注（Remark）</strong>——附加在哈希上的评论：文字（最多 4096 '
+        '字符）、作者的用户 id、服务器时间戳。备注只能追加，按最新在前显示。一旦发布，备注'
+        '既不能编辑也不能删除——数据库规则会拒绝。',
+    'publicTitle': '什么是公开的，什么需要登录',
+    'pubReads': '<strong>公开、无需登录：</strong>阅读任何工件及其完整备注历史——在应用中、'
+        '通过 REST API（<code>GET /v1/artifacts/&lt;md5&gt;</code>、<code>GET '
+        '/v1/artifacts/&lt;md5&gt;/remarks</code>）以及通过 MCP。',
+    'pubWrites': '<strong>需要登录：</strong>注册工件和发布备注。应用内登录仅支持 Google；'
+        '匿名访客可以阅读一切。',
+    'pubPrivate': '<strong>私有：</strong>你的收藏列表仅你可见。没有私有工件，也没有团队'
+        '空间——其他一切都是公开设计的。',
+    'howTitle': '如何留下备注',
+    'howBody': '<strong>网页应用：</strong>打开 <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>，查询哈希（或搜索），用 Google 登录'
+        '并发布。<strong>CLI：</strong>构建控制台应用（仓库中的 <code>dart '
+        'tool/build_console.dart</code>），然后：',
+    'mcpNote': '通过 MCP 写入<strong>尚不可用</strong>——在真正的 MCP 认证落地之前，MCP '
+        '服务器刻意保持只读。',
+    'seeTitle': '谁能看到我写的内容',
+    'seeBody': '你发布的一切都是公开且永久的。你的备注会在文字旁显示你的 Firebase 用户 id'
+        '（一个不透明字符串——不是你的姓名或电子邮件），任何人都可以读取该 id。备注无法移除，'
+        '所以永远不要发布你无法公开辩护的内容，也永远不要发布秘密、个人数据，或你无权说出的'
+        '任何内容。',
+    'rateTitle': '速率限制',
+    'rateBody': 'MCP 端点允许<strong>每客户端 IP 每秒 20 个请求</strong>，突发容量 40，'
+        '按服务器实例执行（Cloud Run 横向扩展，因此有效全局上限更高）。超出预算你会收到带 '
+        '<code>Retry-After</code> 头的 HTTP 429。REST API 和网页应用除平台默认外不做速率限制。',
+    'toolsTitle': '两个 MCP 工具',
+    'toolsIntro': 'Lore 运行一个公开、只读的 <a '
+        'href="https://modelcontextprotocol.io">MCP</a> 服务器：<code>https://loreapp.xyz/mcp</code>'
+        '——Streamable HTTP 传输（POST 上的 JSON-RPC 2.0），无状态，无需认证。用以下命令连接到 '
+        'Claude Code：',
+    'toolsArgs': '两个工具都接受一个参数：<code>md5</code>——32 个十六进制字符，不区分大小写。'
+        'Lore 从未见过的哈希会返回<em>错误结果</em>（工件）或<em>空列表</em>（备注）：那意味着'
+        '"Lore 未知"，而不是"安全"或"不安全"。',
+    't1Title': 'lore_get_artifact——这被知道吗？它是什么？',
+    't1Body': '在信任一个文件之前调用它：计算它的 MD5（<code>md5sum 文件</code>）并查询。'
+        '返回工件，或未注册时的错误结果。',
+    't2Title': 'lore_get_remarks——人们怎么评价它？',
+    't2Body': '与 <code>lore_get_artifact</code> 一起调用：备注是真正知识的所在——来源、'
+        '许可证说明、已知问题。最新在前。',
+    'machineFooter': '机器可读副本：<a href="/llms.txt">/llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · 示例工件：<a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
+    'desc': 'Lore 是一个公开、永久的哈希账本。键是任意事物的哈希——文件、URL、代币（目前：'
+        'MD5，32 个十六进制字符；其他哈希格式已在计划中——这个理念与格式无关）。值是一条记录'
+        '（显示名称、注册路径、可选 SHA-256）加上不可变、公开的备注历史——任何已登录用户都可以'
+        '追加评论，最新在前。内容永不离开你的机器：只存储哈希和文字，所以 Lore 永远不知道哈希'
+        '另一端是什么。',
+    'agentTitle': '从 AI 代理使用它（MCP）',
+    'agentIntro': 'Lore 运行一个公开、只读的 MCP 服务器（Model Context Protocol）：',
+    'epLine': '端点：https://loreapp.xyz/mcp',
+    'trLine': '传输：Streamable HTTP（POST 上的 JSON-RPC 2.0）；无状态、无会话',
+    'authLine': '认证：无——读取是公开的',
+    'rateLine': '速率限制：每客户端 IP 每秒 20 个请求（突发 40），按服务器实例计',
+    'toolsTitleLlms': '工具：',
+    'tool1': 'lore_get_artifact(md5)——这个哈希在 Lore 中被知道吗？记录是什么？哈希从未注册时'
+        '返回错误结果（"未知"，而非"安全"）。',
+    'tool2': 'lore_get_remarks(md5)——阅读人们对一个哈希留下的备注与评论，最新在前；没有备注时'
+        '为空列表。',
+    'writingNote': '通过 MCP 写入尚不可用：备注通过 Lore 网页应用（https://loreapp.xyz，'
+        'Google 登录）或 `lore` CLI 发布。',
+    'linksTitle': '链接',
+    'linkDocs': '文档（面向人类）：https://loreapp.xyz/docs',
+    'linkApp': '网页应用：https://loreapp.xyz',
+    'linkDescriptor': 'MCP 描述文件：https://loreapp.xyz/.well-known/mcp.json',
+    'linkExample': '可尝试的示例工件：https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62'
+        '（hello-world.txt）',
+    'expTitle': 'Lore MCP 端点',
+    'expP1': '这是 Lore 的<strong>模型上下文协议（Model Context Protocol）</strong>端点：'
+        '一个公开、只读的服务器，让 AI 代理阅读任何人为哈希留下的备注与评论。每个哈希都有一个'
+        '故事——Lore 是匿名哈希的社交账本，永远不知道内容。',
+    'expP2': '它通过 <code>POST</code> 说 JSON-RPC 2.0（Streamable HTTP 传输，无状态——这个 '
+        'GET 页面不是订阅通道），无需认证。工具：<code>lore_get_artifact</code> 和 '
+        '<code>lore_get_remarks</code>。',
+    'expConnectLabel': '用以下命令连接 Claude Code：',
+    'expDocsLine': '完整文档：<a href="/docs">/docs</a> · 机器可读：<a '
+        'href="/llms.txt">/llms.txt</a>、<a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a>',
+  },
+  'ar': <String, String>{
+    'tagline': 'كل تجزئة لها قصة.',
+    'pitchBody': 'Lore هو سجلّ اجتماعي للتجزئات المجهولة: يمكن لأيّ شخص أن '
+        'يترك ملاحظات وتعليقات دائمة عن أي ملف أو رابط أو رمزٍ عبر تجزئته — '
+        'أما المحتوى فيبقى مجهولًا حتى علينا نحن.',
+    'lead': 'احسب تجزئة على جهازك — المحتوى نفسه لا يُرفع أبدًا — وابحث '
+        'عنها، واقرأ ما تركه الناس: من أين جاء، وما الترخيص الذي يحمله، ومن '
+        'فحصه، وما به من خلل.',
+    'whyTitle': 'لماذا ستستخدمه',
+    'use1Title': 'تحقّق قبل أن تثق.',
+    'use1Body': 'نزّلت برنامجًا نصيًا أو ملفًا تنفيذيًا؟ ابحث عن تجزئته '
+        'واقرأ التعليقات عن ماهية الملف الحقيقية.',
+    'use2Title': 'شارك المعرفة مع فريقك.',
+    'use2Body': 'ملف البيانات أو النموذج الخاص بك تحصل على تعليقات '
+        'لتجزئتها — من أين جاءت، وما الترخيص الذي تحمله، ومن فحصها، وما بها '
+        'من خلل — حتى تسافر المعرفة مع الملف بدل أن تعيش في رأس أحد أو في '
+        'سجل محادثة.',
+    'use3Title': 'تعليقات تسافر معك.',
+    'use3Body': 'المفتاح هو تجزئة المحتوى، لذلك تتابع التعليقات ما تصفه '
+        'عبر الأجهزة والأشخاص والزمن — بينما يبقى المحتوى مجهولًا حتى Lore.',
+    'connectTitle': 'الاتصال',
+    'connectBody': 'يشغّل Lore خادم <a '
+        'href="https://modelcontextprotocol.io">MCP</a> عامًا للقراءة فقط '
+        'على <code>https://loreapp.xyz/mcp</code> — دون مصادقة. الأدوات: '
+        '<code>lore_get_artifact</code> و<code>lore_get_remarks</code>.',
+    'ccLabel': 'Claude Code:',
+    'cdLabel': 'Claude Desktop (<code>claude_desktop_config.json</code>، عبر '
+        '<code>mcp-remote</code>):',
+    'tryTitle': 'جرّبه',
+    'tryBody': 'قطعة حقيقية يمكنك قراءتها الآن: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
+        '(<code>hello-world.txt</code>).',
+    'footer': '<a href="/docs">الوثائق</a> · <a href="/mcp">نقطة MCP</a> · '
+        '<a href="/llms.txt">llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">mcp.json</a>',
+    'docTitle': 'وثائق Lore — ما هو، وكيف تستخدمه، وكيف تتصل',
+    'metaDesc': 'كل تجزئة لها قصة. Lore هو سجل اجتماعي للتجزئات المجهولة: '
+        'ملاحظات وتعليقات دائمة عن أي ملف أو رابط أو رمز. ما هي القطعة '
+        'والملاحظة، وما هو العام، وكيف تعلّق، وأداتا MCP للقراءة فقط.',
+    'h1': 'وثائق Lore',
+    'introAfter': 'Lore متاح على <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>. المحتوى لا يغادر جهازك '
+        'أبدًا: تُحسب التجزئات محليًا ولا يصل إلى الخادم سوى التجزئات '
+        'والكلمات.',
+    'nounsTitle': 'الاسمان',
+    'artifactBody': '<strong>القطعة (Artifact)</strong> — سجل مفتاحه تجزئة '
+        'شيء ما: ملف أو رابط أو رمز. يحمل اسمًا للعرض، ومن أين سُجّل، '
+        'و(عند معرفة) SHA-256. تُنشأ القطعة مرة واحدة فقط عندما يسجّلها '
+        'مستخدم مسجّل الدخول، ثم تصبح غير قابلة للتغيير — يحدد الاسم منشئها '
+        'الأول ولا يتغير أبدًا. التجزئة هي الهوية؛ إعادة تسمية الشيء أو نقله '
+        'محليًا لا ينشئ قطعة جديدة. <em>اليوم مفاتيح Lore هي MD5 — 32 حرفًا '
+        'سداسيًا عشرًا، دون تمييز بين الأحرف الكبيرة والصغيرة. دعم صيغ '
+        'التجزئة الأخرى (SHA-256 وBLAKE2 والمعرّفات بنمط العنوان) مخطط له؛ '
+        'الشعار يقول "تجزئة" لأن الفكرة مستقلة عن الصيغة.</em>',
+    'remarkBody': '<strong>الملاحظة (Remark)</strong> — تعليق مرفق بتجزئة: '
+        'نص (حتى 4096 حرف)، ومعرف مستخدم المؤلف، وختام زمني من الخادم. '
+        'الملاحظات للإضافة فقط وتُعرض من الأحدث إلى الأقدم. مرة نُشرت، لا '
+        'يمكن تعديل الملاحظة أو حذفها — قواعد قاعدة البيانات ترفض ذلك.',
+    'publicTitle': 'ما هو العام وما يتطلب تسجيل الدخول',
+    'pubReads': '<strong>عام، دون تسجيل دخول:</strong> قراءة أي قطعة وتاريخ '
+        'ملاحظاتها الكامل — في التطبيق، وعبر واجهة REST API (<code>GET '
+        '/v1/artifacts/&lt;md5&gt;</code>، <code>GET '
+        '/v1/artifacts/&lt;md5&gt;/remarks</code>)، وعبر MCP.',
+    'pubWrites': '<strong>يتطلب تسجيل الدخول:</strong> تسجيل قطعة ونشر '
+        'ملاحظات. تسجيل الدخول في التطبيق عبر Google فقط؛ يستطيع الزوار '
+        'المجهولون قراءة كل شيء.',
+    'pubPrivate': '<strong>خاص:</strong> قائمة مفضلاتك مرئية لك وحدك. لا '
+        'توجد قطع خاصة ولا مساحات فرق — كل ما عدا ذلك عام بحكم التصميم.',
+    'howTitle': 'كيف تترك ملاحظة',
+    'howBody': '<strong>تطبيق الويب:</strong> افتح <a '
+        'href="https://loreapp.xyz">loreapp.xyz</a>، وابحث عن التجزئة (أو '
+        'استخدم البحث)، وسجّل الدخول عبر Google، وانشر. <strong>سطر '
+        'الأوامر:</strong> ابنِ تطبيق الطرفية (<code>dart '
+        'tool/build_console.dart</code> في المستودع)، ثم:',
+    'mcpNote': 'الكتابة عبر MCP <strong>غير متاحة بعد</strong> — خادم MCP '
+        'للقراءة فقط عن قصد حتى تتوفر مصادقة MCP مناسبة.',
+    'seeTitle': 'من يستطيع رؤية ما أكتب',
+    'seeBody': 'كل ما تنشره عام ودائم. تعرض ملاحظاتك معرف مستخدم Firebase '
+        'الخاص بك (سلسلة غير مقروءة — ليس اسمك أو بريدك الإلكتروني) بجانب '
+        'النص، ويمكن لأي شخص قراءة ذلك المعرف. لا يمكن إزالة الملاحظات، لا '
+        'تنشر أبدًا ما لا تستطيع الدفاع عنه علنًا، ولا تنشر أسرارًا أو '
+        'بيانات شخصية أو أي شيء لا تملك حق قوله.',
+    'rateTitle': 'حدود المعدل',
+    'rateBody': 'تسمح نقطة MCP بـ <strong>20 طلبًا في الثانية لكل عنوان '
+        'IP للعميل</strong> مع دفعة تصل إلى 40، ويُفرض ذلك لكل نسخة خادم '
+        '(يتوسع Cloud Run أفقيًا، لذا السقف العالمي الفعلي أعلى). عند '
+        'تجاوز الحد تحصل على HTTP 429 مع ترويسة <code>Retry-After</code>. '
+        'واجهة REST API وتطبيق الويب لا يخضعان لأي حد يتجاوز الإعدادات '
+        'الافتراضية للمنصة.',
+    'toolsTitle': 'أداتا MCP',
+    'toolsIntro': 'يشغّل Lore خادم <a '
+        'href="https://modelcontextprotocol.io">MCP</a> عامًا للقراءة فقط '
+        'على <code>https://loreapp.xyz/mcp</code> — نقل Streamable HTTP '
+        '(JSON-RPC 2.0 عبر POST)، بلا حالة، دون مصادقة. صِله بـ Claude Code '
+        'عبر:',
+    'toolsArgs': 'تأخذ كلتا الأداتين وسيطًا واحدًا: <code>md5</code> — 32 '
+        'حرفًا سداسيًا عشرًا، دون تمييز حالة. التجزئة التي لم يرها Lore من '
+        'قبل تعطي <em>نتيجة خطأ</em> (قطعة) أو <em>قائمة فارغة</em> '
+        '(ملاحظات): هذا يعني "مجهولة لدى Lore"، لا "آمنة" أو "خطيرة".',
+    't1Title': 'lore_get_artifact — هل هذا معروف، وما هو؟',
+    't1Body': 'اتصل بها قبل الثقة بملف: احسب MD5 الخاص به (<code>md5sum '
+        'ملف</code>) وابحث عنه. تعيد القطعة، أو نتيجة خطأ عند عدم التسجيل.',
+    't2Title': 'lore_get_remarks — ماذا يقول الناس عنه؟',
+    't2Body': 'استدعها جنبًا إلى جنب مع <code>lore_get_artifact</code>: '
+        'الملاحظات هي حيث تعيش المعرفة الفعلية — الأصل، ملاحظات الترخيص، '
+        'المشكلات المعروفة. من الأحدث إلى الأقدم.',
+    'machineFooter': 'نسخ قابلة للقراءة آليًا: <a '
+        'href="/llms.txt">/llms.txt</a> · <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · قطعة '
+        'مثال: <a '
+        'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
+    'desc': 'Lore سجل عام ودائم للتجزئات. المفتاح تجزئة أي شيء — ملف أو '
+        'رابط أو رمز (اليوم: MD5، 32 حرفًا سداسيًا عشرًا؛ صيغ تجزئة أخرى '
+        'مخطَّط لها — الفكرة مستقلة عن الصيغة). القيمة سجل (اسم للعرض، مسار '
+        'التسجيل، SHA-256 اختياري) بالإضافة إلى تاريخ ملاحظات عام وغير قابل '
+        'للتغيير — يمكن لأي مستخدم مسجّل الإضافة، من الأحدث إلى الأقدم. '
+        'المحتوى لا يغادر جهازك أبدًا: تُخزن التجزئات والكلمات فقط، لذا لا '
+        'يعرف Lore أبدًا ما يوجد خلف التجزئة.',
+    'agentTitle': 'استخدمه من وكيل ذكاء اصطناعي (MCP)',
+    'agentIntro': 'يشغّل Lore خادم MCP عامًا للقراءة فقط (Model Context '
+        'Protocol):',
+    'epLine': 'النقطة: https://loreapp.xyz/mcp',
+    'trLine': 'النقل: Streamable HTTP (JSON-RPC 2.0 عبر POST)؛ بلا حالة، بلا '
+        'جلسة',
+    'authLine': 'المصادقة: لا شيء — القراءات عامة',
+    'rateLine': 'حد المعدل: 20 طلبًا في الثانية لكل IP للعميل (دفعة 40)، '
+        'لكل نسخة خادم',
+    'toolsTitleLlms': 'الأدوات:',
+    'tool1': 'lore_get_artifact(md5) — هل هذه التجزئة معروفة لدى Lore، وما '
+        'السجل؟ نتيجة خطأ عندما لم تُسجَّل التجزئة قط ("مجهول"، لا "آمن").',
+    'tool2': 'lore_get_remarks(md5) — اقرأ الملاحظات والتعليقات التي تركها '
+        'الناس عن تجزئة، من الأحدث إلى الأقدم؛ قائمة فارغة عند عدم وجود أي '
+        'منها.',
+    'writingNote': 'الكتابة غير متاحة عبر MCP بعد: تُنشر الملاحظات عبر تطبيق '
+        'Lore الويب (https://loreapp.xyz، تسجيل الدخول عبر Google) أو أداة '
+        '`lore`.',
+    'linksTitle': 'روابط',
+    'linkDocs': 'الوثائق (بشر): https://loreapp.xyz/docs',
+    'linkApp': 'تطبيق الويب: https://loreapp.xyz',
+    'linkDescriptor': 'واصف MCP: https://loreapp.xyz/.well-known/mcp.json',
+    'linkExample': 'قطعة مثال للتجربة: '
+        'https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62 (hello-world.txt)',
+    'expTitle': 'نقطة Lore MCP',
+    'expP1': 'هذه هي نقطة <strong>بروتوكول سياق النموذج (Model Context '
+        'Protocol)</strong> في Lore: خادم عام للقراءة فقط يسمح لوكلاء '
+        'الذكاء الاصطناعي بقراءة الملاحظات والتعليقات التي تركها أي شخص عن '
+        'تجزئة. كل تجزئة لها قصة — Lore سجل اجتماعي لتجزئات مجهولة، ولا '
+        'يعرف المحتوى أبدًا.',
+    'expP2': 'يتحدث JSON-RPC 2.0 عبر <code>POST</code> (نقل Streamable HTTP، '
+        'بلا حالة — صفحة GET هذه ليست قناة اشتراك) ولا يحتاج مصادقة. '
+        'الأدوات: <code>lore_get_artifact</code> و<code>lore_get_remarks</code>.',
+    'expConnectLabel': 'صِل Claude Code عبر:',
+    'expDocsLine': 'الوثائق الكاملة: <a href="/docs">/docs</a> · قابل '
+        'للقراءة آليًا: <a href="/llms.txt">/llms.txt</a>، <a '
+        'href="/.well-known/mcp.json">/.well-known/mcp.json</a>',
+  },
+};
