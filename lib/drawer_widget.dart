@@ -35,6 +35,11 @@ class DrawerWidget extends StatelessWidget {
       required this.onShowAgentTokens,
       required this.onRequestDeleteAccount});
 
+  /// True when a REAL (non-anonymous) account is signed in — drives the
+  /// header (account email vs. the sign-in affordance) and the account
+  /// actions (logout / agent tokens / deletion). Anonymous guests pass
+  /// false so they see the sign-in path, not account management the server
+  /// would reject anyway (AppConfig.isRealUser).
   final bool authenticated;
   final String? userEmail;
 

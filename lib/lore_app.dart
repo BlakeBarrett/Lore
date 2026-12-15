@@ -302,7 +302,12 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
         final artifact = _controller.artifact;
         final scaffold = Scaffold(
           drawer: DrawerWidget(
-            authenticated: AppConfig.isLoggedIn,
+            // Real (non-anonymous) account only: guests hold a silent
+            // anonymous session (AppConfig.ensureSignedIn) so they can
+            // comment, but the drawer's account actions (logout, agent
+            // tokens, deletion) are for real accounts — show guests the
+            // sign-in affordance instead (owner report 2026-12-15).
+            authenticated: AppConfig.isRealUser,
             userEmail: repo.userEmail,
             // Google account photo (v1's only sign-in): preferred avatar.
             userPhotoUrl: AppConfig.photoURL ?? '',

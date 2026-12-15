@@ -69,8 +69,19 @@ class AppConfig {
   /// Stream of authentication state changes.
   static Stream<User?> get authStateChanges => auth.authStateChanges();
 
-  /// True if the user is currently signed in.
+  /// True if the user is currently signed in. NOTE: this is true for
+  /// anonymous guests too — every visitor gets a silent anonymous session
+  /// (see [ensureSignedIn]) so they can comment without an account. UI that
+  /// means "a real account is signed in" (account management, the drawer's
+  /// account actions) must use [isRealUser], not this.
   static bool get isLoggedIn => currentUser != null;
+
+  /// True when a REAL (non-anonymous) account is signed in. Guests hold an
+  /// anonymous session (so they can post remarks), but account management —
+  /// agent tokens, account deletion — and the drawer's account actions
+  /// require a real account; the server rejects anonymous issuance anyway.
+  static bool get isRealUser =>
+      currentUser != null && !currentUser!.isAnonymous;
 
   /// The UID of the current user (safe to call after logging in).
   static String? get uid => currentUser?.uid;

@@ -212,6 +212,44 @@ void main() {
     });
   });
 
+  // Guests hold a silent ANONYMOUS session (AppConfig.ensureSignedIn) so they
+  // can comment, but the drawer must not present them as signed-in users:
+  // the account actions are for real accounts, and the server rejects
+  // anonymous agent-token issuance anyway (owner report 2026-12-15).
+  group('guest drawer (anonymous session)', () {
+    Future<void> pumpGuestScaffold(final WidgetTester tester) async {
+      repo = FakeLoreRepo(email: '');
+      controller.dispose();
+      controller = LoreController(repo: repo);
+      AppConfig.setMockServices(
+          auth: FakeFirebaseAuth(currentUser: FakeUser(anonymous: true)));
+      addTearDown(() => AppConfig.setMockServices(auth: FakeFirebaseAuth()));
+      await pumpScaffold(tester);
+      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('header offers sign-in and account actions are disabled',
+        (final WidgetTester tester) async {
+      await pumpGuestScaffold(tester);
+
+      // The header is the sign-in affordance, not an account email.
+      expect(find.text('Sign in'), findsWidgets);
+
+      // Logout / Agent tokens / Delete account render but are disabled — a
+      // guest must not be able to trigger account management.
+      for (final label in <String>[
+        'Logout',
+        'Agent tokens',
+        'Delete account',
+      ]) {
+        final tile =
+            tester.widget<ListTile>(find.widgetWithText(ListTile, label));
+        expect(tile.enabled, isFalse, reason: '$label should be disabled');
+      }
+    });
+  });
+
   // Account deletion, exercised through the real wiring: drawer item →
   // confirmation dialog → LoreController.deleteAccount (favorites via the
   // fake repo, then AppConfig.deleteUser through the mocked FirebaseAuth).

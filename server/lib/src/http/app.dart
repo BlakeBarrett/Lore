@@ -464,6 +464,28 @@ bool _isRemarkId(final String value) =>
 /// locales the server swaps that region for [landingHtmlFor] (owner
 /// decision 2026-12-14); marker-less index.html (tests, older builds)
 /// passes through untouched.
+/// Web-bundle files whose CONTENT changes on every deploy but whose
+/// FILENAMES are fixed. This bundle's service worker self-unregisters (it
+/// does not cache assets), so nothing revalidates them; without an explicit
+/// directive browsers cache them heuristically and keep running the
+/// pre-deploy build after a rollout (owner report 2026-12-15: the drawer
+/// still showed the old build after a deploy). `no-cache` allows storing
+/// but forces revalidation on every load — shelf_static's ETag turns an
+/// unchanged file into a cheap 304. Everything else keeps shelf_static's
+/// default headers.
+const Set<String> _noCacheShellPaths = <String>{
+  '', // root serves index.html
+  'index.html',
+  'main.dart.js',
+  'flutter_service_worker.js',
+};
+
+Response _noCache(final Response response) => response
+    .change(headers: <String, String>{'cache-control': 'no-cache'});
+
+Response _shellCached(final String path, final Response response) =>
+    _noCacheShellPaths.contains(path) ? _noCache(response) : response;
+
 Handler? _staticHandler(final String? staticDir, final Logger logger) {
   if (staticDir == null) return null;
   if (!Directory(staticDir).existsSync()) {
@@ -504,13 +526,16 @@ Handler? _staticHandler(final String? staticDir, final Logger logger) {
     }
     final response = await files(request);
     if (response.statusCode != 404 || _looksLikeAsset(request.url.path)) {
-      if (request.url.path.isNotEmpty) return response;
+      if (request.url.path.isNotEmpty) {
+        return _shellCached(request.url.path, response);
+      }
       // Root: localize the prerendered landing for non-English visitors.
       final localized = localizedIndex(localeOf(request));
-      if (localized == null) return response;
+      if (localized == null) return _noCache(response);
       return Response.ok(utf8.encode(localized), headers: <String, String>{
         'content-type': 'text/html; charset=utf-8',
         'vary': 'accept-language',
+        'cache-control': 'no-cache',
       });
     }
     // SPA deep link (root `/<md5>` hash, /favorites, …): serve index.html so
@@ -524,6 +549,7 @@ Handler? _staticHandler(final String? staticDir, final Logger logger) {
         'content-type': 'text/html; charset=utf-8',
         'x-robots-tag': 'noindex, nofollow',
         'vary': 'accept-language',
+        'cache-control': 'no-cache',
       });
     }
     final index = File(indexPath);
@@ -531,6 +557,7 @@ Handler? _staticHandler(final String? staticDir, final Logger logger) {
     return Response.ok(index.readAsBytesSync(), headers: <String, String>{
       'content-type': 'text/html; charset=utf-8',
       'x-robots-tag': 'noindex, nofollow',
+      'cache-control': 'no-cache',
     });
   };
 }

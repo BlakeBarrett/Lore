@@ -13,6 +13,9 @@ void main() {
     buildDir = Directory.systemTemp.createTempSync('lore_web_build');
     File('${buildDir.path}/index.html')
         .writeAsStringSync('<!doctype html><title>Lore</title>');
+    File('${buildDir.path}/main.dart.js').writeAsStringSync('// bundle');
+    File('${buildDir.path}/flutter_service_worker.js')
+        .writeAsStringSync("'use strict';");
     Directory('${buildDir.path}/assets').createSync();
     File('${buildDir.path}/assets/app.css').writeAsStringSync('body{}');
   });
@@ -38,6 +41,41 @@ void main() {
     final response = await get(handlerFor(buildDir.path), '/assets/app.css');
     expect(response.statusCode, 200);
     expect(response.headers['content-type'], contains('text/css'));
+  });
+
+  group('cache control (owner report 2026-12-15: stale build after deploy)',
+      () {
+    // The app shell + JS bundle + service worker have fixed filenames but
+    // change content every deploy, and the bundle's service worker does not
+    // cache — so they must revalidate (`no-cache`) or browsers keep serving
+    // the pre-deploy build. Versioned assets keep shelf_static defaults.
+    test('the app shell revalidates: / , index.html, main.dart.js, SW',
+        () async {
+      final handler = handlerFor(buildDir.path);
+      for (final path in <String>[
+        '/',
+        '/index.html',
+        '/main.dart.js',
+        '/flutter_service_worker.js',
+      ]) {
+        final response = await get(handler, path);
+        expect(response.statusCode, 200, reason: path);
+        expect(response.headers['cache-control'], 'no-cache', reason: path);
+      }
+    });
+
+    test('SPA deep links (index.html content) revalidate too', () async {
+      final response =
+          await get(handlerFor(buildDir.path), '/3e25960a79dbc69b674cd4ec67a72c62');
+      expect(response.statusCode, 200);
+      expect(response.headers['cache-control'], 'no-cache');
+    });
+
+    test('regular assets are NOT forced to revalidate', () async {
+      final response = await get(handlerFor(buildDir.path), '/assets/app.css');
+      expect(response.statusCode, 200);
+      expect(response.headers['cache-control'], isNull);
+    });
   });
 
   test('SPA deep links fall back to index.html, fenced for robots', () async {

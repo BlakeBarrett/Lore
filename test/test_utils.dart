@@ -36,13 +36,17 @@ class FakeFirebaseAuth implements FirebaseAuth {
 /// [callLog] so tests can assert favorites-then-auth ordering. Everything
 /// else throws — un-stubbed members must not silently default.
 class FakeUser implements User {
-  FakeUser({this.deleteError, this.callLog});
+  FakeUser({this.deleteError, this.callLog, this.anonymous = false});
 
   /// When set, [delete] throws it instead of succeeding.
   final Object? deleteError;
 
   /// Optional shared log: entries appended in call order, across fakes.
   final List<String>? callLog;
+
+  /// Whether this stands in for an anonymous guest session rather than a
+  /// real signed-in account (drives AppConfig.isRealUser / the drawer).
+  final bool anonymous;
 
   int deleteCalls = 0;
 
@@ -57,6 +61,13 @@ class FakeUser implements User {
   /// keeps them on the email/icon path.
   @override
   String? get photoURL => null;
+
+  /// FakeUser stands in for a signed-in account (the drawer's account
+  /// actions and AppConfig.isRealUser key off this). noSuchMethod throws on
+  /// unstubbed members, so isAnonymous must be explicit; [anonymous] lets a
+  /// test pose as a guest session.
+  @override
+  bool get isAnonymous => anonymous;
 
   @override
   Future<void> delete() async {
