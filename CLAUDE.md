@@ -9,14 +9,17 @@ project = `lore-5b6b8`). Verified state below.
 ### Firestore
 - Database: `(default)`, Standard edition, region **nam5** (locked — cannot be
   changed later), Production mode, Spark plan.
-- Security rules: deployed from repo `firestore.rules` (committed + deployed
-  2026-12-12). Policy: **artifact and remark reads are PUBLIC** (owner
-  decision 2026-12-12 — anyone can read an artifact's history without
-  signing in); posting remarks requires sign-in (anonymous-auth users
-  included) and remarks are immutable (update/delete denied for everyone);
-  artifact create requires sign-in, immutable after; favorites remain
-  owner-private. NOTE: the public-read change was a one-time owner-authorized
-  Claude edit of `firestore.rules` — the no-edit rule stands otherwise.
+- Security rules: deployed from repo `firestore.rules` (deployed
+  2026-12-14, matching commit 3d8814f). Policy: **artifact and remark reads
+  are PUBLIC** (owner decision 2026-12-12 — anyone can read an artifact's
+  history without signing in); posting remarks requires sign-in (anonymous-
+  auth users included); a remark's text can never be edited (update denied
+  for everyone) but **the author may delete their own remark** (owner
+  decision 2026-12-13, second policy pass — delete allowed only when
+  `resource.data.userId == request.auth.uid`); artifact create requires
+  sign-in, immutable after; favorites remain owner-private. NOTE: the
+  public-read and author-delete changes were owner-authorized Claude edits
+  of `firestore.rules` — the no-edit rule stands otherwise.
 - Composite index: deployed from `firestore.indexes.json` — collectionGroup
   `remarks`, fields `artifactMd5` ASCENDING + `createdAt` DESCENDING.
   Status: **Enabled**.
@@ -45,10 +48,19 @@ project = `lore-5b6b8`). Verified state below.
   MD5/SHA-256 are computed client-side; only hashes + metadata reach the
   server. Any future feature that would transmit file content is out of
   policy unless the owner re-approves.
-- Delete-remark UI will now fail server-side (rules deny deletes) — decide
-  whether to remove/disable that UI.
-- `docs/firebase-setup.md` §4 rules text is stale (predates the view+add-only
-  change) — sync it with `firestore.rules`.
-- Wire the web client ID (above) into `web/index.html` as the google_sign_in
-  meta tag, then continue the WP-AUTH chain: `flutterfire configure` to replace
-  the stub `firebase_options.dart`.
+- ~~Delete-remark UI will now fail server-side~~ RESOLVED 2026-12-14: the
+  owner confirmed author-only remark deletion is intended; rules redeployed
+  from `firestore.rules` (author-delete) and all copy synced (app ARB,
+  /docs i18n messages, /privacy page).
+- ~~`docs/firebase-setup.md` §4 rules text is stale~~ RESOLVED 2026-12-14:
+  §4 now describes the deployed policy and points at `firestore.rules`.
+- Public Privacy Policy lives at **`/privacy`** (server-rendered, English;
+  `privacyPage` in `server/lib/src/http/public_surface.dart`). It mirrors
+  the in-app policy screen (`lib/l10n/app_en.arb`, privacy* keys) — keep
+  the two in sync when editing either. Use it as the OAuth consent-screen
+  privacy URL.
+- `lib/firebase_options.dart` now ships real `lore-5b6b8` values (no longer
+  a stub — regenerated 2026-12-14 audit). The web client ID meta-tag idea in
+  `web/index.html` was never needed: the app signs in through firebase_auth,
+  which reads the web client from `firebase_options.dart`. Sign-in verified
+  working on prod (remarks exist with real userIds).

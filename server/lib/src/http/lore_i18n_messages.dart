@@ -51,6 +51,7 @@ const Map<String, Map<String, String>> loreMessages =
     'tryBody': 'A real artifact you can read right now: <a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
+    'privacyLink': '<a href="/privacy">Privacy</a>',
     'footer': '<a href="/docs">Docs</a> · <a href="/mcp">MCP endpoint</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -78,9 +79,9 @@ const Map<String, Map<String, String>> loreMessages =
         'idea is format-agnostic.</em>',
     'remarkBody': '<strong>Remark</strong> — a comment attached to a hash: '
         'text (up to 4096 characters), the author\'s user id, and a server '
-        'timestamp. Remarks are append-only and are shown newest-first. Once '
-        'posted, a remark can be neither edited nor deleted — the database '
-        'rules refuse it.',
+        'timestamp. Remarks are shown newest-first. Once posted, a remark\'s '
+        'text can never be edited — but its author may delete their own '
+        'remark at any time, and nobody else can.',
     'publicTitle': 'What is public, and what needs sign-in',
     'pubReads': '<strong>Public, no sign-in:</strong> reading any artifact '
         'and its full remark history — in the app, over the REST API '
@@ -101,12 +102,12 @@ const Map<String, Map<String, String>> loreMessages =
     'mcpNote': 'Writing over MCP is <strong>not available yet</strong> — the '
         'MCP server is deliberately read-only until proper MCP auth lands.',
     'seeTitle': 'Who can see what I write',
-    'seeBody': 'Everything you post is public and permanent. Your remarks '
+    'seeBody': 'Everything you post is public. Your remarks '
         'show your Firebase user id (an opaque string — not your name or '
-        'email) next to the text, and that id is readable by anyone. Remarks '
-        'cannot be removed, so never post anything you would not defend '
-        'publicly, and never post secrets, personal data, or anything you do '
-        'not have the rights to say.',
+        'email) next to the text, and that id is readable by anyone. Only you '
+        'can delete your own remarks, so never post anything you would not '
+        'defend publicly, and never post secrets, personal data, or anything '
+        'you do not have the rights to say.',
     'rateTitle': 'Rate limits',
     'rateBody': 'The MCP endpoint allows <strong>20 requests/second per '
         'client IP</strong> with a burst of 40, enforced per server instance '
@@ -223,6 +224,7 @@ const Map<String, Map<String, String>> loreMessages =
     'tryBody': 'Un artefacto real que puedes leer ahora mismo: <a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
+    'privacyLink': '<a href="/privacy">Privacidad</a>',
     'footer': '<a href="/docs">Documentación</a> · <a '
         'href="/mcp">endpoint MCP</a> · <a href="/llms.txt">llms.txt</a> · '
         '<a href="/.well-known/mcp.json">mcp.json</a>',
@@ -251,9 +253,10 @@ const Map<String, Map<String, String>> loreMessages =
     'remarkBody': '<strong>Comentario</strong> (en inglés, <em>remark</em>) '
         '— un texto adjunto a un hash: hasta 4096 caracteres, el id de '
         'usuario del autor y una marca de tiempo del servidor. Los '
-        'comentarios son de solo añadidos y se muestran del más reciente al '
-        'más antiguo. Una vez publicado, un comentario no puede editarse ni '
-        'eliminarse — las reglas de la base de datos lo rechazan.',
+        'comentarios se muestran del más reciente al más antiguo. Una vez '
+        'publicado, el texto de un comentario nunca puede editarse — pero su '
+        'autor puede eliminar su propio comentario en cualquier momento; '
+        'nadie más puede.',
     'publicTitle': 'Qué es público y qué requiere inicio de sesión',
     'pubReads': '<strong>Público, sin inicio de sesión:</strong> leer '
         'cualquier artefacto y todo su historial de comentarios — en la app, '
@@ -275,11 +278,11 @@ const Map<String, Map<String, String>> loreMessages =
         'el servidor MCP es deliberadamente de solo lectura hasta que '
         'llegue una auténtica autenticación MCP.',
     'seeTitle': 'Quién puede ver lo que escribo',
-    'seeBody': 'Todo lo que publicas es público y permanente. Tus '
+    'seeBody': 'Todo lo que publicas es público. Tus '
         'comentarios muestran tu id de usuario de Firebase (una cadena '
         'opaca — no tu nombre ni tu correo) junto al texto, y ese id lo '
-        'puede leer cualquiera. Los comentarios no se pueden eliminar, así '
-        'que nunca publiques nada que no defenderías en público, ni '
+        'puede cualquiera. Solo tú puedes eliminar tus propios comentarios, '
+        'así que nunca publiques nada que no defenderías en público, ni '
         'secretos, datos personales, ni nada que no tengas derecho a decir.',
     'rateTitle': 'Límites de velocidad',
     'rateBody': 'El endpoint MCP permite <strong>20 solicitudes por segundo '
@@ -400,6 +403,7 @@ const Map<String, Map<String, String>> loreMessages =
     'tryBody': 'Un artefact réel à lire tout de suite : <a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
+    'privacyLink': '<a href="/privacy">Confidentialité</a>',
     'footer': '<a href="/docs">Docs</a> · <a href="/mcp">endpoint MCP</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -431,9 +435,10 @@ const Map<String, Map<String, String>> loreMessages =
     'remarkBody': '<strong>Commentaire</strong> (en anglais, <em>remark</em>) '
         '— un texte attaché à un hash : jusqu\'à 4096 caractères, '
         'l\'identifiant utilisateur de l\'auteur et un horodatage serveur. '
-        'Les commentaires sont en ajout seul et s\'affichent du plus récent '
-        'au plus ancien. Une fois publié, un commentaire ne peut être ni '
-        'modifié ni supprimé — les règles de la base de données le refusent.',
+        'Les commentaires s\'affichent du plus récent au plus ancien. Une '
+        'fois publié, le texte d\'un commentaire ne peut jamais être modifié '
+        '— mais son auteur peut supprimer son propre commentaire à tout '
+        'moment ; personne d\'autre ne le peut.',
     'publicTitle': 'Ce qui est public et ce qui exige une connexion',
     'pubReads': '<strong>Public, sans connexion :</strong> lire n\'importe '
         'quel artefact et tout son historique de commentaires — dans '
@@ -456,11 +461,11 @@ const Map<String, Map<String, String>> loreMessages =
         '— le serveur MCP est délibérément en lecture seule jusqu\'à '
         'l\'arrivée d\'une véritable authentification MCP.',
     'seeTitle': 'Qui peut voir ce que j\'écris',
-    'seeBody': 'Tout ce que vous publiez est public et permanent. Vos '
+    'seeBody': 'Tout ce que vous publiez est public. Vos '
         'commentaires affichent votre identifiant utilisateur Firebase (une '
         'chaîne opaque — ni votre nom ni votre e-mail) à côté du texte, et '
-        'cet identifiant est lisible par tous. Les commentaires ne peuvent '
-        'pas être supprimés : ne publiez donc jamais rien que vous ne '
+        'cet identifiant est lisible par tous. Seul vous pouvez supprimer '
+        'vos propres commentaires : ne publiez donc jamais rien que vous ne '
         'défendriez pas publiquement, ni de secrets, ni de données '
         'personnelles, ni quoi que ce soit que vous n\'avez pas le droit de '
         'dire.',
@@ -584,6 +589,7 @@ const Map<String, Map<String, String>> loreMessages =
     'tryBody': 'Um artefato real que você pode ler agora: <a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
+    'privacyLink': '<a href="/privacy">Privacidade</a>',
     'footer': '<a href="/docs">Documentação</a> · <a '
         'href="/mcp">endpoint MCP</a> · <a href="/llms.txt">llms.txt</a> · '
         '<a href="/.well-known/mcp.json">mcp.json</a>',
@@ -612,10 +618,10 @@ const Map<String, Map<String, String>> loreMessages =
         'agnóstica quanto ao formato.</em>',
     'remarkBody': '<strong>Comentário</strong> (em inglês, <em>remark</em>) '
         '— um texto anexado a um hash: até 4096 caracteres, o id de usuário '
-        'do autor e um carimbo de tempo do servidor. Comentários são somente '
-        'acréscimo e aparecem do mais recente ao mais antigo. Uma vez '
-        'publicado, um comentário não pode ser editado nem excluído — as '
-        'regras do banco de dados o recusam.',
+        'do autor e um carimbo de tempo do servidor. Os comentários '
+        'aparecem do mais recente ao mais antigo. Uma vez publicado, o texto '
+        'de um comentário nunca pode ser editado — mas seu autor pode '
+        'excluir o próprio comentário a qualquer momento; ninguém mais pode.',
     'publicTitle': 'O que é público e o que exige login',
     'pubReads': '<strong>Público, sem login:</strong> ler qualquer artefato '
         'e todo o seu histórico de comentários — no app, pela API REST '
@@ -637,10 +643,11 @@ const Map<String, Map<String, String>> loreMessages =
         '— o servidor MCP é deliberadamente somente leitura até que uma '
         'autenticação MCP de verdade chegue.',
     'seeTitle': 'Quem pode ver o que eu escrevo',
-    'seeBody': 'Tudo que você publica é público e permanente. Seus '
+    'seeBody': 'Tudo que você publica é público. Seus '
         'comentários mostram seu id de usuário do Firebase (uma string '
         'opaca — não seu nome nem seu e-mail) ao lado do texto, e esse id '
-        'pode ser lido por qualquer um. Comentários não podem ser removidos, '
+        'pode ser lido por qualquer um. Somente você pode excluir seus '
+        'próprios comentários, '
         'então nunca publique nada que você não defenderia publicamente, e '
         'nunca publique segredos, dados pessoais ou algo que você não tenha '
         'o direito de dizer.',
@@ -762,6 +769,7 @@ const Map<String, Map<String, String>> loreMessages =
     'tryBody': 'Ein echtes Artefakt, das du jetzt lesen kannst: <a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
+    'privacyLink': '<a href="/privacy">Datenschutz</a>',
     'footer': '<a href="/docs">Doku</a> · <a href="/mcp">MCP-Endpunkt</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -793,9 +801,10 @@ const Map<String, Map<String, String>> loreMessages =
     'remarkBody': '<strong>Kommentar</strong> (im Englischen <em>remark</em>) '
         '— ein Text, der an einen Hash angehängt wird: bis zu 4096 Zeichen, '
         'die Benutzer-ID der Autor:in und ein Server-Zeitstempel. '
-        'Kommentare sind nur anhängbar und werden neueste zuerst angezeigt. '
-        'Ein einmal veröffentlichter Kommentar kann weder bearbeitet noch '
-        'gelöscht werden — die Datenbankregeln verweigern es.',
+        'Kommentare werden neueste zuerst angezeigt. Der Text eines '
+        'Kommentars kann nach dem Veröffentlichen nie bearbeitet werden — '
+        'aber seine Autor:in kann den eigenen Kommentar jederzeit löschen; '
+        'niemand sonst kann das.',
     'publicTitle': 'Was öffentlich ist und was eine Anmeldung verlangt',
     'pubReads': '<strong>Öffentlich, ohne Anmeldung:</strong> jedes '
         'Artefakt und seine gesamte Kommentar-Historie lesen — in der App, '
@@ -817,11 +826,11 @@ const Map<String, Map<String, String>> loreMessages =
         '— der MCP-Server ist bewusst schreibgeschützt, bis eine echte '
         'MCP-Authentifizierung kommt.',
     'seeTitle': 'Wer kann sehen, was ich schreibe',
-    'seeBody': 'Alles, was du veröffentlichtst, ist öffentlich und '
-        'dauerhaft. Deine Kommentare zeigen deine Firebase-Benutzer-ID '
+    'seeBody': 'Alles, was du veröffentlichtst, ist öffentlich. '
+        'Deine Kommentare zeigen deine Firebase-Benutzer-ID '
         '(eine opake Zeichenkette — nicht dein Name oder deine E-Mail) neben '
-        'dem Text, und diese ID kann jede Person lesen. Kommentare können '
-        'nicht entfernt werden, veröffentliche also niemals etwas, das du '
+        'dem Text, und diese ID kann jede Person lesen. Nur du selbst kannst '
+        'deine eigenen Kommentare löschen, veröffentliche also niemals etwas, das du '
         'nicht öffentlich verteidigen würdest, und niemals Geheimnisse, '
         'persönliche Daten oder etwas, das du nicht sagen darfst.',
     'rateTitle': 'Ratenbegrenzung',
@@ -932,6 +941,7 @@ const Map<String, Map<String, String>> loreMessages =
     'tryBody': '一个你现在就能阅读的真实工件：<a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a>'
         '（<code>hello-world.txt</code>）。',
+    'privacyLink': '<a href="/privacy">隐私政策</a>',
     'footer': '<a href="/docs">文档</a> · <a href="/mcp">MCP 端点</a> · <a '
         'href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -950,8 +960,8 @@ const Map<String, Map<String, String>> loreMessages =
         '大小写。对其他哈希格式（SHA-256、BLAKE2、地址式 id）的支持已在计划中；宣传语说'
         '"哈希"，因为这个理念与格式无关。</em>',
     'remarkBody': '<strong>备注（Remark）</strong>——附加在哈希上的评论：文字（最多 4096 '
-        '字符）、作者的用户 id、服务器时间戳。备注只能追加，按最新在前显示。一旦发布，备注'
-        '既不能编辑也不能删除——数据库规则会拒绝。',
+        '字符）、作者的用户 id、服务器时间戳。备注按最新在前显示。一旦发布，备注的文字'
+        '永远不能编辑——但作者本人可以随时删除自己的备注；其他人不能。',
     'publicTitle': '什么是公开的，什么需要登录',
     'pubReads': '<strong>公开、无需登录：</strong>阅读任何工件及其完整备注历史——在应用中、'
         '通过 REST API（<code>GET /v1/artifacts/&lt;md5&gt;</code>、<code>GET '
@@ -968,8 +978,9 @@ const Map<String, Map<String, String>> loreMessages =
     'mcpNote': '通过 MCP 写入<strong>尚不可用</strong>——在真正的 MCP 认证落地之前，MCP '
         '服务器刻意保持只读。',
     'seeTitle': '谁能看到我写的内容',
-    'seeBody': '你发布的一切都是公开且永久的。你的备注会在文字旁显示你的 Firebase 用户 id'
-        '（一个不透明字符串——不是你的姓名或电子邮件），任何人都可以读取该 id。备注无法移除，'
+    'seeBody': '你发布的一切都是公开的。你的备注会在文字旁显示你的 Firebase 用户 id'
+        '（一个不透明字符串——不是你的姓名或电子邮件），任何人都可以读取该 id。只有你自己能'
+        '删除自己的备注，'
         '所以永远不要发布你无法公开辩护的内容，也永远不要发布秘密、个人数据，或你无权说出的'
         '任何内容。',
     'rateTitle': '速率限制',
@@ -1061,6 +1072,7 @@ const Map<String, Map<String, String>> loreMessages =
     'tryBody': 'قطعة حقيقية يمكنك قراءتها الآن: <a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
+    'privacyLink': '<a href="/privacy">سياسة الخصوصية</a>',
     'footer': '<a href="/docs">الوثائق</a> · <a href="/mcp">نقطة MCP</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -1085,8 +1097,9 @@ const Map<String, Map<String, String>> loreMessages =
         'الشعار يقول "تجزئة" لأن الفكرة مستقلة عن الصيغة.</em>',
     'remarkBody': '<strong>الملاحظة (Remark)</strong> — تعليق مرفق بتجزئة: '
         'نص (حتى 4096 حرف)، ومعرف مستخدم المؤلف، وختام زمني من الخادم. '
-        'الملاحظات للإضافة فقط وتُعرض من الأحدث إلى الأقدم. مرة نُشرت، لا '
-        'يمكن تعديل الملاحظة أو حذفها — قواعد قاعدة البيانات ترفض ذلك.',
+        'تُعرض الملاحظات من الأحدث إلى الأقدم. مرة نُشرت، لا يمكن تعديل نص '
+        'الملاحظة أبدًا — لكن يمكن لصاحبها حذف ملاحظته الخاصة في أي وقت؛ لا '
+        'أحد غير ذلك يستطيع.',
     'publicTitle': 'ما هو العام وما يتطلب تسجيل الدخول',
     'pubReads': '<strong>عام، دون تسجيل دخول:</strong> قراءة أي قطعة وتاريخ '
         'ملاحظاتها الكامل — في التطبيق، وعبر واجهة REST API (<code>GET '
@@ -1106,9 +1119,10 @@ const Map<String, Map<String, String>> loreMessages =
     'mcpNote': 'الكتابة عبر MCP <strong>غير متاحة بعد</strong> — خادم MCP '
         'للقراءة فقط عن قصد حتى تتوفر مصادقة MCP مناسبة.',
     'seeTitle': 'من يستطيع رؤية ما أكتب',
-    'seeBody': 'كل ما تنشره عام ودائم. تعرض ملاحظاتك معرف مستخدم Firebase '
+    'seeBody': 'كل ما تنشره عام. تعرض ملاحظاتك معرف مستخدم Firebase '
         'الخاص بك (سلسلة غير مقروءة — ليس اسمك أو بريدك الإلكتروني) بجانب '
-        'النص، ويمكن لأي شخص قراءة ذلك المعرف. لا يمكن إزالة الملاحظات، لا '
+        'النص، ويمكن لأي شخص قراءة ذلك المعرف. يمكنك أنت وحدك حذف ملاحظاتك '
+        'الخاصة، لا '
         'تنشر أبدًا ما لا تستطيع الدفاع عنه علنًا، ولا تنشر أسرارًا أو '
         'بيانات شخصية أو أي شيء لا تملك حق قوله.',
     'rateTitle': 'حدود المعدل',

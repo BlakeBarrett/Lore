@@ -59,6 +59,8 @@ Handler buildLoreServer({
         path == '/docs' ||
         path == '/docs/' ||
         path == '/llms.txt' ||
+        path == '/privacy' ||
+        path == '/privacy/' ||
         path == '/.well-known/mcp.json' ||
         path.startsWith('/v1/');
     // Legacy deep-link shape: /artifact/<md5> -> /<md5> (owner decision
@@ -143,6 +145,8 @@ Router _buildRouter({
   router.get('/docs', docsPage);
   router.get('/docs/', docsPage);
   router.get('/llms.txt', llmsTxt);
+  router.get('/privacy', privacyPage);
+  router.get('/privacy/', privacyPage);
   router.get('/.well-known/mcp.json', mcpWellKnown);
 
   // ------------------------------------------------------------- v1/gate

@@ -81,6 +81,18 @@ Response mcpWellKnown(final Request request) => Response.ok(
       headers: <String, String>{'content-type': 'application/json; charset=utf-8'},
     );
 
+/// `GET /privacy` — the public Privacy Policy (owner decision 2026-12-14).
+/// This is the URL the Google OAuth consent screen and the app's own
+/// drawer link point at; it mirrors the in-app policy screen
+/// (`lib/l10n/app_en.arb`, privacy* keys) — keep the two in sync.
+/// English only for now: legal copy gets published in other languages
+/// once the owner has reviewed translations (the localized server
+/// surfaces carry marketing/docs copy, not this).
+Response privacyPage(final Request request) => Response.ok(
+      _privacyHtml,
+      headers: <String, String>{'content-type': 'text/html; charset=utf-8'},
+    );
+
 // ------------------------------------------------------------------- content
 
 String get _mcpJson => '''
@@ -104,4 +116,88 @@ String get _mcpJson => '''
   "docs": "$kPublicOrigin/docs",
   "llmsTxt": "$kPublicOrigin/llms.txt"
 }
+''';
+
+const String _privacyHtml = r'''
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lore — Privacy Policy</title>
+<meta name="description" content="Lore's privacy policy: what Lore stores about you, why, where, and for how long.">
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 46em; margin: 2em auto; padding: 0 1em;
+         font: 16px/1.6 system-ui, -apple-system, sans-serif; }
+  h1 { font-size: 1.6em; } h2 { margin-top: 2em; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+         font-size: 0.9em; }
+  a { color: #06c; }
+  @media (prefers-color-scheme: dark) { a { color: #6cf; } }
+  .muted { opacity: .75; }
+</style>
+</head>
+<body>
+<h1>Lore — Privacy Policy</h1>
+<p class="muted">Last updated: December 14, 2026</p>
+<p>Lore is a small app for having conversations about files. This policy
+explains what Lore stores about you, why, where, and for how long.</p>
+
+<h2>What we collect</h2>
+<p>When you sign in with Google, Lore receives your name, email address,
+and profile photo from your Google account through Firebase
+Authentication. When you use the app, Lore stores what you post: the file
+metadata you open (the file itself is never uploaded — only its hash and
+name), the remarks you write, and the artifacts you mark as favorites.</p>
+
+<h2>Why we collect it</h2>
+<p>Your account identity is used only to attribute your posts, show you
+your own favorites, and keep your session signed in. Posted remarks and
+favorites exist to be shown to other Lore users — the app's whole purpose
+is a shared conversation around a file.</p>
+
+<h2>Where your data is stored</h2>
+<p>Authentication data lives in Firebase Authentication and your posts
+live in Cloud Firestore, both operated by Google in the Google Cloud
+region selected for this project when its database was created (a choice
+fixed for the life of the project). Lore does not replicate your data to
+any other provider.</p>
+
+<h2>Signing in with Google</h2>
+<p>Sign-in is handled by Google via Firebase Authentication. When you
+sign in, Google shares your name, email address, and profile photo with
+Lore; your Google password is never visible to Lore. Your avatar is your
+Google profile photo; if it is unavailable, a Gravatar image derived from
+your email address is shown instead.</p>
+
+<h2>How long we keep it</h2>
+<p>Your account and its favorites exist until you delete your account
+(menu → Delete account), which removes your sign-in credentials and all
+of your favorites. Remarks: once posted, a remark can never be edited.
+You may delete your own remarks at any time; nobody else can.
+IMPORTANT: if you delete your account, remarks you posted are NOT deleted
+with it — they remain publicly visible, attributed to your account's user
+ID, after your account is gone.</p>
+
+<h2>No ads, no third-party analytics</h2>
+<p>Lore shows no ads and runs no third-party analytics or tracking
+scripts. The operator may add crash reporting (Firebase Crashlytics) to
+collect technical error reports — device and stack-trace information, not
+your posts or browsing — when that service is enabled.</p>
+
+<h2>Security</h2>
+<p>Lore's database enforces access rules on every read and write:
+favorites are readable and deletable only by their owner, remarks can
+only be posted under your own identity and deleted only by their author,
+and the app's keys are restricted to this site. No system is perfect, so
+please treat anything you post as public.</p>
+
+<h2>Contact</h2>
+<p>Questions about this policy or your data: contact the site operator at
+<a href="mailto:blake.dude@gmail.com">blake.dude@gmail.com</a>.</p>
+
+<p class="muted"><a href="/">Home</a> · <a href="/docs">Docs</a></p>
+</body>
+</html>
 ''';

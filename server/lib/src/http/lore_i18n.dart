@@ -179,7 +179,7 @@ String landingHtmlFor(final String tag) {
         ${m['tryBody']}
       </p>
       <p class="muted">
-        ${m['footer']}
+        ${m['footer']} · ${m['privacyLink']}
       </p>
     </div>''';
 }
@@ -273,7 +273,7 @@ lore add-remark &lt;md5&gt; "where this came from, what it is"</pre>
         \\"timestamp\\":\\"2026-12-13T08:25:45.541Z\\"}]}"}],
     "isError":false}}</pre>
 
-<p class="muted">${m['machineFooter']}</p>
+<p class="muted">${m['machineFooter']} · ${m['privacyLink']}</p>
 </body>
 </html>
 ''';

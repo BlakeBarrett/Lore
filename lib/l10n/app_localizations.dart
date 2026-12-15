@@ -409,7 +409,7 @@ abstract class AppLocalizations {
   /// Privacy policy: retention, including the plain disclosure that posted remarks are permanent and survive account deletion
   ///
   /// In en, this message translates to:
-  /// **'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited or deleted — by anyone, including you; the database rules refuse it. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account\'s user ID, after your account is gone.'**
+  /// **'Your account and its favorites exist until you delete your account (menu → Delete account), which removes your sign-in credentials and all of your favorites. Remarks: once posted, a remark can never be edited. You may delete your own remarks at any time; nobody else can. IMPORTANT: if you delete your account, remarks you posted are NOT deleted with it — they remain publicly visible, attributed to your account\'s user ID, after your account is gone.'**
   String get privacyRetentionBody;
 
   /// Privacy policy: heading for the ads/analytics section
@@ -433,7 +433,7 @@ abstract class AppLocalizations {
   /// Privacy policy: security posture (Firestore security rules)
   ///
   /// In en, this message translates to:
-  /// **'Lore\'s database enforces access rules on every read and write: favorites are readable and deletable only by their owner, remarks can only be posted under your own identity, and the app\'s keys are restricted to this site. No system is perfect, so please treat anything you post as public.'**
+  /// **'Lore\'s database enforces access rules on every read and write: favorites are readable and deletable only by their owner, remarks can only be posted under your own identity and deleted only by their author, and the app\'s keys are restricted to this site. No system is perfect, so please treat anything you post as public.'**
   String get privacySecurityBody;
 
   /// Privacy policy: heading for the contact section

@@ -50,6 +50,7 @@ export 'src/http/public_surface.dart'
         docsPage,
         llmsTxt,
         mcpWellKnown,
+        privacyPage,
         localeOf,
         kPublicOrigin,
         kTagline,

@@ -85,58 +85,29 @@ Required because `where artifactMd5 == X` + `orderBy createdAt DESCENDING` is an
 
 ---
 
-## 4. Firestore Security Rules (paste into **Databases & Storage → Firestore → Rules**, then **Publish**; or `firestore.rules` + `firebase deploy --only firestore:rules`)
+## 4. Firestore Security Rules
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
+The repo file [`firestore.rules`](../firestore.rules) is the source of
+truth — deploy it with `firebase deploy --only firestore:rules` (the way
+it has shipped since 2026-12-12; console paste is only a fallback).
+Current policy (owner decisions 2026-12-12/13):
 
-    // artifacts: doc id = md5; app upserts via set(). Read-only delete: none needed.
-    match /artifacts/{artifactId} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null;   // md5 is content-addressed; no owner field
-      allow delete: if false;
-    }
+- **Artifacts**: reads PUBLIC (anyone can read an artifact's record —
+  Lore's value is shared knowledge); create requires sign-in; update and
+  delete denied outright (immutable, no renames or re-pointing).
+- **Remarks**: reads PUBLIC; create requires sign-in and the doc must be
+  stamped with the creator's uid (`createsOwnDoc()` also blocks writing
+  under someone else's uid); update denied for everyone (a remark's text
+  never changes); **delete allowed only by the author**
+  (`isOwner()` — owner decision 2026-12-13, second policy pass: remarks
+  are permanent to everyone except the poster).
+- **Favorites**: strictly per-user for read/create/delete; update denied.
 
-    // remarks: signed-in users create remarks as themselves; project-wide read
-    // (the app looks remarks up by text across users).
-    match /remarks/{remarkId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.keys().hasAll(['artifactMd5', 'userId', 'text']);
-      allow update: if false;
-
-      // Option A (keeps current client working): the client deletes a remark by
-      // querying `where(text == X).limit(1)` with no userId filter, so any
-      // authenticated user could delete anyone's remark. Ship this only as a
-      // stopgap; it is exactly the abuse surface rules exist to close.
-      allow delete: if request.auth != null;
-
-      // Option B (recommended, tiny client change): add
-      //   .where('userId', isEqualTo: user.uid)
-      // to the delete-lookup query, then tighten to:
-      // allow delete: if request.auth != null
-      //   && resource.data.userId == request.auth.uid;
-    }
-
-    // favorites: strictly per-user (app already always filters userId == self,
-    // so the userId-scoped read below never breaks a query).
-    match /favorites/{favoriteId} {
-      allow read: if request.auth != null
-        && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null
-        && request.resource.data.userId == request.auth.uid;
-      allow delete: if request.auth != null
-        && resource.data.userId == request.auth.uid;
-      allow update: if false;
-    }
-  }
-}
-```
-
-Notes: `request.resource.data` = proposed doc, `resource.data` = existing doc. Rule `read` is evaluated per candidate doc, so any query must be provably within its allowed set (that's why the favorites rule pairs with the always-`userId==self` client queries). The `where(text == X)` remarks lookup works under `allow read: if request.auth != null` since it's unconditional for authed users. Field-name caveat: Firestore rejects **leading `_` field names** — your current fields are fine.
+Notes: `request.resource.data` = proposed doc, `resource.data` = existing
+doc. Rule `read` is evaluated per candidate doc, so any query must be
+provably within its allowed set (that's why the favorites rule pairs with
+the always-`userId==self` client queries). Field-name caveat: Firestore
+rejects **leading `_` field names** — current fields are fine.
 
 ---
 

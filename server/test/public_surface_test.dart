@@ -88,6 +88,58 @@ void main() {
     });
   });
 
+  group('/privacy', () {
+    test('200 HTML policy page with the real retention semantics',
+        () async {
+      final response = await get('/privacy');
+      expect(response.statusCode, 200);
+      expect(response.headers['content-type'], startsWith('text/html'));
+      final body = await response.readAsString();
+      // The policy must state the deployed rules truthfully (owner
+      // decision 2026-12-13): remarks are never editable, the author may
+      // delete their own, account deletion does NOT remove remarks.
+      expect(body, contains('can never be edited'));
+      expect(body, contains('You may delete your own remarks at any time'));
+      expect(body, contains('remarks you posted are NOT deleted'));
+      // The content invariant, verbatim from the product promise.
+      expect(body, contains('the file itself is never uploaded'));
+      // A real contact, not the in-app placeholder.
+      expect(body, contains('blake.dude@gmail.com'));
+      expect(body, isNot(contains('OWNER CONTACT EMAIL')));
+    });
+
+    test('/privacy/ (trailing slash) serves the same page', () async {
+      final response = await get('/privacy/');
+      expect(response.statusCode, 200);
+      expect(await response.readAsString(), contains('Privacy Policy'));
+    });
+  });
+
+  group('/docs deletion semantics', () {
+    test('every locale states author-only remark deletion', () async {
+      // Pins the owner policy (2026-12-13 second pass): remarks are
+      // immutable to everyone EXCEPT their author, who may delete.
+      const stems = <String, String>{
+        'en': 'its author may delete their own remark',
+        'es': 'su autor puede eliminar su propio comentario',
+        'fr': 'son auteur peut supprimer son propre commentaire',
+        'pt-BR': 'seu autor pode excluir o próprio comentário',
+        'de': 'seine Autor:in kann den eigenen Kommentar jederzeit löschen',
+        'zh': '作者本人可以随时删除自己的备注',
+        'ar': 'يمكن لصاحبها حذف ملاحظته الخاصة',
+      };
+      for (final entry in stems.entries) {
+        final response = await handler(Request('GET',
+            Uri.parse('http://localhost/docs?lang=${entry.key}')));
+        final body = await response.readAsString();
+        expect(body, contains(entry.value), reason: entry.key);
+        // And never the old deny-everything claim.
+        expect(body, isNot(contains('neither edited nor deleted')),
+            reason: entry.key);
+      }
+    });
+  });
+
   test('the public surface is never swallowed by the SPA fallback',
       () async {
     // staticDir configured but absent: `/` answers the dev hint (503) —
@@ -97,7 +149,12 @@ void main() {
         api: api,
         tokenVerifier: UnconfiguredTokenVerifier(),
         staticDir: '/definitely-not-here-${DateTime.now().microsecondsSinceEpoch}');
-    for (final path in <String>['/docs', '/llms.txt', '/.well-known/mcp.json']) {
+    for (final path in <String>[
+      '/docs',
+      '/llms.txt',
+      '/privacy',
+      '/.well-known/mcp.json'
+    ]) {
       final response =
           await withStatic(Request('GET', Uri.parse('http://localhost$path')));
       expect(response.statusCode, 200, reason: path);
