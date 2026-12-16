@@ -89,6 +89,12 @@ a rules `match` for `agents` without owner sign-off.
   (`RateLimiter` in `buildLoreServer`).
 - DEPLOYED: dev r14–r23 during development; **prod 2026-12-15** at
   `lore-server-00017-vx7` (image `prod-r15`) from `main-2.0` (`2f06e55`).
+  **2026-12-16 hotfix**: agent/remark creation returned 500 on prod because
+  Firestore commit bodies used `/v1`-prefixed document resource names; fixed
+  in `87b043a` (resource-name root split in both stores) + agent-token form
+  Name/Slug explainer copy in `15397a1`. Deployed to
+  **prod `lore-server-00019-jkv` (`prod-r17`)** and
+  **dev `lore-server-dev-00034-f5h` (`dev-r28`)**, smoke-verified.
   Since the first prod ship (`prod-r13`) the following also reached prod:
   app-shell `Cache-Control: no-cache` (stale-build fix), guest-aware
   drawer (anonymous sessions see sign-in, not account actions), white
