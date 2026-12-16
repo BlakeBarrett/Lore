@@ -15,7 +15,6 @@ import '../mcp/mcp_handler.dart';
 import '../models.dart';
 import '../mcp/rate_limiter.dart';
 import 'errors.dart';
-import 'lore_i18n.dart';
 import 'middleware.dart';
 import 'public_surface.dart';
 
@@ -465,15 +464,14 @@ bool _isRemarkId(final String value) =>
     RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(value);
 
 /// Serves the Flutter web build from [staticDir] with SPA index fallback;
-/// null when the directory does not exist (dev without a build — the
-/// Cascade then answers the app shell URL with a dev hint).
+/// null when the directory does not exist (dev without a build — dispatch
+/// then answers the app shell URL with a dev hint).
 ///
-/// The English landing is prerendered inside `web/index.html` between
-/// `<!--LORE-LANDING-START-->` / `<!--LORE-LANDING-END-->` markers so the
-/// Firebase-Hosting copy of the bundle keeps a no-JS face. For other
-/// locales the server swaps that region for [landingHtmlFor] (owner
-/// decision 2026-12-14); marker-less index.html (tests, older builds)
-/// passes through untouched.
+/// The landing page is NOT part of this shell (owner feedback 2026-12-16):
+/// `/` answers the server-rendered landing directly, and the shell — for
+/// `/app` and `/<md5>` deep links — carries only a quiet branded boot
+/// state (web/index.html `#lore-boot`) while Flutter loads. No prerender,
+/// no per-locale swap.
 /// Web-bundle files whose CONTENT changes on every deploy but whose
 /// FILENAMES are fixed. This bundle's service worker self-unregisters (it
 /// does not cache assets), so nothing revalidates them; without an explicit
@@ -484,7 +482,6 @@ bool _isRemarkId(final String value) =>
 /// unchanged file into a cheap 304. Everything else keeps shelf_static's
 /// default headers.
 const Set<String> _noCacheShellPaths = <String>{
-  '', // root serves index.html
   'index.html',
   'main.dart.js',
   'flutter_service_worker.js',
@@ -505,30 +502,6 @@ Handler? _staticHandler(final String? staticDir, final Logger logger) {
   }
   final files = createStaticHandler(staticDir, defaultDocument: 'index.html');
   final indexPath = '$staticDir/index.html';
-  final localizedCache = <String, String?>{};
-
-  /// index.html with its landing region replaced by the [tag] rendering,
-  /// or null when English, the file is missing, or the markers are absent.
-  String? localizedIndex(final String tag) {
-    if (tag == 'en') return null;
-    if (localizedCache.containsKey(tag)) return localizedCache[tag];
-    final index = File(indexPath);
-    String? result;
-    if (index.existsSync()) {
-      const startMarker = '<!--LORE-LANDING-START-->';
-      const endMarker = '<!--LORE-LANDING-END-->';
-      final src = index.readAsStringSync();
-      final start = src.indexOf(startMarker);
-      final end = src.indexOf(endMarker);
-      if (start >= 0 && end >= start + startMarker.length) {
-        result = '${src.substring(0, start + startMarker.length)}\n      '
-            '${landingHtmlFor(tag)}\n    '
-            '${src.substring(end)}';
-      }
-    }
-    localizedCache[tag] = result;
-    return result;
-  }
 
   return (final Request request) async {
     if (request.method != 'GET' && request.method != 'HEAD') {
@@ -536,32 +509,13 @@ Handler? _staticHandler(final String? staticDir, final Logger logger) {
     }
     final response = await files(request);
     if (response.statusCode != 404 || _looksLikeAsset(request.url.path)) {
-      if (request.url.path.isNotEmpty) {
-        return _shellCached(request.url.path, response);
-      }
-      // Root: localize the prerendered landing for non-English visitors.
-      final localized = localizedIndex(localeOf(request));
-      if (localized == null) return _noCache(response);
-      return Response.ok(utf8.encode(localized), headers: <String, String>{
-        'content-type': 'text/html; charset=utf-8',
-        'vary': 'accept-language',
-        'cache-control': 'no-cache',
-      });
+      return _shellCached(request.url.path, response);
     }
     // SPA deep link (root `/<md5>` hash, /favorites, …): serve index.html so
     // client-side routing owns the path. The X-Robots-Tag is the content
     // fence (owner decision 2026-12-13): robots may crawl the homepage
     // shell only — deep links are noindex even if a JS-rendering bot
     // reaches them (web/robots.txt is the courtesy layer; this is the rule).
-    final localized = localizedIndex(localeOf(request));
-    if (localized != null) {
-      return Response.ok(utf8.encode(localized), headers: <String, String>{
-        'content-type': 'text/html; charset=utf-8',
-        'x-robots-tag': 'noindex, nofollow',
-        'vary': 'accept-language',
-        'cache-control': 'no-cache',
-      });
-    }
     final index = File(indexPath);
     if (!index.existsSync()) return response;
     return Response.ok(index.readAsBytesSync(), headers: <String, String>{

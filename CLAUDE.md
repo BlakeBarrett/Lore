@@ -72,30 +72,39 @@ surface (`/docs`, `/privacy`, GET `/mcp` explainer) wear the Flutter app's
 own palette — deepOrange.shade900 `#BF360C` (`LoreApp.primarySurface`) on
 white, dark mode seeded from deepOrange 300. One stylesheet
 (`kBrandCss` in `server/lib/src/http/lore_i18n.dart`) is the single
-source; `web/index.html`'s prerendered landing mirrors it VERBATIM
-between the LANDING markers. After touching the templates or message
-bundle, regenerate the prerender with `dart run tool/gen_landing.dart`
-(from `server/`) — `lore_i18n_test.dart` pins region == `landingHtmlFor('en')`
-so drift fails CI. Also added: `/.well-known/security.txt` (RFC 9116,
+source. **The landing exists ONLY at `/`** (owner feedback 2026-12-16,
+second pass): the app shell (`web/index.html`, served for `/app` and
+`/<md5>` deep links) must NOT wear the landing while Flutter loads — it
+carries a quiet branded boot state (`#lore-boot`) instead. The old
+prerender-in-index.html + LORE-LANDING markers + `tool/gen_landing.dart`
+mirror mechanism is GONE (deleted); `lore_i18n_test.dart` pins that the
+shell has `#lore-boot` and no landing region. Also:
+`/.well-known/security.txt` (RFC 9116,
 contact mirrors the privacy page — renew `Expires:` annually) and
 localized nav keys (`navDocs`/`navMcp`/`navPrivacy`, plus `navApp`) exposing
 the public surfaces from every page header. The stale "read-only MCP" claim
-in the landing prerender (agent tokens made writes live 2026-12-14) is fixed
-and pinned by a regression test.
+in the landing (agent tokens made writes live 2026-12-14) is fixed and
+pinned by a regression test.
 
 **Root IS the landing (owner brief 2026-12-16, second pass)**: the app
-shell answering `/` meant Flutter booted and retired the prerendered
-landing within a second — owners saw "nothing different" in Safari. Now
+shell answering `/` meant Flutter booted and retired the landing within
+a second — owners saw "nothing different" in Safari. Now
 `GET /` answers the server-rendered full landing document directly
 (`landingPage` in `public_surface.dart`, via `landingPageHtmlFor`),
 `/index.html` 301s to `/`, and the app lives behind `/app` and the
-`/<md5>` deep links (deep-link fallback still swaps the prerender region
-and keeps the noindex fence). The landing carries its own **file-drop
-flow**: embedded blueimp-md5 (MIT, inlined as `_md5LibJs` in
-`lore_i18n.dart`) hashes the dropped file **in the browser** — bytes are
-never uploaded (owner invariant intact) — then navigates to `/<md5>`.
-Edit the landing templates in `lore_i18n.dart` and regenerate the
-prerender; `static_files_test.dart` pins root behavior.
+`/<md5>` deep links (the shell keeps the noindex fence there). The
+landing carries its own **file-drop flow**: embedded blueimp-md5 (MIT,
+inlined as `_md5LibJs` in `lore_i18n.dart`) hashes the dropped file
+**in the browser** — bytes are never uploaded (owner invariant intact) —
+then navigates to `/<md5>?name=<file>`. `static_files_test.dart` pins
+root behavior.
+
+**The shell does not wear the landing (owner feedback 2026-12-16, third
+pass)**: while the app loads at `/app` or a deep link, owners saw the
+"Every hash has a story" landing again as a loading screen. The landing
+exists ONLY at `/` now; `web/index.html` carries a quiet branded boot
+state (`#lore-boot`: wordmark + spinner) that the Flutter app replaces
+on startup.
 
 **First-remark flow (owner P1, 2026-12-16):** an unknown hash must NEVER
 say "No artifact found" — it opens the invitation "Be the first to tell

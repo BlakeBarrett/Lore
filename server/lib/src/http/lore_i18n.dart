@@ -236,7 +236,7 @@ const String kBrandCss = '''
   border-top: 1px solid var(--lore-edge);
 }
 .lore-foot p { margin: 0; }
-/* The prerendered landing sits above the booting app shell. */
+/* The landing leads the page at `/`. */
 #landing { margin-top: 1.2em; }
 @media (prefers-color-scheme: dark) {
   body { background: #1C1210; }

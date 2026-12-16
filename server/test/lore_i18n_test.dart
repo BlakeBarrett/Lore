@@ -183,23 +183,17 @@ void main() {
   });
 
   group('brand identity', () {
-    test('the web/index.html prerender mirrors the landing template '
-        'verbatim', () {
-      // The no-JS face of the bundle (web/index.html between the
-      // LANDING markers) must equal landingHtmlFor('en') exactly —
-      // same brand CSS (kBrandCss), same copy, same write-ability.
-      // Regenerate with `dart run tool/gen_landing.dart` from server/.
+    test('the app shell wears the boot state, not the landing', () {
+      // Owner feedback 2026-12-16: the landing lives at `/`
+      // (server-rendered, directly). web/index.html is the app shell —
+      // it must NOT double as the landing while Flutter loads; it carries
+      // the quiet #lore-boot state instead. (The head meta/og copy may
+      // still carry the tagline — that is link-unfurl metadata, not the
+      // loading screen.)
       final index = File('../web/index.html').readAsStringSync();
-      const startMarker = '<!--LORE-LANDING-START-->';
-      const endMarker = '<!--LORE-LANDING-END-->';
-      final start = index.indexOf(startMarker);
-      final end = index.indexOf(endMarker);
-      expect(start, greaterThan(0));
-      expect(end, greaterThan(start));
-      final region = index
-          .substring(start + startMarker.length, end)
-          .trim();
-      expect(region, landingHtmlFor('en'));
+      expect(index, contains('id="lore-boot"'));
+      expect(index, isNot(contains('LORE-LANDING')));
+      expect(index, isNot(contains('id="landing"')));
     });
 
     test('the brand palette is the Flutter app\'s own', () {
@@ -226,13 +220,12 @@ void main() {
         tokenVerifier: UnconfiguredTokenVerifier(),
         staticDir: (buildDir = Directory.systemTemp.createTempSync('lore_i18n')).path,
       );
+      // The shell no longer carries a prerendered landing (owner feedback
+      // 2026-12-16) — the fixture is just an app shell.
       File('${buildDir.path}/index.html').writeAsStringSync('''
 <!doctype html>
 <html>
 <body>
-<!--LORE-LANDING-START-->
-<div id="landing">ENGLISH LANDING</div>
-<!--LORE-LANDING-END-->
 <div id="app">flutter app</div>
 </body>
 </html>
@@ -314,16 +307,19 @@ void main() {
       expect(await ja.readAsString(), contains('Every hash has a story.'));
     });
 
-    test('deep links keep the prerendered-landing swap and the noindex fence',
+    test('deep links serve the shell as-is with the noindex fence',
         () async {
+      // Owner feedback 2026-12-16: the landing is NOT part of the app
+      // shell anymore — no prerender, no locale swap. The shell carries
+      // only the quiet boot state while Flutter loads.
       final deep = await get('/0123456789abcdef0123456789abcdef',
           acceptLanguage: 'de');
       expect(deep.statusCode, 200);
       expect(deep.headers['x-robots-tag'], 'noindex, nofollow');
+      // Verbatim passthrough: no locale swap, no prerender surgery.
       final body = await deep.readAsString();
-      expect(body, contains('Jeder Hash hat eine Geschichte.'));
-      // Everything outside the markers passes through untouched.
       expect(body, contains('<div id="app">flutter app</div>'));
+      expect(body.trim(), startsWith('<!doctype html>'));
     });
 
     test('marker-less index.html passes through untouched', () async {
