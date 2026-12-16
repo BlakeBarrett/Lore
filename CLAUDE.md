@@ -159,3 +159,8 @@ a rules `match` for `agents` without owner sign-off.
   byte-exact), `?name=` deep-link hint, and the first-remark invitation
   (unknown hash = opening, never "No artifact found"). Owner-validated on
   dev first; prod smoke-verified same day.
+- **2026-12-16 (evening)**: **prod `lore-server-00021-rtb` (`prod-r19`)**
+  from `main-2.0` (`ad118a4`, owner-authorized) — the app shell stopped
+  wearing the landing as a loading screen: `/` is the only landing home
+  (server-rendered), the shell carries the quiet `#lore-boot` state;
+  prerender markers + locale swap + gen_landing tool deleted.
