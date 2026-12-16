@@ -64,12 +64,14 @@ export 'src/http/lore_i18n.dart'
         messagesFor,
         pitchFor,
         landingHtmlFor,
+        landingPageHtmlFor,
         docsHtmlFor,
         llmsTxtFor,
         mcpExplainerHtmlFor;
 export 'src/http/lore_i18n_messages.dart' show loreMessages;
 export 'src/http/public_surface.dart'
     show
+        landingPage,
         docsPage,
         llmsTxt,
         mcpWellKnown,

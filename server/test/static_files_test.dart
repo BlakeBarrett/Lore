@@ -31,10 +31,22 @@ void main() {
   Future<Response> get(final Handler handler, final String path) async =>
       handler(Request('GET', Uri.parse('http://localhost$path')));
 
-  test('serves / with index.html', () async {
+  test('root serves the landing page, not the app shell', () async {
+    // Owner brief 2026-12-16: `/` answers the server-rendered landing
+    // (with the client-side file-drop flow); the app shell only answers
+    // deep links and /app now.
     final response = await get(handlerFor(buildDir.path), '/');
     expect(response.statusCode, 200);
-    expect((await response.readAsString()), contains('Lore'));
+    final body = await response.readAsString();
+    expect(body, contains('Every hash has a story.'));
+    expect(body, contains('lore-drop-status'));
+    expect(body, contains('md5(')); // embedded client-side hash lib.
+  });
+
+  test('/index.html 301s to the canonical home', () async {
+    final response = await get(handlerFor(buildDir.path), '/index.html');
+    expect(response.statusCode, 301);
+    expect(response.headers['location'], '/');
   });
 
   test('serves build assets', () async {
@@ -49,12 +61,11 @@ void main() {
     // change content every deploy, and the bundle's service worker does not
     // cache — so they must revalidate (`no-cache`) or browsers keep serving
     // the pre-deploy build. Versioned assets keep shelf_static defaults.
-    test('the app shell revalidates: / , index.html, main.dart.js, SW',
+    test('the landing and app bundle revalidate: / , main.dart.js, SW',
         () async {
       final handler = handlerFor(buildDir.path);
       for (final path in <String>[
         '/',
-        '/index.html',
         '/main.dart.js',
         '/flutter_service_worker.js',
       ]) {
@@ -150,7 +161,12 @@ void main() {
       () async {
     final missing = '${buildDir.path}_absent';
     final handler = handlerFor(missing);
-    final response = await get(handler, '/');
+    // The landing needs no build — `/` still answers.
+    final home = await get(handler, '/');
+    expect(home.statusCode, 200);
+    expect(await home.readAsString(), contains('Every hash has a story.'));
+    // Shell URLs get the build hint instead of a bare 404.
+    final response = await get(handler, '/app');
     expect(response.statusCode, 503);
     expect((await response.readAsString()), contains('flutter build web'));
     // API still works without the build.

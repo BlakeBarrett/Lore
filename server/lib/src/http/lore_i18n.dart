@@ -257,6 +257,7 @@ String _loreNav(final Map<String, String> m) => '''
       <header class="lore-top">
         <a class="lore-wordmark" href="/">Lore</a>
         <nav class="lore-nav">
+          <a href="/app">${m['navApp']}</a>
           <a href="/docs">${m['navDocs']}</a>
           <a href="/mcp">${m['navMcp']}</a>
           <a href="/privacy">${m['navPrivacy']}</a>
@@ -287,6 +288,9 @@ ${_loreNav(m)}
       <p>
         ${m['lead']}
       </p>
+      <p class="muted">${m['dropHint']}</p>
+      <p id="lore-drop-status" role="status" class="muted"
+         data-hashing="${m['dropHashing']}"></p>
 
       <figure class="lore-card">
         <figcaption>${m['tryTitle']}</figcaption>
@@ -322,6 +326,83 @@ ${_loreNav(m)}
 
 ${_loreFooter('${m['footer']} · ${m['privacyLink']}')}
     </div>''';
+}
+
+/// blueimp-md5 2.19.0 — (c) Sebastian Tschan, MIT License.
+/// Client-side hashing for the landing page's file drop: the file's
+/// bytes NEVER leave the machine (owner invariant, CLAUDE.md) — only
+/// the computed hash navigates. Embedded verbatim (minified) so the
+/// landing keeps its no-build, no-CDN, no-third-party-request face.
+const String _md5LibJs = '!function(n){"use strict";function d(n,t){var r=(65535&n)+(65535&t);return(n>>16)+(t>>16)+(r>>16)<<16|65535&r}function f(n,t,r,e,o,u){return d((u=d(d(t,n),d(e,u)))<<o|u>>>32-o,r)}function l(n,t,r,e,o,u,c){return f(t&r|~t&e,n,t,o,u,c)}function g(n,t,r,e,o,u,c){return f(t&e|r&~e,n,t,o,u,c)}function v(n,t,r,e,o,u,c){return f(t^r^e,n,t,o,u,c)}function m(n,t,r,e,o,u,c){return f(r^(t|~e),n,t,o,u,c)}function c(n,t){var r,e,o,u;n[t>>5]|=128<<t%32,n[14+(t+64>>>9<<4)]=t;for(var c=1732584193,f=-271733879,i=-1732584194,a=271733878,h=0;h<n.length;h+=16)c=l(r=c,e=f,o=i,u=a,n[h],7,-680876936),a=l(a,c,f,i,n[h+1],12,-389564586),i=l(i,a,c,f,n[h+2],17,606105819),f=l(f,i,a,c,n[h+3],22,-1044525330),c=l(c,f,i,a,n[h+4],7,-176418897),a=l(a,c,f,i,n[h+5],12,1200080426),i=l(i,a,c,f,n[h+6],17,-1473231341),f=l(f,i,a,c,n[h+7],22,-45705983),c=l(c,f,i,a,n[h+8],7,1770035416),a=l(a,c,f,i,n[h+9],12,-1958414417),i=l(i,a,c,f,n[h+10],17,-42063),f=l(f,i,a,c,n[h+11],22,-1990404162),c=l(c,f,i,a,n[h+12],7,1804603682),a=l(a,c,f,i,n[h+13],12,-40341101),i=l(i,a,c,f,n[h+14],17,-1502002290),c=g(c,f=l(f,i,a,c,n[h+15],22,1236535329),i,a,n[h+1],5,-165796510),a=g(a,c,f,i,n[h+6],9,-1069501632),i=g(i,a,c,f,n[h+11],14,643717713),f=g(f,i,a,c,n[h],20,-373897302),c=g(c,f,i,a,n[h+5],5,-701558691),a=g(a,c,f,i,n[h+10],9,38016083),i=g(i,a,c,f,n[h+15],14,-660478335),f=g(f,i,a,c,n[h+4],20,-405537848),c=g(c,f,i,a,n[h+9],5,568446438),a=g(a,c,f,i,n[h+14],9,-1019803690),i=g(i,a,c,f,n[h+3],14,-187363961),f=g(f,i,a,c,n[h+8],20,1163531501),c=g(c,f,i,a,n[h+13],5,-1444681467),a=g(a,c,f,i,n[h+2],9,-51403784),i=g(i,a,c,f,n[h+7],14,1735328473),c=v(c,f=g(f,i,a,c,n[h+12],20,-1926607734),i,a,n[h+5],4,-378558),a=v(a,c,f,i,n[h+8],11,-2022574463),i=v(i,a,c,f,n[h+11],16,1839030562),f=v(f,i,a,c,n[h+14],23,-35309556),c=v(c,f,i,a,n[h+1],4,-1530992060),a=v(a,c,f,i,n[h+4],11,1272893353),i=v(i,a,c,f,n[h+7],16,-155497632),f=v(f,i,a,c,n[h+10],23,-1094730640),c=v(c,f,i,a,n[h+13],4,681279174),a=v(a,c,f,i,n[h],11,-358537222),i=v(i,a,c,f,n[h+3],16,-722521979),f=v(f,i,a,c,n[h+6],23,76029189),c=v(c,f,i,a,n[h+9],4,-640364487),a=v(a,c,f,i,n[h+12],11,-421815835),i=v(i,a,c,f,n[h+15],16,530742520),c=m(c,f=v(f,i,a,c,n[h+2],23,-995338651),i,a,n[h],6,-198630844),a=m(a,c,f,i,n[h+7],10,1126891415),i=m(i,a,c,f,n[h+14],15,-1416354905),f=m(f,i,a,c,n[h+5],21,-57434055),c=m(c,f,i,a,n[h+12],6,1700485571),a=m(a,c,f,i,n[h+3],10,-1894986606),i=m(i,a,c,f,n[h+10],15,-1051523),f=m(f,i,a,c,n[h+1],21,-2054922799),c=m(c,f,i,a,n[h+8],6,1873313359),a=m(a,c,f,i,n[h+15],10,-30611744),i=m(i,a,c,f,n[h+6],15,-1560198380),f=m(f,i,a,c,n[h+13],21,1309151649),c=m(c,f,i,a,n[h+4],6,-145523070),a=m(a,c,f,i,n[h+11],10,-1120210379),i=m(i,a,c,f,n[h+2],15,718787259),f=m(f,i,a,c,n[h+9],21,-343485551),c=d(c,r),f=d(f,e),i=d(i,o),a=d(a,u);return[c,f,i,a]}function i(n){for(var t="",r=32*n.length,e=0;e<r;e+=8)t+=String.fromCharCode(n[e>>5]>>>e%32&255);return t}function a(n){var t=[];for(t[(n.length>>2)-1]=void 0,e=0;e<t.length;e+=1)t[e]=0;for(var r=8*n.length,e=0;e<r;e+=8)t[e>>5]|=(255&n.charCodeAt(e/8))<<e%32;return t}function e(n){for(var t,r="0123456789abcdef",e="",o=0;o<n.length;o+=1)t=n.charCodeAt(o),e+=r.charAt(t>>>4&15)+r.charAt(15&t);return e}function r(n){return unescape(encodeURIComponent(n))}function o(n){return i(c(a(n=r(n)),8*n.length))}function u(n,t){return function(n,t){var r,e=a(n),o=[],u=[];for(o[15]=u[15]=void 0,16<e.length&&(e=c(e,8*n.length)),r=0;r<16;r+=1)o[r]=909522486^e[r],u[r]=1549556828^e[r];return t=c(o.concat(a(t)),512+8*t.length),i(c(u.concat(t),640))}(r(n),r(t))}function t(n,t,r){return t?r?u(t,n):e(u(t,n)):r?o(n):e(o(n))}"function"==typeof define&&define.amd?define(function(){return t}):"object"==typeof module&&module.exports?module.exports=t:n.md5=t}(this);';
+
+/// `GET /` — the landing page as a FULL HTML document (owner brief
+/// 2026-12-16, second pass). Root used to serve the app shell with the
+/// landing prerendered inside it, but Flutter booted and retired the
+/// landing within a second (owner report: dev "looked identical" in
+/// Safari). Now root answers this page directly, and it carries the
+/// file-drop flow itself: drop a file, the browser computes its MD5
+/// (blueimp-md5, embedded above), and the page navigates to `/<md5>` —
+/// the app shell for that deep link opens the artifact's history
+/// immediately. The app itself lives behind /app.
+String landingPageHtmlFor(final String tag) {
+  final m = messagesFor(tag);
+  final rtl = _isRtl(tag);
+  return '''
+<!DOCTYPE html>
+<html lang="$tag"${rtl ? ' dir="rtl"' : ''}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lore — ${m['tagline']}</title>
+<meta name="description" content="${m['metaDesc']}">
+<style>
+/* Drop feedback: a dashed brand outline while a file hovers the page. */
+body.lore-dropping { outline: 3px dashed #BF360C; outline-offset: -8px; }
+#lore-drop-status:empty { display: none; }
+</style>
+</head>
+<body>
+${landingHtmlFor(tag)}
+<script>
+/* blueimp-md5 2.19.0 (c) Sebastian Tschan — MIT License. */
+$_md5LibJs
+</script>
+<script>
+/* The file-drop flow (owner brief 2026-12-16): hashing happens HERE,
+   in the browser — the bytes are never uploaded. The navigation target
+   is the artifact deep link, so the app opens straight onto the
+   hash's history. */
+(function () {
+  var status = document.getElementById('lore-drop-status');
+  document.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    document.body.classList.add('lore-dropping');
+  });
+  document.addEventListener('dragleave', function (e) {
+    if (!e.relatedTarget) document.body.classList.remove('lore-dropping');
+  });
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    document.body.classList.remove('lore-dropping');
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (!files || !files.length) return;
+    var file = files[0];
+    status.textContent = status.getAttribute('data-hashing');
+    // Yield a frame so the status paints before the synchronous hash
+    // blocks the tab (large files take a moment).
+    setTimeout(function () {
+      file.arrayBuffer().then(function (buf) {
+        location.assign('/' + md5(buf));
+      }, function () {
+        status.textContent = '';
+      });
+    }, 30);
+  });
+})();
+</script>
+</body>
+</html>
+''';
 }
 
 /// `GET /docs` for [tag].

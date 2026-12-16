@@ -294,43 +294,45 @@ void main() {
           contains('Every hash has a story.'));
     });
 
-    test('root swaps the landing region for non-English locales',
-        () async {
+    test('root serves the localized landing page directly', () async {
+      // Owner brief 2026-12-16: `/` answers the server-rendered landing
+      // (full document, with the file-drop flow), not the app shell.
       final es = await get('/', acceptLanguage: 'es');
       expect(es.statusCode, 200);
       expect(es.headers['vary'], contains('accept-language'));
       var body = await es.readAsString();
       expect(body, contains('Cada hash tiene una historia.'));
+      expect(body, contains('md5(')); // client-side hash lib ships.
       expect(body, isNot(contains('ENGLISH LANDING')));
-      // Everything outside the markers passes through untouched.
-      expect(body, contains('<div id="app">flutter app</div>'));
 
       final en = await get('/');
       body = await en.readAsString();
-      expect(body, contains('ENGLISH LANDING'));
-      expect(en.headers['vary'], isNull);
+      expect(body, contains('Every hash has a story.'));
 
-      // Unsupported locale falls back to the English prerender.
+      // Unsupported locale falls back to the English landing.
       final ja = await get('/', acceptLanguage: 'ja');
-      expect(await ja.readAsString(), contains('ENGLISH LANDING'));
+      expect(await ja.readAsString(), contains('Every hash has a story.'));
     });
 
-    test('root keeps noindex-free behavior; deep links keep noindex',
+    test('deep links keep the prerendered-landing swap and the noindex fence',
         () async {
-      final root = await get('/', acceptLanguage: 'de');
-      expect(root.headers['x-robots-tag'], isNull);
       final deep = await get('/0123456789abcdef0123456789abcdef',
           acceptLanguage: 'de');
       expect(deep.statusCode, 200);
       expect(deep.headers['x-robots-tag'], 'noindex, nofollow');
       final body = await deep.readAsString();
       expect(body, contains('Jeder Hash hat eine Geschichte.'));
+      // Everything outside the markers passes through untouched.
+      expect(body, contains('<div id="app">flutter app</div>'));
     });
 
     test('marker-less index.html passes through untouched', () async {
       File('${buildDir.path}/index.html')
           .writeAsStringSync('<!doctype html><title>Lore</title>');
-      final response = await get('/', acceptLanguage: 'fr');
+      // `/` answers the server-rendered landing now, so the shell
+      // passthrough lives on the deep-link fallback.
+      final response = await get('/0123456789abcdef0123456789abcdef',
+          acceptLanguage: 'fr');
       expect(response.statusCode, 200);
       expect(await response.readAsString(),
           '<!doctype html><title>Lore</title>');

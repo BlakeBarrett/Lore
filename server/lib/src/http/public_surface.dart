@@ -54,6 +54,22 @@ const Map<String, String> _varyAcceptLanguage = <String, String>{
   'vary': 'accept-language',
 };
 
+/// `GET /` — the landing page as a full HTML document (owner brief
+/// 2026-12-16). Root used to serve the app shell with the landing
+/// prerendered inside, but Flutter booted and retired the landing
+/// within a second (owner report: dev "looked identical" in Safari).
+/// Root now answers the branded landing directly — including the
+/// client-side file-drop flow (hash computed in the browser, bytes
+/// never uploaded) — and the app lives behind /app.
+Response landingPage(final Request request) => Response.ok(
+      landingPageHtmlFor(localeOf(request)),
+      headers: <String, String>{
+        'content-type': 'text/html; charset=utf-8',
+        ..._varyAcceptLanguage,
+        'cache-control': 'no-cache',
+      },
+    );
+
 /// `GET /docs` — the real documentation page.
 Response docsPage(final Request request) => Response.ok(
       docsHtmlFor(localeOf(request)),
@@ -162,6 +178,7 @@ String get _privacyHtml => '''
       <header class="lore-top">
         <a class="lore-wordmark" href="/">Lore</a>
         <nav class="lore-nav">
+          <a href="/app">Open the app</a>
           <a href="/docs">Docs</a>
           <a href="/mcp">MCP</a>
           <a href="/privacy">Privacy</a>

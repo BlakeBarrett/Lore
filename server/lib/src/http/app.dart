@@ -81,21 +81,29 @@ Handler buildLoreServer({
     // the old shape was live permanent, even without JS.
     final String? legacy = _legacyArtifactRedirect(path);
     if (legacy != null) return Response.movedPermanently(legacy);
+    // Owner brief 2026-12-16: ROOT IS THE LANDING. The app shell (with
+    // its prerendered landing) used to answer `/`, but Flutter booted
+    // and retired the landing within a second — owners saw "nothing
+    // different" in Safari. `/` now answers the server-rendered
+    // landing page (with the client-side file-drop flow); the app
+    // lives behind /app and the /<md5> deep links. /index.html 301s to
+    // `/` so the shell URL never masquerades as the canonical home.
+    if (path == '/') return landingPage(request);
+    if (path == '/index.html') return Response.movedPermanently('/');
     if (!isApi && staticHandler != null) return staticHandler(request);
     if (!isApi && staticDir != null) {
-      // Dev fallback: build dir configured but absent.
-      if (path == '/') {
-        return Response(
-          503,
-          body: 'No web build in "$staticDir".\n'
-              'Run `flutter build web` in the repo root, then restart with '
-              'STATIC_DIR pointing at build/web (the default in Docker).',
-          headers: <String, String>{
-            'content-type': 'text/plain; charset=utf-8'
-          },
-        );
-      }
-      return Response.notFound('no route');
+      // Dev fallback: build dir configured but absent. `/` already answered
+      // the landing above (it needs no build), so anything left here is an
+      // app-shell URL (deep link, /app) — point the developer at the build.
+      return Response(
+        503,
+        body: 'No web build in "$staticDir".\n'
+            'Run `flutter build web` in the repo root, then restart with '
+            'STATIC_DIR pointing at build/web (the default in Docker).',
+        headers: <String, String>{
+          'content-type': 'text/plain; charset=utf-8'
+        },
+      );
     }
     // /v1/gate is deliberately OUTSIDE the data gate: the web client's lock
     // screen must be able to ask "are we locked, and who is allowed?" before

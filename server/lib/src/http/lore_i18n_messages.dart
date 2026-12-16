@@ -26,6 +26,10 @@ const Map<String, Map<String, String>> loreMessages =
         'uploaded — look it up, and read what people left: where something '
         'came from, what license it carries, who checked it and what is '
         'wrong with it.',
+    'dropHint': 'Drop a file anywhere on this page — Lore computes its '
+        'hash on your machine (the content is never uploaded) and takes '
+        'you straight to that hash\'s history.',
+    'dropHashing': 'Hashing your file…',
     'whyTitle': 'Why you would use it',
     'use1Title': 'Check before you trust.',
     'use1Body': 'You downloaded a script or binary? Look up its hash and '
@@ -57,6 +61,7 @@ const Map<String, Map<String, String>> loreMessages =
     'navDocs': 'Docs',
     'navMcp': 'MCP',
     'navPrivacy': 'Privacy',
+    'navApp': 'Open the app',
     'footer': '<a href="/docs">Docs</a> · <a href="/mcp">MCP endpoint</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -222,6 +227,10 @@ const Map<String, Map<String, String>> loreMessages =
     'lead': 'Calcula un hash en tu máquina — el contenido nunca se sube — '
         'búscalo y lee lo que dejó la gente: de dónde viene, qué licencia '
         'lleva, quién lo revisó y qué tiene de malo.',
+    'dropHint': 'Suelta un archivo en cualquier parte de esta página: '
+        'Lore calcula su hash en tu máquina (el contenido nunca se '
+        'sube) y te lleva directamente al historial de ese hash.',
+    'dropHashing': 'Calculando el hash…',
     'whyTitle': 'Por qué lo usarías',
     'use1Title': 'Comprueba antes de confiar.',
     'use1Body': '¿Descargaste un script o un binario? Busca su hash y lee '
@@ -253,6 +262,7 @@ const Map<String, Map<String, String>> loreMessages =
     'navDocs': 'Docs',
     'navMcp': 'MCP',
     'navPrivacy': 'Privacidad',
+    'navApp': 'Abrir la app',
     'footer': '<a href="/docs">Documentación</a> · <a '
         'href="/mcp">endpoint MCP</a> · <a href="/llms.txt">llms.txt</a> · '
         '<a href="/.well-known/mcp.json">mcp.json</a>',
@@ -430,6 +440,10 @@ const Map<String, Map<String, String>> loreMessages =
         'téléversé — puis cherchez-le et lisez ce que les gens ont écrit : '
         'd\'où vient le fichier, quelle licence il porte, qui l\'a vérifié '
         'et ce qui ne va pas.',
+    'dropHint': 'Déposez un fichier n\'importe où sur cette page — Lore '
+        'calcule son hash sur votre machine (le contenu n\'est jamais '
+        'téléversé) et vous mène directement à l\'historique de ce hash.',
+    'dropHashing': 'Calcul du hash…',
     'whyTitle': 'Pourquoi l\'utiliser',
     'use1Title': 'Vérifiez avant de faire confiance.',
     'use1Body': 'Vous avez téléchargé un script ou un binaire ? Cherchez son '
@@ -462,6 +476,7 @@ const Map<String, Map<String, String>> loreMessages =
     'navDocs': 'Docs',
     'navMcp': 'MCP',
     'navPrivacy': 'Confidentialité',
+    'navApp': 'Ouvrir l\'app',
     'footer': '<a href="/docs">Docs</a> · <a href="/mcp">endpoint MCP</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -644,6 +659,10 @@ const Map<String, Map<String, String>> loreMessages =
     'lead': 'Calcule um hash na sua máquina — o conteúdo nunca é enviado — '
         'pesquise-o e leia o que as pessoas deixaram: de onde vem, qual '
         'licença carrega, quem verificou e o que há de errado.',
+    'dropHint': 'Solte um arquivo em qualquer parte desta página — o Lore '
+        'calcula o hash na sua máquina (o conteúdo nunca é enviado) e '
+        'leva você direto ao histórico desse hash.',
+    'dropHashing': 'Calculando o hash…',
     'whyTitle': 'Por que usar',
     'use1Title': 'Verifique antes de confiar.',
     'use1Body': 'Baixou um script ou binário? Pesquise o hash e leia os '
@@ -675,6 +694,7 @@ const Map<String, Map<String, String>> loreMessages =
     'navDocs': 'Docs',
     'navMcp': 'MCP',
     'navPrivacy': 'Privacidade',
+    'navApp': 'Abrir o app',
     'footer': '<a href="/docs">Documentação</a> · <a '
         'href="/mcp">endpoint MCP</a> · <a href="/llms.txt">llms.txt</a> · '
         '<a href="/.well-known/mcp.json">mcp.json</a>',
@@ -855,6 +875,10 @@ const Map<String, Map<String, String>> loreMessages =
         'nie hochgeladen — schlage ihn nach und lies, was die Menschen '
         'geschrieben haben: woher etwas stammt, welche Lizenz es trägt, wer '
         'es geprüft hat und was daran falsch ist.',
+    'dropHint': 'Zieh eine Datei irgendwo auf diese Seite: Lore berechnet '
+        'ihren Hash auf deinem Rechner (der Inhalt wird nie hochgeladen) '
+        'und führt dich direkt zur Geschichte dieses Hashes.',
+    'dropHashing': 'Hash wird berechnet…',
     'whyTitle': 'Warum du es nutzen solltest',
     'use1Title': 'Prüfen, bevor du vertraust.',
     'use1Body': 'Ein Script oder Binary heruntergeladen? Schlage seinen Hash '
@@ -886,6 +910,7 @@ const Map<String, Map<String, String>> loreMessages =
     'navDocs': 'Doku',
     'navMcp': 'MCP',
     'navPrivacy': 'Datenschutz',
+    'navApp': 'App öffnen',
     'footer': '<a href="/docs">Doku</a> · <a href="/mcp">MCP-Endpunkt</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -1065,6 +1090,9 @@ const Map<String, Map<String, String>> loreMessages =
         '或代币留下永久备注与评论——而内容对我们始终不可知。',
     'lead': '在你的机器上计算哈希——内容本身永远不会上传——然后查询它，阅读人们留下的'
         '内容：它来自哪里、携带什么许可证、谁检查过它、有什么毛病。',
+    'dropHint': '将文件拖到本页任意位置——Lore 在你的机器上计算哈希'
+        '（内容永不上传），并直接带你进入该哈希的历史。',
+    'dropHashing': '正在计算哈希…',
     'whyTitle': '为什么要用它',
     'use1Title': '先查验，再信任。',
     'use1Body': '下载了脚本或二进制文件？查询它的哈希，阅读评论里关于这个文件真实面目的说明。',
@@ -1090,6 +1118,7 @@ const Map<String, Map<String, String>> loreMessages =
     'navDocs': '文档',
     'navMcp': 'MCP',
     'navPrivacy': '隐私',
+    'navApp': '打开应用',
     'footer': '<a href="/docs">文档</a> · <a href="/mcp">MCP 端点</a> · <a '
         'href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -1205,6 +1234,10 @@ const Map<String, Map<String, String>> loreMessages =
     'lead': 'احسب تجزئة على جهازك — المحتوى نفسه لا يُرفع أبدًا — وابحث '
         'عنها، واقرأ ما تركه الناس: من أين جاء، وما الترخيص الذي يحمله، ومن '
         'فحصه، وما به من خلل.',
+    'dropHint': 'أفلت ملفًا في أي مكان من هذه الصفحة — يحسب Lore تجزئته '
+        'على جهازك (لا يُرفع المحتوى أبدًا) وينقلك مباشرةً إلى تاريخ هذه '
+        'التجزئة.',
+    'dropHashing': '…يجري حساب تجزئة ملفك',
     'whyTitle': 'لماذا ستستخدمه',
     'use1Title': 'تحقّق قبل أن تثق.',
     'use1Body': 'نزّلت برنامجًا نصيًا أو ملفًا تنفيذيًا؟ ابحث عن تجزئته '
@@ -1235,6 +1268,7 @@ const Map<String, Map<String, String>> loreMessages =
     'navDocs': 'الوثائق',
     'navMcp': 'MCP',
     'navPrivacy': 'الخصوصية',
+    'navApp': 'افتح التطبيق',
     'footer': '<a href="/docs">الوثائق</a> · <a href="/mcp">نقطة MCP</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
