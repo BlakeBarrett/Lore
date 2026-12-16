@@ -10,6 +10,12 @@ import 'package:test/test.dart';
 void main() {
   const project = 'lore-test-project';
   const docs = '/v1/projects/$project/databases/(default)/documents';
+
+  /// Resource-NAME root: commit/write bodies use names WITHOUT the URL
+  /// '/v1' prefix (Firestore 400s on a prefixed name — live prod failure
+  /// 2026-12-16).
+  const resourceDocs =
+      'projects/$project/databases/(default)/documents';
   const md5 = '0123456789abcdef0123456789abcdef';
 
   Map<String, dynamic> str(final String value) =>
@@ -112,7 +118,9 @@ void main() {
       expect(writes, hasLength(2));
       final update =
           (writes[0] as Map<String, dynamic>)['update'] as Map<String, dynamic>;
-      expect(update['name'], startsWith('$docs/remarks/'));
+      // Resource names must NOT carry the URL '/v1' prefix.
+      expect(update['name'], startsWith('$resourceDocs/remarks/'));
+      expect(update['name'], isNot(contains('/v1/')));
       final fields = update['fields'] as Map<String, dynamic>;
       expect(fields['artifactMd5'], <String, dynamic>{'stringValue': md5});
       expect(fields['userId'], <String, dynamic>{'stringValue': 'alice'});
@@ -121,6 +129,8 @@ void main() {
           <String, dynamic>{'exists': false});
       final transform = (writes[1] as Map<String, dynamic>)['transform']
           as Map<String, dynamic>;
+      expect(transform['document'], startsWith('$resourceDocs/remarks/'));
+      expect(transform['document'], isNot(contains('/v1/')));
       expect(
           (transform['fieldTransforms'] as List<dynamic>)
               .cast<Map<String, dynamic>>()

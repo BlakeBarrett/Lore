@@ -280,8 +280,16 @@ class FirestoreAgentStore implements AgentStore {
   static const String _host = 'firestore.googleapis.com';
   static const String _collection = 'agents';
 
+  /// URL path root (REST endpoints are `/v1/...`).
   String get _documentsRoot =>
       '/v1/projects/$projectId/databases/(default)/documents';
+
+  /// Resource-NAME root for commit/write bodies: Firestore document names
+  /// are `projects/.../documents/...` — NO `/v1` prefix (it means the
+  /// server answers 400 "lacks projects at index 0"; caught live on prod
+  /// 2026-12-16 when agent creation failed).
+  String get _resourceRoot =>
+      'projects/$projectId/databases/(default)/documents';
 
   final Map<String, _CachedAccount> _cache = <String, _CachedAccount>{};
 
@@ -324,7 +332,7 @@ class FirestoreAgentStore implements AgentStore {
   }) async {
     validateAgentInput(slug: slug, displayName: displayName);
     final token = generateAgentToken();
-    final name = '$_documentsRoot/$_collection/$slug';
+    final name = '$_resourceRoot/$_collection/$slug';
     final now = DateTime.now().toUtc();
     try {
       await _request('POST', '$_documentsRoot:commit', body: <String, dynamic>{
@@ -396,7 +404,7 @@ class FirestoreAgentStore implements AgentStore {
         'writes': <dynamic>[
           {
             'transform': <String, dynamic>{
-              'document': '$_documentsRoot/$_collection/$slug',
+              'document': '$_resourceRoot/$_collection/$slug',
               'fieldTransforms': <dynamic>[
                 <String, dynamic>{
                   'fieldPath': 'revokedAt',

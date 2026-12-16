@@ -34,8 +34,16 @@ class FirestoreLoreApi implements LoreApi {
 
   static const String _host = 'firestore.googleapis.com';
 
+  /// URL path root (REST endpoints are `/v1/...`).
   String get _documentsRoot =>
       '/v1/projects/$projectId/databases/(default)/documents';
+
+  /// Resource-NAME root for commit/write bodies: Firestore document names
+  /// are `projects/.../documents/...` — NO `/v1` prefix (a prefixed name
+  /// makes Firestore answer 400 "lacks projects at index 0"; same bug as
+  /// FirestoreAgentStore, caught live on prod 2026-12-16).
+  String get _resourceRoot =>
+      'projects/$projectId/databases/(default)/documents';
 
   @override
   Future<Artifact?> loadArtifact(final LoreHash hash) async {
@@ -109,7 +117,7 @@ class FirestoreLoreApi implements LoreApi {
     required final String userId,
     required final String text,
   }) async {
-    final name = '$_documentsRoot/remarks/${generateFirestoreId()}';
+    final name = '$_resourceRoot/remarks/${generateFirestoreId()}';
     final json = await _request('POST', '$_documentsRoot:commit', body: {
       'writes': <dynamic>[
         {

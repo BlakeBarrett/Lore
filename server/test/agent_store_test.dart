@@ -207,7 +207,13 @@ void main() {
             <String, dynamic>{'exists': false});
         final name =
             (write['update'] as Map<String, dynamic>)['name'] as String;
-        expect(name, endsWith('/agents/hermes'));
+        // Resource names carry NO URL '/v1' prefix — a prefixed name made
+        // Firestore answer 400 "lacks projects at index 0" (live prod
+        // failure 2026-12-16: agent creation via the app drawer).
+        expect(
+            name,
+            'projects/p/databases/(default)/documents/'
+            'agents/hermes');
         final fields =
             (write['update'] as Map<String, dynamic>)['fields']
                 as Map<String, dynamic>;
@@ -221,6 +227,32 @@ void main() {
           slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice');
       expect(issued.token, startsWith(kAgentTokenPrefix));
       expect(requests, hasLength(1));
+    });
+
+    test('revoke stamps revokedAt via a transform with a bare resource name',
+        () async {
+      final token = generateAgentToken();
+      final client = MockClient((final http.Request request) async {
+        if (request.url.path.endsWith(':commit')) {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final write =
+              (body['writes'] as List<dynamic>).first as Map<String, dynamic>;
+          final transform =
+              write['transform'] as Map<String, dynamic>;
+          // Same prod lesson as createAgent: NO '/v1' in resource names.
+          expect(
+              transform['document'],
+              'projects/p/databases/(default)/documents/'
+              'agents/hermes');
+          return http.Response('{}', 200);
+        }
+        return http.Response(jsonEncode(agentDoc('hermes',
+            tokenHash: hashAgentToken(token))), 200);
+      });
+      final s = FirestoreAgentStore(projectId: 'p', client: client);
+      final revoked =
+          await s.revokeAgent(slug: 'hermes', ownerUid: 'alice');
+      expect(revoked.revokedAt, isNotNull);
     });
 
     test('createAgent maps a 409 collision', () async {
