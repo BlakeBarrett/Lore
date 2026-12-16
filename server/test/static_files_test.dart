@@ -41,6 +41,11 @@ void main() {
     expect(body, contains('Every hash has a story.'));
     expect(body, contains('lore-drop-status'));
     expect(body, contains('md5(')); // embedded client-side hash lib.
+    // The drop flow must hash FILE BYTES, not text: the embedded lib is
+    // the patched blueimp variant (no UTF-8 pre-encoding in o()) fed a
+    // latin-1 bridge string. Both pins guard the byte-exactness fix.
+    expect(body, contains('String.fromCharCode'));
+    expect(body, isNot(contains('a(n=r(n))')));
   });
 
   test('/index.html 301s to the canonical home', () async {
