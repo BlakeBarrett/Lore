@@ -74,6 +74,7 @@ Handler buildLoreServer({
         path == '/privacy' ||
         path == '/privacy/' ||
         path == '/.well-known/mcp.json' ||
+        path == '/.well-known/security.txt' ||
         path.startsWith('/v1/');
     // Legacy deep-link shape: /artifact/<md5> -> /<md5> (owner decision
     // 2026-12-13: the segment is suppressed). 301 keeps links shared while
@@ -164,6 +165,7 @@ Router _buildRouter({
   router.get('/privacy', privacyPage);
   router.get('/privacy/', privacyPage);
   router.get('/.well-known/mcp.json', mcpWellKnown);
+  router.get('/.well-known/security.txt', securityTxt);
 
   // ------------------------------------------------------------- v1/gate
   // Deployment gate info for the web client's lock screen (owner decision

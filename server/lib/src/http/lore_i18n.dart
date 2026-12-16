@@ -114,27 +114,160 @@ String pitchFor(final String tag) {
 // carry inline HTML — they are constants we author, not user input).
 // Code blocks, URLs and commands are never translated.
 
-const String _landingCss = '''
-        /* Light-mode text color lives HERE, not inline: an inline color
-           would beat the dark-mode override below (inline styles outrank
-           stylesheet rules), leaving #111-on-#111 in dark mode. */
-        #landing { color: #111; }
-        #landing h1 { font-size: 1.7em; margin-bottom: .2em; }
-        #landing .pitch { font-size: 1.15em; }
-        #landing pre { background: rgba(127,127,127,.14); padding: .8em 1em;
-                       border-radius: 8px; overflow-x: auto;
-                       font-family: ui-monospace, Menlo, Consolas, monospace;
-                       font-size: .9em; }
-        #landing code { font-family: ui-monospace, Menlo, Consolas, monospace;
-                        font-size: .9em; }
-        #landing a { color: #06c; }
-        #landing h2 { margin-top: 1.8em; font-size: 1.2em; }
-        #landing .muted { opacity: .75; font-size: .95em; }
-        @media (prefers-color-scheme: dark) {
-          body { background: #111; }
-          #landing { color: #eee; }
-          #landing a { color: #6cf; }
-        }''';
+/// The ONE brand stylesheet shared by every server-rendered HTML surface
+/// and the prerendered landing: `web/index.html` mirrors this block
+/// VERBATIM between its LANDING markers, and `lore_i18n_test.dart` pins
+/// the two together so they cannot drift.
+///
+/// Palette = the Flutter app's own (owner brief 2026-12-16): the app
+/// bar's deepOrange.shade900 `#BF360C` ([LoreApp.primarySurface] — AA
+/// 5.6:1 against white) on paper white with warm neutrals; the dark
+/// scheme seeds from deepOrange 300 `#FF8A65` on a warm near-black.
+/// Type: the system stack — the Privacy page promises no third-party
+/// requests, so no webfonts — with `ui-monospace` reserved for hashes
+/// and commands, the product's actual material rather than decoration.
+/// Everything scopes to `.lore-page` so the landing block can ship
+/// inline inside index.html and retire with the app boot.
+const String kBrandCss = '''
+.lore-page {
+  --lore-brand: #BF360C;
+  --lore-brand-strong: #8C2808;
+  --lore-wash: #FBE9E7;
+  --lore-edge: #EADCD6;
+  --lore-ink: #212121;
+  --lore-ink-soft: #5F5551;
+  max-width: 46em;
+  margin: 0 auto;
+  padding: 0 1.25em 3em;
+  color: var(--lore-ink);
+  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.lore-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3em 1.5em;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 1.1em 0 .9em;
+  border-bottom: 1px solid var(--lore-edge);
+  margin-bottom: 1.6em;
+}
+.lore-wordmark {
+  font-size: 1.25em;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: var(--lore-brand);
+  text-decoration: none;
+}
+.lore-nav { display: flex; gap: 1.2em; font-size: .95em; }
+.lore-page a {
+  color: var(--lore-brand);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.lore-page a:hover, .lore-wordmark:hover { color: var(--lore-brand-strong); }
+.lore-page h1 {
+  font-size: 2.3em;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  margin: .3em 0 .35em;
+}
+.lore-page h2 { font-size: 1.3em; font-weight: 700; margin: 2.2em 0 .5em; }
+.lore-page h3 { font-size: 1.05em; font-weight: 700; margin: 1.6em 0 .4em; }
+.lore-page .pitch { font-size: 1.15em; }
+.lore-page .muted { color: var(--lore-ink-soft); font-size: .92em; }
+.lore-page code, .lore-page pre, .lore-hash {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.lore-page code {
+  font-size: .88em;
+  background: var(--lore-wash);
+  padding: .1em .35em;
+  border-radius: 4px;
+}
+.lore-page pre {
+  direction: ltr;
+  text-align: left;
+  background: var(--lore-wash);
+  border: 1px solid var(--lore-edge);
+  padding: .9em 1.1em;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: .85em;
+  line-height: 1.5;
+}
+.lore-page pre code { background: none; padding: 0; }
+/* Hashes are the product's material: always monospace, always the brand
+   color, and isolated LTR so they read correctly inside RTL prose. */
+.lore-hash {
+  color: var(--lore-brand);
+  direction: ltr;
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+}
+/* The one memorable element: a real artifact with its real first
+   remark — what Lore actually looks like, above the fold. */
+.lore-card {
+  margin: 1.8em 0;
+  background: var(--lore-wash);
+  border: 1px solid var(--lore-edge);
+  border-inline-start: 3px solid var(--lore-brand);
+  border-radius: 10px;
+  padding: 1em 1.25em;
+}
+.lore-card figcaption { font-weight: 700; margin-bottom: .35em; }
+.lore-card p { margin: .35em 0; }
+.lore-card blockquote {
+  margin: .9em 0 0;
+  padding-inline-start: 1em;
+  border-inline-start: 2px solid var(--lore-edge);
+}
+.lore-card blockquote p { font-size: 1.05em; }
+.lore-card blockquote footer {
+  color: var(--lore-ink-soft);
+  font-size: .85em;
+  margin-top: .3em;
+}
+.lore-card blockquote footer code { background: none; padding: 0; }
+.lore-foot {
+  margin-top: 3em;
+  padding-top: 1em;
+  border-top: 1px solid var(--lore-edge);
+}
+.lore-foot p { margin: 0; }
+/* The prerendered landing sits above the booting app shell. */
+#landing { margin-top: 1.2em; }
+@media (prefers-color-scheme: dark) {
+  body { background: #1C1210; }
+  .lore-page {
+    --lore-brand: #FF8A65;
+    --lore-brand-strong: #FFAB91;
+    --lore-wash: rgba(255, 138, 101, .10);
+    --lore-edge: #3E2B24;
+    --lore-ink: #F3E9E6;
+    --lore-ink-soft: #C4B1AA;
+  }
+}''';
+
+/// The shared header: Lore wordmark + the localized nav exposing the
+/// public surface (/docs, /mcp, /privacy). Every HTML page carries it so
+/// the surfaces cover and expose each other.
+String _loreNav(final Map<String, String> m) => '''
+      <header class="lore-top">
+        <a class="lore-wordmark" href="/">Lore</a>
+        <nav class="lore-nav">
+          <a href="/docs">${m['navDocs']}</a>
+          <a href="/mcp">${m['navMcp']}</a>
+          <a href="/privacy">${m['navPrivacy']}</a>
+        </nav>
+      </header>''';
+
+/// The shared footer line (machine-readable links + privacy).
+String _loreFooter(final String line) => '''
+      <footer class="lore-foot">
+        <p class="muted">$line</p>
+      </footer>''';
 
 /// The landing page (the `<div id="landing">` block that
 /// `web/index.html` prerenders for English and the server swaps in for
@@ -143,17 +276,26 @@ String landingHtmlFor(final String tag) {
   final m = messagesFor(tag);
   final rtl = _isRtl(tag);
   return '''
-<div id="landing" style="max-width:44em;margin:2em auto;padding:0 1.25em;font:16px/1.6 system-ui,-apple-system,sans-serif;${rtl ? 'direction:rtl;' : ''}">
-      <style>$_landingCss
-        #landing pre { direction: ltr; text-align: left; }${rtl ? '\n        #landing ul { padding-right: 0; }' : ''}
+<div id="landing" class="lore-page"${rtl ? ' style="direction:rtl"' : ''}>
+      <style>$kBrandCss
       </style>
-      <h1>Lore</h1>
+${_loreNav(m)}
+      <h1>${m['tagline']}</h1>
       <p class="pitch">
-        <strong>${pitchFor(tag)}</strong>
+        <strong>${m['pitchBody']}</strong>
       </p>
       <p>
         ${m['lead']}
       </p>
+
+      <figure class="lore-card">
+        <figcaption>${m['tryTitle']}</figcaption>
+        <p>${m['tryBody']}</p>
+        <blockquote>
+          <p>"First!"</p>
+          <footer>— <code>7rXlnPBWVCbDWRZFFxAhlGaqveg1</code> · 2026-12-13</footer>
+        </blockquote>
+      </figure>
 
       <h2>${m['whyTitle']}</h2>
       <ul>
@@ -178,13 +320,7 @@ String landingHtmlFor(final String tag) {
   }
 }</pre>
 
-      <h2>${m['tryTitle']}</h2>
-      <p>
-        ${m['tryBody']}
-      </p>
-      <p class="muted">
-        ${m['footer']} · ${m['privacyLink']}
-      </p>
+${_loreFooter('${m['footer']} · ${m['privacyLink']}')}
     </div>''';
 }
 
@@ -200,21 +336,10 @@ String docsHtmlFor(final String tag) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${m['docTitle']}</title>
 <meta name="description" content="${m['metaDesc']}">
-<style>
-  :root { color-scheme: light dark; }
-  body { max-width: 46em; margin: 2em auto; padding: 0 1em;
-         font: 16px/1.6 system-ui, -apple-system, sans-serif; }
-  h1 { font-size: 1.6em; } h2 { margin-top: 2em; }
-  code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-              font-size: 0.9em; }
-  pre { background: rgba(127,127,127,.12); padding: .8em 1em; border-radius: 8px;
-        overflow-x: auto; direction: ltr; text-align: left; }
-  a { color: #06c; }
-  @media (prefers-color-scheme: dark) { a { color: #6cf; } }
-  .muted { opacity: .75; }
-</style>
+<style>$kBrandCss</style>
 </head>
-<body>
+<body class="lore-page"${rtl ? ' style="direction:rtl"' : ''}>
+${_loreNav(m)}
 <h1>${m['h1']}</h1>
 <p><strong>${pitchFor(tag)}</strong>
 ${m['introAfter']}</p>
@@ -293,7 +418,7 @@ Authorization: Bearer lore_agent_YOUR-TOKEN
        \\"timestamp\\":\\"2026-12-14T09:00:00.000Z\\"}"}],
     "isError":false}}</pre>
 
-<p class="muted">${m['machineFooter']} · ${m['privacyLink']}</p>
+${_loreFooter('${m['machineFooter']} · ${m['privacyLink']}')}
 </body>
 </html>
 ''';
@@ -339,22 +464,24 @@ ${m['writingNote']}
 String mcpExplainerHtmlFor(final String tag) {
   final m = messagesFor(tag);
   final rtl = _isRtl(tag);
-  return '<!DOCTYPE html>\n<html lang="$tag"${rtl ? ' dir="rtl"' : ''}>\n<head>\n'
-      '<meta charset="utf-8">\n'
-      '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-      '<title>${m['expTitle']}</title>\n'
-      '<style>body{max-width:44em;margin:2em auto;padding:0 1em;'
-      'font:16px/1.6 system-ui,sans-serif}${rtl ? ';direction:rtl' : ''}'
-      '}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;'
-      'font-size:.9em}pre{background:rgba(127,127,127,.12);padding:.8em 1em;'
-      'border-radius:8px;overflow-x:auto;direction:ltr;text-align:left}</style>\n'
-      '</head>\n<body>\n'
-      '<h1>${m['expTitle']}</h1>\n'
-      '<p>${m['expP1']}</p>\n'
-      '<p>${m['expP2']}</p>\n'
-      '<p>${m['expConnectLabel']}</p>\n'
-      '<pre>claude mcp add --transport http lore '
-      'https://loreapp.xyz/mcp</pre>\n'
-      '<p>${m['expDocsLine']}</p>\n'
-      '</body>\n</html>\n';
+  return '''
+<!DOCTYPE html>
+<html lang="$tag"${rtl ? ' dir="rtl"' : ''}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${m['expTitle']}</title>
+<style>$kBrandCss</style>
+</head>
+<body class="lore-page"${rtl ? ' style="direction:rtl"' : ''}>
+${_loreNav(m)}
+<h1>${m['expTitle']}</h1>
+<p>${m['expP1']}</p>
+<p>${m['expP2']}</p>
+<p>${m['expConnectLabel']}</p>
+<pre>claude mcp add --transport http lore https://loreapp.xyz/mcp</pre>
+${_loreFooter('${m['expDocsLine']}')}
+</body>
+</html>
+''';
 }

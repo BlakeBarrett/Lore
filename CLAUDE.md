@@ -65,6 +65,24 @@ project = `lore-5b6b8`). Verified state below.
   which reads the web client from `firebase_options.dart`. Sign-in verified
   working on prod (remarks exist with real userIds).
 
+## Public surface brand identity (2026-12-16)
+
+Owner brief 2026-12-16: the landing page and every server-rendered public
+surface (`/docs`, `/privacy`, GET `/mcp` explainer) wear the Flutter app's
+own palette — deepOrange.shade900 `#BF360C` (`LoreApp.primarySurface`) on
+white, dark mode seeded from deepOrange 300. One stylesheet
+(`kBrandCss` in `server/lib/src/http/lore_i18n.dart`) is the single
+source; `web/index.html`'s prerendered landing mirrors it VERBATIM
+between the LANDING markers. After touching the templates or message
+bundle, regenerate the prerender with `dart run tool/gen_landing.dart`
+(from `server/`) — `lore_i18n_test.dart` pins region == `landingHtmlFor('en')`
+so drift fails CI. Also added: `/.well-known/security.txt` (RFC 9116,
+contact mirrors the privacy page — renew `Expires:` annually) and
+localized nav keys (`navDocs`/`navMcp`/`navPrivacy`) exposing the public
+surfaces from every page header. The stale "read-only MCP" claim in the
+landing prerender (agent tokens made writes live 2026-12-14) is fixed and
+pinned by a regression test.
+
 ## Agent-authored remarks (2026-12-14)
 
 Owner decision 2026-12-14: agents (and API users) can post remarks via

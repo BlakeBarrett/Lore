@@ -114,12 +114,31 @@ void main() {
       // A real contact, not the in-app placeholder.
       expect(body, contains('blake.dude@gmail.com'));
       expect(body, isNot(contains('OWNER CONTACT EMAIL')));
+      // Owner brief 2026-12-16: the policy wears the same brand as the
+      // rest of the public surface and links it.
+      expect(body, contains(kBrandCss));
+      expect(body, contains('href="/docs"'));
     });
 
     test('/privacy/ (trailing slash) serves the same page', () async {
       final response = await get('/privacy/');
       expect(response.statusCode, 200);
       expect(await response.readAsString(), contains('Privacy Policy'));
+    });
+  });
+
+  group('/.well-known/security.txt', () {
+    test('200 plain text with a real contact and canonical URL', () async {
+      final response = await get('/.well-known/security.txt');
+      expect(response.statusCode, 200);
+      expect(
+          response.headers['content-type'], startsWith('text/plain'));
+      final body = await response.readAsString();
+      // RFC 9116 shape: a reachable contact, an expiry, the canonical.
+      expect(body, contains('Contact: mailto:blake.dude@gmail.com'));
+      expect(body, contains('Expires:'));
+      expect(body,
+          contains('Canonical: https://loreapp.xyz/.well-known/security.txt'));
     });
   });
 
@@ -161,7 +180,8 @@ void main() {
       '/docs',
       '/llms.txt',
       '/privacy',
-      '/.well-known/mcp.json'
+      '/.well-known/mcp.json',
+      '/.well-known/security.txt'
     ]) {
       final response =
           await withStatic(Request('GET', Uri.parse('http://localhost$path')));

@@ -92,6 +92,22 @@ Response privacyPage(final Request request) => Response.ok(
       headers: <String, String>{'content-type': 'text/html; charset=utf-8'},
     );
 
+/// `GET /.well-known/security.txt` (RFC 9116) — the conventional address
+/// for security disclosures. Owner brief 2026-12-16 ("any other things
+/// like that we should have"): the standard machine-readable contact
+/// for vulnerability reports, mirroring the policy page's contact.
+Response securityTxt(final Request request) => Response.ok(
+      _securityTxt,
+      headers: <String, String>{'content-type': 'text/plain; charset=utf-8'},
+    );
+
+const String _securityTxt = '''
+Contact: mailto:blake.dude@gmail.com
+Expires: 2027-12-31T00:00:00.000Z
+Preferred-Languages: en, es, fr, pt-BR, de, zh, ar
+Canonical: $kPublicOrigin/.well-known/security.txt
+''';
+
 // ------------------------------------------------------------------- content
 
 String get _mcpJson => '''
@@ -126,7 +142,13 @@ String get _mcpJson => '''
 }
 ''';
 
-const String _privacyHtml = r'''
+/// The policy page, wearing the same brand as every other public surface
+/// ([kBrandCss], owner brief 2026-12-16). The POLICY TEXT is unchanged —
+/// it is the mirror of the in-app screen and its pins live in
+/// public_surface_test.dart. English-only nav is hardcoded (this page is
+/// English-only); the other surfaces use the localized [_loreNav] via
+/// their templates.
+String get _privacyHtml => '''
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -134,19 +156,17 @@ const String _privacyHtml = r'''
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lore — Privacy Policy</title>
 <meta name="description" content="Lore's privacy policy: what Lore stores about you, why, where, and for how long.">
-<style>
-  :root { color-scheme: light dark; }
-  body { max-width: 46em; margin: 2em auto; padding: 0 1em;
-         font: 16px/1.6 system-ui, -apple-system, sans-serif; }
-  h1 { font-size: 1.6em; } h2 { margin-top: 2em; }
-  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-         font-size: 0.9em; }
-  a { color: #06c; }
-  @media (prefers-color-scheme: dark) { a { color: #6cf; } }
-  .muted { opacity: .75; }
-</style>
+<style>$kBrandCss</style>
 </head>
-<body>
+<body class="lore-page">
+      <header class="lore-top">
+        <a class="lore-wordmark" href="/">Lore</a>
+        <nav class="lore-nav">
+          <a href="/docs">Docs</a>
+          <a href="/mcp">MCP</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+      </header>
 <h1>Lore — Privacy Policy</h1>
 <p class="muted">Last updated: December 14, 2026</p>
 <p>Lore is a small app for having conversations about files. This policy
@@ -205,7 +225,9 @@ please treat anything you post as public.</p>
 <p>Questions about this policy or your data: contact the site operator at
 <a href="mailto:blake.dude@gmail.com">blake.dude@gmail.com</a>.</p>
 
-<p class="muted"><a href="/">Home</a> · <a href="/docs">Docs</a></p>
+<footer class="lore-foot">
+        <p class="muted"><a href="/">Home</a> · <a href="/docs">Docs</a></p>
+      </footer>
 </body>
 </html>
 ''';

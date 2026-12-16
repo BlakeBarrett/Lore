@@ -146,6 +146,74 @@ void main() {
             reason: tag);
       }
     });
+
+    test('every HTML surface exposes the public-surface nav', () {
+      // The landing covers and exposes the rest of the public surface
+      // (owner brief 2026-12-16): every page links /docs, /mcp and
+      // /privacy, and the footer/machine lines stay reachable.
+      for (final tag in kSupportedLocales) {
+        for (final page in <String>[
+          landingHtmlFor(tag),
+          docsHtmlFor(tag),
+          mcpExplainerHtmlFor(tag),
+        ]) {
+          expect(page, contains('class="lore-top"'), reason: tag);
+          expect(page, contains('href="/docs"'), reason: tag);
+          expect(page, contains('href="/mcp"'), reason: tag);
+          expect(page, contains('href="/privacy"'), reason: tag);
+        }
+      }
+      expect(docsHtmlFor('en'), contains('href="/llms.txt"'));
+      expect(landingHtmlFor('en'), contains('href="/llms.txt"'));
+    });
+
+    test('no landing or explainer calls the MCP surface read-only', () {
+      // Regression (owner report 2026-12-16): the prerendered landing
+      // kept saying "public, read-only MCP server … no auth" after
+      // agent tokens made lore_post_remark live. Every locale's
+      // marketing surface must state the write path.
+      for (final tag in kSupportedLocales) {
+        final landing = landingHtmlFor(tag);
+        expect(landing, isNot(contains('read-only')), reason: tag);
+        expect(landing, contains('lore_post_remark'), reason: tag);
+        expect(mcpExplainerHtmlFor(tag), contains('lore_post_remark'),
+            reason: tag);
+      }
+    });
+  });
+
+  group('brand identity', () {
+    test('the web/index.html prerender mirrors the landing template '
+        'verbatim', () {
+      // The no-JS face of the bundle (web/index.html between the
+      // LANDING markers) must equal landingHtmlFor('en') exactly —
+      // same brand CSS (kBrandCss), same copy, same write-ability.
+      // Regenerate with `dart run tool/gen_landing.dart` from server/.
+      final index = File('../web/index.html').readAsStringSync();
+      const startMarker = '<!--LORE-LANDING-START-->';
+      const endMarker = '<!--LORE-LANDING-END-->';
+      final start = index.indexOf(startMarker);
+      final end = index.indexOf(endMarker);
+      expect(start, greaterThan(0));
+      expect(end, greaterThan(start));
+      final region = index
+          .substring(start + startMarker.length, end)
+          .trim();
+      expect(region, landingHtmlFor('en'));
+    });
+
+    test('the brand palette is the Flutter app\'s own', () {
+      // LoreApp.primarySurface = deepOrange.shade900 #BF360C
+      // (lib/lore_app.dart). The public surface wears the same color
+      // (owner brief 2026-12-16) — pin the hex so neither side drifts.
+      expect(kBrandCss, contains('#BF360C'));
+      expect(kBrandCss, contains('.lore-page'));
+      for (final tag in kSupportedLocales) {
+        expect(docsHtmlFor(tag), contains(kBrandCss), reason: tag);
+        expect(mcpExplainerHtmlFor(tag), contains(kBrandCss), reason: tag);
+        expect(landingHtmlFor(tag), contains(kBrandCss), reason: tag);
+      }
+    });
   });
 
   group('HTTP surfaces negotiate', () {

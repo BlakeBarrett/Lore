@@ -54,6 +54,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
     'privacyLink': '<a href="/privacy">Privacy</a>',
+    'navDocs': 'Docs',
+    'navMcp': 'MCP',
+    'navPrivacy': 'Privacy',
     'footer': '<a href="/docs">Docs</a> · <a href="/mcp">MCP endpoint</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -247,6 +250,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
     'privacyLink': '<a href="/privacy">Privacidad</a>',
+    'navDocs': 'Docs',
+    'navMcp': 'MCP',
+    'navPrivacy': 'Privacidad',
     'footer': '<a href="/docs">Documentación</a> · <a '
         'href="/mcp">endpoint MCP</a> · <a href="/llms.txt">llms.txt</a> · '
         '<a href="/.well-known/mcp.json">mcp.json</a>',
@@ -453,6 +459,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
     'privacyLink': '<a href="/privacy">Confidentialité</a>',
+    'navDocs': 'Docs',
+    'navMcp': 'MCP',
+    'navPrivacy': 'Confidentialité',
     'footer': '<a href="/docs">Docs</a> · <a href="/mcp">endpoint MCP</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -663,6 +672,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
     'privacyLink': '<a href="/privacy">Privacidade</a>',
+    'navDocs': 'Docs',
+    'navMcp': 'MCP',
+    'navPrivacy': 'Privacidade',
     'footer': '<a href="/docs">Documentação</a> · <a '
         'href="/mcp">endpoint MCP</a> · <a href="/llms.txt">llms.txt</a> · '
         '<a href="/.well-known/mcp.json">mcp.json</a>',
@@ -871,6 +883,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
     'privacyLink': '<a href="/privacy">Datenschutz</a>',
+    'navDocs': 'Doku',
+    'navMcp': 'MCP',
+    'navPrivacy': 'Datenschutz',
     'footer': '<a href="/docs">Doku</a> · <a href="/mcp">MCP-Endpunkt</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -1072,6 +1087,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a>'
         '（<code>hello-world.txt</code>）。',
     'privacyLink': '<a href="/privacy">隐私政策</a>',
+    'navDocs': '文档',
+    'navMcp': 'MCP',
+    'navPrivacy': '隐私',
     'footer': '<a href="/docs">文档</a> · <a href="/mcp">MCP 端点</a> · <a '
         'href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
@@ -1214,6 +1232,9 @@ const Map<String, Map<String, String>> loreMessages =
         'href="/3e25960a79dbc69b674cd4ec67a72c62">3e25960a79dbc69b674cd4ec67a72c62</a> '
         '(<code>hello-world.txt</code>).',
     'privacyLink': '<a href="/privacy">سياسة الخصوصية</a>',
+    'navDocs': 'الوثائق',
+    'navMcp': 'MCP',
+    'navPrivacy': 'الخصوصية',
     'footer': '<a href="/docs">الوثائق</a> · <a href="/mcp">نقطة MCP</a> · '
         '<a href="/llms.txt">llms.txt</a> · <a '
         'href="/.well-known/mcp.json">mcp.json</a>',
