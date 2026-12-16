@@ -150,9 +150,9 @@ a rules `match` for `agents` without owner sign-off.
   drawer (anonymous sessions see sign-in, not account actions), white
   Agent Tokens app-bar title + body-styling polish, and the hash/alias
   work. Smoke-verified on loreapp.xyz. Full MCP OAuth / AP2 remain the
-  endgame for human-scale auth and paid tiers. No agent tokens issued on
-  prod yet — the `agents` collection is empty until the owner issues one
-  (app panel or CLI).
+  endgame for human-scale auth and paid tiers. (Stale claim corrected
+  2026-12-16: the owner HAS issued an agent — `hermes` — via the app
+  panel on 2026-12-16; the `agents` collection is no longer empty.)
 - **2026-12-16 (later)**: **prod `lore-server-00020-ncw` (`prod-r18`)** from
   `main-2.0` (`cf0b5a6`) — the public-surface trio reached prod: branded
   root-is-landing with in-browser file drop (patched blueimp-md5,
@@ -164,3 +164,21 @@ a rules `match` for `agents` without owner sign-off.
   wearing the landing as a loading screen: `/` is the only landing home
   (server-rendered), the shell carries the quiet `#lore-boot` state;
   prerender markers + locale swap + gen_landing tool deleted.
+- **2026-12-16 (Hermes write-failure investigation, `e1a7dcd`)**: the
+  owner's Hermes agent session reported every write 401-ing
+  (`LORE-MCP-BUG.md`, untracked — do NOT commit; parts of its "evidence"
+  were fabricated by the reporting agent: its requestIds appear nowhere
+  in Cloud Logging). Forensics: prod ran correct code; the issued
+  `hermes` agent exists, active, and the server's exact tokenHash
+  lookup resolves it; the real failing requests (Python-urllib,
+  01:16–01:19 UTC) prove the client did NOT send a well-formed
+  `Authorization: Bearer <token>` header. The server's actual fault was
+  diagnosability, now fixed: requireAuth/requireWriter never conflate a
+  wrong-scheme Authorization header with a missing one (401
+  `invalid_token` naming the Bearer requirement instead), and MCP
+  write-tool auth errors carry the REASON + `[code=… requestId=…]` for
+  log correlation. **Deployed dev `lore-server-dev-00041-lgh`
+  (`dev-r34`)**; prod pending owner authorization. NOTE: on **dev**,
+  `/v1` is wrapped by the human uid gate (DEV_ALLOWED_UIDS), so agent
+  REST writes 401 there regardless of token validity — `/mcp` is exempt
+  (owner decision 2026-12-14). Prod has no gate; agent writes work.
