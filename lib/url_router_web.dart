@@ -16,6 +16,10 @@ class WebArtifactUrlRouter implements ArtifactUrlRouter {
       parseArtifactPath(web.window.location.pathname);
 
   @override
+  String? fileNameInCurrentLocation() =>
+      parseNameParam(web.window.location.search);
+
+  @override
   void pushArtifact(final String md5) {
     web.window.history.pushState(null, '', artifactPath(md5));
   }

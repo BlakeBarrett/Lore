@@ -125,6 +125,14 @@
     "@artifactNotFound": {
         "description": "Message shown when an explicit MD5 search finds no artifact"
     },
+    "beTheFirstTitle": "Be the first to tell this story",
+    "@beTheFirstTitle": {
+        "description": "Invitation headline when a hash has no artifact yet — an unknown hash is an opening, not a dead end"
+    },
+    "beTheFirstBody": "Nothing is recorded for this hash yet. Write the first remark and this artifact's history begins here — the record is created by your remark.",
+    "@beTheFirstBody": {
+        "description": "Invitation body under beTheFirstTitle; explains the first remark mints the artifact record"
+    },
     "signInToFavorites": "Please sign in to favorite artifacts.",
     "@signInToFavorites": {
         "description": "Feedback when a signed-out user taps the favorite toggle"

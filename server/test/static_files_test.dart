@@ -46,6 +46,10 @@ void main() {
     // latin-1 bridge string. Both pins guard the byte-exactness fix.
     expect(body, contains('String.fromCharCode'));
     expect(body, isNot(contains('a(n=r(n))')));
+    // The drop navigates with the filename hint so the first-remark mint
+    // records a real name (owner brief 2026-12-16, P1 follow-up).
+    expect(body, contains('?name='));
+    expect(body, contains('encodeURIComponent(file.name)'));
   });
 
   test('/index.html 301s to the canonical home', () async {

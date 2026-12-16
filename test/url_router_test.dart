@@ -12,14 +12,18 @@ import 'test_utils.dart';
 /// Scriptable router for the scaffold wiring tests: records pushes, serves
 /// a scripted startup location, and fires synthetic pop events.
 class FakeArtifactUrlRouter implements ArtifactUrlRouter {
-  FakeArtifactUrlRouter({this.initialMd5});
+  FakeArtifactUrlRouter({this.initialMd5, this.initialName});
 
   final String? initialMd5;
+  final String? initialName;
   final List<String> pushed = <String>[];
   void Function(String? md5)? _listener;
 
   @override
   String? md5InCurrentLocation() => initialMd5;
+
+  @override
+  String? fileNameInCurrentLocation() => initialName;
 
   @override
   void pushArtifact(final String md5) => pushed.add(md5);
@@ -81,9 +85,23 @@ void main() {
     test('is inert and never names an artifact', () {
       const NullArtifactUrlRouter router = NullArtifactUrlRouter();
       expect(router.md5InCurrentLocation(), isNull);
+      expect(router.fileNameInCurrentLocation(), isNull);
       router.pushArtifact(md5); // no-op, must not throw
       router.onPop((final String? md5) => fail('must never fire'));
       router.dispose();
+    });
+  });
+
+  group('parseNameParam', () {
+    test('reads the landing drop flow\'s filename hint', () {
+      expect(parseNameParam('?name=hello%20world.txt'), 'hello world.txt');
+      expect(parseNameParam('name=report.pdf'), 'report.pdf');
+    });
+
+    test('absent or empty name yields null', () {
+      expect(parseNameParam(''), isNull);
+      expect(parseNameParam('?other=1'), isNull);
+      expect(parseNameParam('?name='), isNull);
     });
   });
 
@@ -169,6 +187,27 @@ void main() {
       await tester.pumpAndSettle();
       // v1 has no "clear selection": the artifact stays visible.
       expect(controller.artifact?.md5sum, md5);
+    });
+
+    testWidgets(
+        "startup on an unseen hash opens the invitation and the landing's "
+        '?name= hint mints the record with the first remark',
+        (final WidgetTester tester) async {
+      repo.artifactToReturn = null; // repo miss for the deep-linked hash
+      const String missMd5 = '0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f';
+      final FakeArtifactUrlRouter router = FakeArtifactUrlRouter(
+          initialMd5: missMd5, initialName: 'dropped.png');
+      await pumpScaffold(tester, router);
+
+      expect(controller.notFoundMd5, missMd5);
+      expect(find.text('Be the first to tell this story'), findsOneWidget);
+
+      await controller.addRemark('First!');
+      await tester.pumpAndSettle();
+
+      expect(controller.notFoundMd5, isNull);
+      expect(repo.savedArtifacts.single.path, 'dropped.png');
+      expect(controller.artifact?.md5sum, missMd5);
     });
   });
 }

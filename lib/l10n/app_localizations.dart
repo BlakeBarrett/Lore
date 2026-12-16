@@ -280,6 +280,18 @@ abstract class AppLocalizations {
   /// **'No artifact with that hash was found.'**
   String get artifactNotFound;
 
+  /// Invitation headline when a hash has no artifact yet — an unknown hash is an opening, not a dead end
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to tell this story'**
+  String get beTheFirstTitle;
+
+  /// Invitation body under beTheFirstTitle; explains the first remark mints the artifact record
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is recorded for this hash yet. Write the first remark and this artifact\'s history begins here — the record is created by your remark.'**
+  String get beTheFirstBody;
+
   /// Feedback when a signed-out user taps the favorite toggle
   ///
   /// In en, this message translates to:

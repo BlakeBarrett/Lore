@@ -136,7 +136,7 @@ void main() {
     });
 
     testWidgets(
-        'an unknown-md5 search renders the not-found notice, no SnackBar',
+        'an unknown-md5 search opens the first-remark invitation, no SnackBar',
         (final WidgetTester tester) async {
       await pumpScaffold(tester);
 
@@ -144,11 +144,15 @@ void main() {
           '000102030405060708090a0b0c0d0e0f'); // valid md5 shape, repo miss
       await tester.pumpAndSettle();
 
-      expect(
-          find.text('No artifact with that hash was found.'), findsOneWidget);
+      // Owner brief 2026-12-16: the dead-end "No artifact" notice is gone;
+      // the invitation is the state (P1 regression pin).
+      expect(find.text('No artifact with that hash was found.'), findsNothing);
+      expect(find.text('Be the first to tell this story'), findsOneWidget);
+      // The hash itself is shown so the visitor knows what they're minting.
+      expect(find.text('000102030405060708090a0b0c0d0e0f'), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
-      // No phantom artifact rendered: onboarding remarks are still the body.
-      expect(find.text('First!'), findsOneWidget);
+      // The invitation replaces the body: no onboarding dummies either.
+      expect(find.text('First!'), findsNothing);
     });
 
     testWidgets(

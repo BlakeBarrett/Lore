@@ -35,10 +35,27 @@ String? parseArtifactPath(final String path) {
 /// The address-bar path that identifies [md5].
 String artifactPath(final String md5) => '/$md5';
 
+/// Parses the `name` query parameter out of a location [search] string
+/// (with or without the leading '?'). The landing page's file-drop flow
+/// appends the dropped file's name to a not-yet-seen hash link
+/// (`/<md5>?name=…`), so the app can mint the artifact record with a real
+/// name when the first remark is written (owner brief 2026-12-16: an
+/// unknown hash is an invitation to remark, not a dead end). Empty or
+/// absent → null. Pure — unit-testable off-web.
+String? parseNameParam(final String search) {
+  final query = search.startsWith('?') ? search.substring(1) : search;
+  final String? name = Uri(query: query).queryParameters['name'];
+  return (name == null || name.isEmpty) ? null : name;
+}
+
 /// Seam for the browser-URL operations the scaffold needs.
 abstract class ArtifactUrlRouter {
   /// The md5 named by the current location, or null.
   String? md5InCurrentLocation();
+
+  /// The `name` query parameter of the current location (the landing
+  /// drop flow's filename hint), or null.
+  String? fileNameInCurrentLocation();
 
   /// Points the address bar at the artifact WITHOUT reloading the page.
   void pushArtifact(final String md5);
@@ -56,6 +73,9 @@ class NullArtifactUrlRouter implements ArtifactUrlRouter {
 
   @override
   String? md5InCurrentLocation() => null;
+
+  @override
+  String? fileNameInCurrentLocation() => null;
 
   @override
   void pushArtifact(final String md5) {}

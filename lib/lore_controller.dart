@@ -211,11 +211,20 @@ class LoreController extends ChangeNotifier {
   int get errorSerial => _errorSerial;
 
   /// MD5 of the most recent explicit hash search that missed the repo, or
-  /// null. The view renders a "not found" notice while this is set — the
-  /// phantom `Artifact(path: '', md5sum: hash)` used to render instead.
-  /// Cleared when any later selection succeeds.
+  /// null. While this is set the view renders the FIRST-REMARK invitation
+  /// (owner brief 2026-12-16: an unknown hash is an opening — "be the
+  /// first to remark" — not a dead-end notice). Cleared when the first
+  /// remark mints the record or any later selection succeeds.
   String? _notFoundMd5;
   String? get notFoundMd5 => _notFoundMd5;
+
+  /// Filename hint for the first-remark flow: the landing page's drop
+  /// navigates to `/<md5>?name=<file>` for a not-yet-seen hash, and the
+  /// scaffold hands that name over here so the first remark mints the
+  /// artifact record with a real name instead of an empty one. Consumed
+  /// (cleared) when the record is created or a selection succeeds.
+  String? _nameHint;
+  set nameHint(final String? value) => _nameHint = value;
 
   /// Generation token for [select]: concurrent selections (rapid search
   /// submissions, a drop racing a picker) can complete out of order, and an
@@ -276,12 +285,15 @@ class LoreController extends ChangeNotifier {
       if (generation != _selectGeneration) return;
       _artifact = artifact;
       _notFoundMd5 = null;
+      _nameHint = null;
       _lastError = null;
     } on ArtifactNotFoundException catch (e) {
-      // Explicit hash miss: a real outcome, not a load failure. Record the
-      // miss for the view's "not found" state; the previously selected
-      // artifact stays untouched.
+      // Explicit hash miss: a real outcome, not a load failure. The miss
+      // IS the first-remark invitation now (owner brief 2026-12-16) —
+      // whatever was on screen steps aside so the invitation owns the
+      // body; the name hint (if any) stays for the first remark.
       if (generation == _selectGeneration) {
+        _artifact = null;
         _notFoundMd5 = e.md5sum;
         _fail(
             'No artifact with that hash was found.', LoreErrorKind.notFound, e);
@@ -354,7 +366,41 @@ class LoreController extends ChangeNotifier {
   /// artifact's remarks. Remarks change only on success. Returns whether the
   /// write succeeded — the remark entry field uses it to decide whether to
   /// clear the user's draft (a failed save must not eat their text).
+  ///
+  /// When the screen is showing the first-remark invitation ([notFoundMd5]
+  /// is set), this is the MINTING write: the artifact record is created
+  /// (create-if-absent, so a racing first remark is a harmless no-op) and
+  /// the remark becomes its opening entry. Owner brief 2026-12-16: an
+  /// unknown hash leads to "be the first to remark", never a dead end.
   Future<bool> addRemark(final String text) async {
+    final freshMd5 = _notFoundMd5;
+    if (freshMd5 != null) {
+      final name = _nameHint ?? '';
+      try {
+        await repo.saveArtifact(Artifact(path: name, md5sum: freshMd5));
+        await repo.saveRemark(
+          remark: text,
+          md5sum: freshMd5,
+          userId: repo.userId,
+        );
+        final remarks = await repo.loadRemarks(md5sum: freshMd5);
+        _artifact = Artifact(path: name, md5sum: freshMd5, remarks: remarks);
+        _notFoundMd5 = null;
+        _nameHint = null;
+        _lastError = null;
+        _notify();
+        return true;
+      } catch (e) {
+        // A rules rejection here is a sign-in problem, not a save failure
+        // (same mapping as select's catch): artifact creation requires
+        // sign-in, and guests hold anonymous sessions.
+        final kind = (e is FirebaseException && e.code == 'permission-denied')
+            ? LoreErrorKind.authRequired
+            : LoreErrorKind.save;
+        _fail('Could not save your remark.', kind, e);
+        return false;
+      }
+    }
     final artifact = _artifact;
     if (artifact == null) return false;
     // Capture the join key up front: every call below targets THIS artifact,

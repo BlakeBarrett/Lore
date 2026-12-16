@@ -97,6 +97,15 @@ never uploaded (owner invariant intact) — then navigates to `/<md5>`.
 Edit the landing templates in `lore_i18n.dart` and regenerate the
 prerender; `static_files_test.dart` pins root behavior.
 
+**First-remark flow (owner P1, 2026-12-16):** an unknown hash must NEVER
+say "No artifact found" — it opens the invitation "Be the first to tell
+this story" (`beTheFirstTitle`/`beTheFirstBody` ARB keys). The landing
+drop appends `?name=<file>` to the deep link; `parseNameParam` +
+`ArtifactUrlRouter.fileNameInCurrentLocation()` carry it; the controller's
+`addRemark` mints the artifact record (create-if-absent, name from the
+hint) when `notFoundMd5` is set — a visit alone creates nothing. Do not
+revert the miss state to a dead-end notice.
+
 ## Agent-authored remarks (2026-12-14)
 
 Owner decision 2026-12-14: agents (and API users) can post remarks via

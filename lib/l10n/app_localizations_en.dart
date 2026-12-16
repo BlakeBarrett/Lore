@@ -104,6 +104,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get artifactNotFound => 'No artifact with that hash was found.';
 
   @override
+  String get beTheFirstTitle => 'Be the first to tell this story';
+
+  @override
+  String get beTheFirstBody =>
+      'Nothing is recorded for this hash yet. Write the first remark and this artifact\'s history begins here — the record is created by your remark.';
+
+  @override
   String get signInToFavorites => 'Please sign in to favorite artifacts.';
 
   @override

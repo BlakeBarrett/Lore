@@ -407,7 +407,10 @@ $_md5LibJs
         for (var i = 0; i < bytes.length; i += 8192) {
           s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
         }
-        location.assign('/' + md5(s));
+        // ?name= carries the dropped file's name so an unknown hash opens
+        // the first-remark invitation and the first remark mints the
+        // artifact record with a real name (owner brief 2026-12-16).
+        location.assign('/' + md5(s) + '?name=' + encodeURIComponent(file.name));
       }, function () {
         status.textContent = '';
       });

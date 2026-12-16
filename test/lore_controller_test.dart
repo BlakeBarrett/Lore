@@ -198,6 +198,75 @@ void main() {
       expect(controller.lastError, isNull);
     });
 
+    test('an unknown hash is the first-remark invitation, not a dead end',
+        () async {
+      // Owner brief 2026-12-16 (P1): dropping a file on the landing and
+      // landing on an unseen hash used to say "No artifact found". The
+      // miss now opens the invitation: visiting alone must NOT mint the
+      // record, and the first remark creates it (with the landing's
+      // ?name= hint) and becomes its opening entry.
+      final repo = FakeLoreRepo(); // no artifact stored
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      await controller.select(knownMd5);
+      expect(controller.notFoundMd5, knownMd5);
+      expect(repo.savedArtifacts, isEmpty); // a visit creates nothing
+
+      controller.nameHint = 'dropped.png';
+      final saved = await controller.addRemark('First!');
+
+      expect(saved, isTrue);
+      expect(controller.notFoundMd5, isNull);
+      expect(controller.artifact?.md5sum, knownMd5);
+      expect(controller.artifact?.path, 'dropped.png');
+      expect(repo.savedArtifacts, hasLength(1));
+      expect(repo.savedArtifacts.single.md5sum, knownMd5);
+      expect(repo.savedRemarks.single.text, 'First!');
+      expect(controller.lastError, isNull);
+    });
+
+    test('a failing first remark keeps the invitation and the draft',
+        () async {
+      final repo = FakeLoreRepo()..throwOnSaveArtifact = StateError('deny');
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      await controller.select(knownMd5);
+      final saved = await controller.addRemark('keep me');
+
+      expect(saved, isFalse);
+      expect(controller.notFoundMd5, knownMd5); // still invited
+      expect(controller.lastError, contains('deny'));
+    });
+
+    test('the first-remark mint mints without a name hint too', () async {
+      final repo = FakeLoreRepo();
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      await controller.select(knownMd5);
+      await controller.addRemark('anonymous opening');
+
+      expect(repo.savedArtifacts.single.path, '');
+      expect(controller.artifact?.md5sum, knownMd5);
+    });
+
+    test('a miss steps aside a previous selection for the invitation',
+        () async {
+      final repo = FakeLoreRepo()..artifactToReturn = knownArtifact;
+      final controller = LoreController(repo: repo);
+      addTearDown(controller.dispose);
+
+      await controller.select(knownMd5); // hit
+      expect(controller.artifact, isNotNull);
+
+      repo.artifactToReturn = null; // the repo now misses everything
+      await controller.select(md5SumFor('never seen')); // miss
+      expect(controller.artifact, isNull); // invitation owns the body
+      expect(controller.notFoundMd5, md5SumFor('never seen'));
+    });
+
     test('select refuses to save an artifact with an empty md5', () async {
       // An '' md5 means hashing failed (or was never done); saving it would
       // create a document every future empty-key lookup collides with.

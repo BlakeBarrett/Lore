@@ -10,6 +10,7 @@ import 'package:lore/lore_app_bar.dart';
 import 'package:lore/lore_controller.dart';
 import 'package:lore/privacy_policy_screen.dart';
 import 'package:lore/repo/firebase_lore_repo.dart';
+import 'package:lore/remark.dart';
 import 'package:lore/remark_entry_widget.dart';
 import 'package:lore/remark_list_widget.dart';
 import 'package:lore/url_router.dart';
@@ -180,8 +181,14 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
     final String? initial = router.md5InCurrentLocation();
     if (initial != null) {
       _lastSyncedMd5 = initial;
+      // The landing page's drop flow appends ?name=<file> when it
+      // navigates to a hash — carry the filename to the controller so a
+      // first remark mints the record with a real name (owner brief
+      // 2026-12-16). Harmless when the hash resolves: the hint is
+      // consumed only by the first-remark path.
+      _controller.nameHint = router.fileNameInCurrentLocation();
       // Fire-and-forget: a miss surfaces through the controller's
-      // not-found state, like any other selection.
+      // first-remark invitation, like any other selection.
       _controller.select(initial);
     }
     router.onPop((final String? md5) {
@@ -347,19 +354,38 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
                     _controller.favorites.contains(artifact),
               ),
               if (_controller.notFoundMd5 != null)
-                // Explicit hash search missed: say so instead of rendering a
-                // nameless phantom artifact. Live region (WCAG 4.1.3) so the
-                // result is announced without a transient SnackBar.
+                // The hash is unknown: this is the FIRST-REMARK invitation
+                // (owner brief 2026-12-16), not a dead-end notice. The
+                // remark field below is live — submitting it mints the
+                // artifact record. Live region (WCAG 4.1.3) so the state
+                // is announced without a transient SnackBar.
                 SliverToBoxAdapter(
                   child: Semantics(
                     liveRegion: true,
-                    label: AppLocalizations.of(context)?.artifactNotFound ??
-                        'No artifact with that hash was found.',
+                    label: AppLocalizations.of(context)?.beTheFirstTitle ??
+                        'Be the first to tell this story',
                     child: ListTile(
-                      leading: const Icon(Icons.search_off),
+                      leading: const Icon(Icons.edit_note),
                       title: Text(
-                        AppLocalizations.of(context)?.artifactNotFound ??
-                            'No artifact with that hash was found.',
+                        AppLocalizations.of(context)?.beTheFirstTitle ??
+                            'Be the first to tell this story',
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppLocalizations.of(context)?.beTheFirstBody ??
+                                'Nothing is recorded for this hash yet.',
+                          ),
+                          const SizedBox(height: 4),
+                          SelectableText(
+                            _controller.notFoundMd5!,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(fontFamily: 'monospace'),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -376,11 +402,17 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
                   ),
                 ),
               RemarkList(
-                remarks: artifact == null
-                    ? localizedOnboardingRemarks(AppLocalizations.of(context)!)
-                    : artifact.remarks,
+                remarks: _controller.notFoundMd5 != null
+                    // First-remark invitation: the thread is genuinely
+                    // empty (that's the point) — no onboarding dummies, and
+                    // the invitation card above already says so.
+                    ? const <Remark>[]
+                    : artifact == null
+                        ? localizedOnboardingRemarks(
+                            AppLocalizations.of(context)!)
+                        : artifact.remarks,
                 userId: repo.userId,
-                emptyMessage: artifact == null
+                emptyMessage: _controller.notFoundMd5 != null || artifact == null
                     ? null
                     : AppLocalizations.of(context)!.noRemarksYet,
                 // Author-only delete (rules enforce authorship server-side);
