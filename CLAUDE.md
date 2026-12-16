@@ -144,3 +144,9 @@ a rules `match` for `agents` without owner sign-off.
   endgame for human-scale auth and paid tiers. No agent tokens issued on
   prod yet — the `agents` collection is empty until the owner issues one
   (app panel or CLI).
+- **2026-12-16 (later)**: **prod `lore-server-00020-ncw` (`prod-r18`)** from
+  `main-2.0` (`cf0b5a6`) — the public-surface trio reached prod: branded
+  root-is-landing with in-browser file drop (patched blueimp-md5,
+  byte-exact), `?name=` deep-link hint, and the first-remark invitation
+  (unknown hash = opening, never "No artifact found"). Owner-validated on
+  dev first; prod smoke-verified same day.
