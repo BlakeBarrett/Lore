@@ -464,8 +464,12 @@ components:
                 - invalid_argument
                 - missing_token
                 - invalid_token
+                - invalid_agent_token
                 - token_expired
                 - auth_unconfigured
+                - agent_store_error
+                - conflict
+                - rate_limited
                 - forbidden
                 - not_found
                 - not_ready

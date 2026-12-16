@@ -139,8 +139,11 @@ Handler buildMcpHandler({
 
     // --- Optional agent identity (write tool only). ---
     // A broken/unknown bearer never blocks the public read tools: it just
-    // means no identity. The write tool reports lookup failures itself.
-    final AgentAccount? agent = await _resolveAgent(request, agents);
+    // means no identity. The write tool reports lookup failures itself —
+    // with the WHY (LORE-MCP-BUG 2026-12-16: a flat "requires an agent
+    // token" left clients unable to tell "never sent" from "sent wrong").
+    final agentResolution = await _resolveAgent(request, agents);
+    final AgentAccount? agent = agentResolution.account;
 
     // --- JSON-RPC envelope. ---
     final raw = await request.readAsString();
@@ -222,6 +225,8 @@ Handler buildMcpHandler({
           params['name']! as String,
           arguments,
           agent: agent,
+          authFailure: agentResolution.failure,
+          requestId: requestIdOf(request),
           agentWriteLimiter: agentWriteLimiter,
         );
         return _jsonRpcHttpResponse(
@@ -337,10 +342,16 @@ class _ToolRegistry {
 
   /// Tool-level outcomes are RESULTS (`content` + `isError`), never
   /// JSON-RPC errors — that is how tool failures reach the model.
+  ///
+  /// [authFailure] explains WHY no agent identity is bound when the write
+  /// tool needs one; [requestId] is appended to auth errors so clients can
+  /// correlate a failure with server logs (LORE-MCP-BUG 2026-12-16).
   Future<Map<String, dynamic>> call(
     final String name,
     final Map<String, dynamic> arguments, {
     final AgentAccount? agent,
+    final AgentAuthFailure authFailure = AgentAuthFailure.none,
+    final String? requestId,
     final RateLimiter? agentWriteLimiter,
   }) async {
     if (name != 'lore_get_artifact' &&
@@ -386,12 +397,12 @@ class _ToolRegistry {
           'remarks': remarks.map((final r) => r.toJson()).toList(),
         });
       }
-      // lore_post_remark — agent identity required.
+      // lore_post_remark — agent identity required. The failure REASON
+      // rides along: "never sent", "wrong scheme", "not an agent token"
+      // and "unknown/revoked" are four different client fixes, and a flat
+      // "requires an agent token" collapsed them into one mystery.
       if (agent == null) {
-        return _toolError(
-            'lore_post_remark requires an agent token: send '
-            '"Authorization: Bearer lore_agent_…" (issue one from your '
-            'Lore profile at https://loreapp.xyz).');
+        return _toolError(authFailureText(authFailure, requestId));
       }
       if (agentWriteLimiter != null &&
           !agentWriteLimiter.allow(agent.slug)) {
@@ -468,31 +479,105 @@ Response? _checkHost(final Request request, final Set<String> allowedHosts,
   return null;
 }
 
-/// The bearer credential from `Authorization`, or null (non-bearer schemes
-/// are ignored — Firebase ID tokens never reach the MCP surface; only agent
-/// tokens do).
-String? _bearerToken(final Request request) {
-  final header = request.headers['authorization'];
-  if (header == null || !header.toLowerCase().startsWith('bearer ')) {
-    return null;
+/// Why a request carries no agent identity — each reason is a DIFFERENT
+/// client-side fix, and the write tool's error says which one it saw
+/// (LORE-MCP-BUG 2026-12-16: a flat "requires an agent token" made
+/// "never sent", "sent without Bearer", "sent a Firebase token" and
+/// "sent an unknown token" indistinguishable).
+enum AgentAuthFailure {
+  /// An agent identity is bound (or the tool needs none).
+  none,
+
+  /// No Authorization header at all.
+  noCredentials,
+
+  /// An Authorization header arrived but not via the Bearer scheme.
+  wrongScheme,
+
+  /// A Bearer token arrived that does not look like a Lore agent token.
+  notAgentToken,
+
+  /// An agent-shaped token arrived that is unknown or revoked.
+  unknownToken,
+
+  /// The agent store could not be reached.
+  storeError,
+}
+
+/// The resolved agent identity plus, when there is none, why.
+class _AgentResolution {
+  _AgentResolution(this.account, {this.failure = AgentAuthFailure.none});
+
+  final AgentAccount? account;
+  final AgentAuthFailure failure;
+}
+
+/// The write tool's auth-error text: actionable guidance for humans/agents
+/// plus a machine-readable `code` and the request's `requestId` so a
+/// client can correlate the failure with server logs (REST-shaped
+/// diagnosability on the MCP surface).
+String authFailureText(
+    final AgentAuthFailure failure, final String? requestId) {
+  final String code;
+  final String guidance;
+  if (failure == AgentAuthFailure.wrongScheme) {
+    code = 'invalid_token';
+    guidance = 'The Authorization header was received but does not use the '
+        'Bearer scheme. Send: Authorization: Bearer lore_agent_…';
+  } else if (failure == AgentAuthFailure.notAgentToken) {
+    code = 'invalid_token';
+    guidance = 'The presented bearer token does not look like a Lore agent '
+        'token (it must start with "lore_agent_"). Issue one from your Lore '
+        'profile at https://loreapp.xyz.';
+  } else if (failure == AgentAuthFailure.unknownToken) {
+    code = 'invalid_agent_token';
+    guidance = 'The presented agent token is unknown or revoked. Issue a '
+        'fresh one from your Lore profile at https://loreapp.xyz.';
+  } else if (failure == AgentAuthFailure.storeError) {
+    code = 'backend_error';
+    guidance = 'The agent store could not be reached; retry the call.';
+  } else {
+    code = 'missing_token';
+    guidance = 'lore_post_remark requires an agent token: send '
+        '"Authorization: Bearer lore_agent_…" (issue one from your Lore '
+        'profile at https://loreapp.xyz).';
   }
-  final token = header.substring(7).trim();
-  return token.isEmpty ? null : token;
+  final correlation =
+      requestId == null ? '' : ' [code=$code requestId=$requestId]';
+  return '$guidance$correlation';
 }
 
 /// Resolves the request's agent identity, if any. ANY failure — no
-/// bearer, wrong prefix, unknown/revoked token, backend error — degrades
-/// to "anonymous": the public read tools must never break because an
-/// optional credential is bad. lore_post_remark then answers its own
-/// tool-level auth error.
-Future<AgentAccount?> _resolveAgent(
+/// bearer, wrong scheme, wrong prefix, unknown/revoked token, backend
+/// error — degrades to "anonymous" WITH the reason recorded: the public
+/// read tools must never break because an optional credential is bad,
+/// and lore_post_remark then answers its own tool-level auth error
+/// explaining exactly what it saw.
+Future<_AgentResolution> _resolveAgent(
     final Request request, final AgentStore agentStore) async {
-  final bearer = _bearerToken(request);
-  if (bearer == null || !looksLikeAgentToken(bearer)) return null;
+  final header = request.headers['authorization'];
+  if (header == null) {
+    return _AgentResolution(null, failure: AgentAuthFailure.noCredentials);
+  }
+  if (!header.toLowerCase().startsWith('bearer ')) {
+    return _AgentResolution(null, failure: AgentAuthFailure.wrongScheme);
+  }
+  final bearer = header.substring(7).trim();
+  if (bearer.isEmpty) {
+    return _AgentResolution(null, failure: AgentAuthFailure.noCredentials);
+  }
+  // Firebase ID tokens never reach the MCP surface; only agent tokens do.
+  if (!looksLikeAgentToken(bearer)) {
+    return _AgentResolution(null, failure: AgentAuthFailure.notAgentToken);
+  }
   try {
-    return await agentStore.resolveActiveByToken(bearer);
+    final account = await agentStore.resolveActiveByToken(bearer);
+    if (account == null) {
+      return _AgentResolution(null, failure: AgentAuthFailure.unknownToken);
+    }
+    return _AgentResolution(account);
   } catch (_) {
-    return null;
+    return _AgentResolution(null, failure: AgentAuthFailure.storeError);
   }
 }
 

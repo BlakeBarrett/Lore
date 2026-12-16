@@ -564,6 +564,84 @@ void main() {
       expect(decoded['text'], contains('lore_agent_'));
     });
 
+    // LORE-MCP-BUG 2026-12-16: the write tool's auth error must say WHICH
+    // credential problem it saw — "never sent", "sent without Bearer",
+    // "sent a non-agent token" and "sent an unknown token" are four
+    // different client fixes, not one mystery.
+    Future<Map<String, dynamic>> rpcRaw(final String authorization) async {
+      final response = await agentHandler(Request(
+        'POST',
+        Uri.parse('http://localhost/mcp'),
+        headers: <String, String>{
+          'content-type': 'application/json',
+          'authorization': authorization,
+        },
+        body: jsonEncode(<String, dynamic>{
+          'jsonrpc': '2.0',
+          'id': 1,
+          'method': 'tools/call',
+          'params': <String, dynamic>{
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{'md5': md5, 'text': 'hello'},
+          },
+        }),
+      ));
+      expect(response.statusCode, 200);
+      return decodeToolResult(
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>);
+    }
+
+    test('the auth error names the credential problem it saw', () async {
+      final wrongScheme = await rpcRaw(agentToken); // bare, no Bearer scheme
+      expect(wrongScheme['isError'], true);
+      expect(wrongScheme['text'], contains('Bearer scheme'),
+          reason: 'wrong scheme must be called out');
+
+      final firebaseShaped = await rpcRaw('Bearer good-alice');
+      expect(firebaseShaped['isError'], true);
+      expect(firebaseShaped['text'], contains('"lore_agent_"'),
+          reason: 'a non-agent bearer must be told the prefix');
+
+      final unknown = await rpcRaw('Bearer ${kAgentTokenPrefix}nope');
+      expect(unknown['isError'], true);
+      expect(unknown['text'], contains('unknown or revoked'));
+
+      final missing = await rpcAgent('tools/call',
+          params: <String, dynamic>{
+        'name': 'lore_post_remark',
+        'arguments': <String, dynamic>{'md5': md5, 'text': 'hello'},
+      });
+      final missingText = decodeToolResult(missing)['text']! as String;
+      expect(missingText, contains('requires an agent token'));
+    });
+
+    test('auth tool errors carry a code and the requestId for correlation',
+        () async {
+      // Same handler behind the requestId middleware, like production.
+      final traced = Pipeline()
+          .addMiddleware(requestId())
+          .addHandler(agentHandler);
+      final response = await traced(Request(
+        'POST',
+        Uri.parse('http://localhost/mcp'),
+        headers: <String, String>{'content-type': 'application/json'},
+        body: jsonEncode(<String, dynamic>{
+          'jsonrpc': '2.0',
+          'id': 7,
+          'method': 'tools/call',
+          'params': <String, dynamic>{
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{'md5': md5, 'text': 'hello'},
+          },
+        }),
+      ));
+      final text =
+          decodeToolResult(jsonDecode(await response.readAsString())
+              as Map<String, dynamic>)['text']! as String;
+      expect(text, contains('code=missing_token'));
+      expect(text, contains('requestId='));
+    });
+
     test('an unknown or revoked bearer never breaks the read tools',
         () async {
       final envelope = await rpcAgent('tools/call',

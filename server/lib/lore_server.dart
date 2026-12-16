@@ -87,7 +87,8 @@ export 'src/mcp/mcp_handler.dart'
         buildMcpHandler,
         kMaxRemarkLength,
         kSupportedProtocolVersions,
-        kServerInstructions;
+        kServerInstructions,
+        AgentAuthFailure;
 export 'src/mcp/rate_limiter.dart' show RateLimiter;
 export 'src/models.dart'
     show Artifact, Remark, LoreHash, HashFormat, kHashAliasMiss;

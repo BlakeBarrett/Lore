@@ -48,11 +48,24 @@ Middleware requireAuth(final TokenVerifier verifier) =>
     (final Handler inner) => (final Request request) async {
           final requestId = requestIdOf(request);
           final header = request.headers['authorization'];
-          if (header == null || !header.toLowerCase().startsWith('bearer ')) {
+          // A present-but-wrong-scheme header must NEVER read as
+          // "missing" (LORE-MCP-BUG 2026-12-16: an agent client sent its
+          // credential without the Bearer scheme and got missing_token,
+          // indistinguishable from sending nothing — undiagnosable).
+          if (header == null) {
             return errorResponse(
               401,
               'missing_token',
               'Authorization: Bearer <Firebase ID token> is required.',
+              requestId,
+            );
+          }
+          if (!header.toLowerCase().startsWith('bearer ')) {
+            return errorResponse(
+              401,
+              'invalid_token',
+              'The Authorization header was received but does not use the '
+              'Bearer scheme. Send: Authorization: Bearer <Firebase ID token>',
               requestId,
             );
           }
@@ -135,12 +148,26 @@ Middleware requireWriter(
     (final Handler inner) => (final Request request) async {
           final requestId = requestIdOf(request);
           final header = request.headers['authorization'];
-          if (header == null || !header.toLowerCase().startsWith('bearer ')) {
+          // Never conflate "no header" with "wrong scheme" (see
+          // requireAuth): the misleading missing_token for a malformed
+          // header is exactly what sent the Hermes agent chasing ghosts
+          // (LORE-MCP-BUG 2026-12-16).
+          if (header == null) {
             return errorResponse(
               401,
               'missing_token',
               'Authorization: Bearer <Firebase ID token | agent token> is '
               'required.',
+              requestId,
+            );
+          }
+          if (!header.toLowerCase().startsWith('bearer ')) {
+            return errorResponse(
+              401,
+              'invalid_token',
+              'The Authorization header was received but does not use the '
+              'Bearer scheme. Send: Authorization: Bearer <Firebase ID '
+              'token | lore_agent_… agent token>',
               requestId,
             );
           }

@@ -34,9 +34,27 @@ void main() {
     expect(body, contains('missing_token'));
   });
 
-  test('wrong scheme → 401', () async {
+  test('wrong scheme → 401 invalid_token naming the Bearer requirement, '
+      'never missing_token', () async {
+    // LORE-MCP-BUG 2026-12-16: a client that sent its credential without
+    // the Bearer scheme used to get missing_token — identical to sending
+    // no header at all — which read as "the server ignored me".
     final response = await call(authorization: 'Basic good-alice');
     expect(response.statusCode, 401);
+    final body = await response.readAsString();
+    expect(body, contains('invalid_token'));
+    expect(body, contains('Bearer scheme'));
+    expect(body, isNot(contains('missing_token')));
+  });
+
+  test('a bare agent token without the Bearer scheme is invalid_token',
+      () async {
+    final response =
+        await call(authorization: '${kAgentTokenPrefix}whatever');
+    expect(response.statusCode, 401);
+    final body = await response.readAsString();
+    expect(body, contains('invalid_token'));
+    expect(body, contains('Bearer scheme'));
   });
 
   test('invalid token → 401 invalid_token, message from the verifier',
@@ -57,5 +75,76 @@ void main() {
         headers: <String, String>{'authorization': 'Bearer x'}));
     expect(response.statusCode, 503);
     expect(await response.readAsString(), contains('auth_unconfigured'));
+  });
+
+  group('requireWriter', () {
+    late InMemoryAgentStore agents;
+    late Handler writerHandler;
+    late String agentToken;
+
+    setUp(() async {
+      agents = InMemoryAgentStore();
+      writerHandler = Pipeline()
+          .addMiddleware(requestId())
+          .addMiddleware(requireWriter(agents, verifier))
+          .addHandler((final Request request) {
+        final identity = writerIdentityOf(request);
+        return Response.ok('${identity.kind.name}|${identity.userId}');
+      });
+      agentToken = (await agents.createAgent(
+              slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice'))
+          .token;
+    });
+
+    Future<Response> call({final String? authorization}) async =>
+        writerHandler(Request(
+          'POST',
+          Uri.parse('http://localhost/v1/anything'),
+          headers: <String, String>{
+            if (authorization != null) 'authorization': authorization,
+          },
+        ));
+
+    test('issued agent token authenticates as agent:<slug>', () async {
+      final response = await call(authorization: 'Bearer $agentToken');
+      expect(response.statusCode, 200);
+      expect(await response.readAsString(), 'agent|agent:hermes');
+    });
+
+    test('Firebase token authenticates as the human', () async {
+      final response = await call(authorization: 'Bearer good-alice');
+      expect(response.statusCode, 200);
+      expect(await response.readAsString(), 'human|alice');
+    });
+
+    test('no header → 401 missing_token', () async {
+      final response = await call();
+      expect(response.statusCode, 401);
+      expect(await response.readAsString(), contains('missing_token'));
+    });
+
+    test('wrong scheme → 401 invalid_token naming the Bearer requirement',
+        () async {
+      // The exact Hermes shape from LORE-MCP-BUG 2026-12-16: credential
+      // sent WITHOUT the Bearer scheme must not read as missing_token.
+      for (final header in <String>[
+        agentToken, // bare agent token, no scheme
+        'Basic $agentToken',
+      ]) {
+        final response = await call(authorization: header);
+        expect(response.statusCode, 401, reason: header);
+        final body = await response.readAsString();
+        expect(body, contains('invalid_token'), reason: header);
+        expect(body, contains('Bearer scheme'), reason: header);
+        expect(body, isNot(contains('missing_token')), reason: header);
+      }
+    });
+
+    test('unknown agent token → 401 invalid_agent_token', () async {
+      final response =
+          await call(authorization: 'Bearer ${kAgentTokenPrefix}nope');
+      expect(response.statusCode, 401);
+      expect(await response.readAsString(), contains('invalid_agent_token'));
+    });
   });
 }
