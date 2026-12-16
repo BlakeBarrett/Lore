@@ -307,6 +307,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Lowercase letters, numbers and dashes (2-32 characters), e.g. my-script';
 
   @override
+  String get agentTokensNameHint =>
+      'A human-friendly label for your list, e.g. \"Release Notes Bot\". Scripts never see it.';
+
+  @override
+  String get agentTokensNamingHelp =>
+      'Naming: the Name is a cosmetic label for your own list — there is no rename, so issue a fresh token instead. The Slug is the agent\'s permanent identity: every remark it posts is stamped agent:<slug>, and the slug is the token\'s address in the API. Pick something stable and descriptive (e.g. \"docs-bot\"). Slugs must be unique — an agent\'s slug, even a revoked one, can never be reused.';
+
+  @override
   String get cancel => 'Cancel';
 
   @override

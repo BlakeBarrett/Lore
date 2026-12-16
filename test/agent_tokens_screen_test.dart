@@ -46,4 +46,24 @@ void main() {
     expect(title.style, isNotNull, reason: 'title must set an explicit style');
     expect(title.style!.color, convention);
   });
+
+  testWidgets('the create form explains Name vs Slug',
+      (final WidgetTester tester) async {
+    AppConfig.setMockServices(
+        auth: FakeFirebaseAuth(currentUser: FakeUser()));
+    addTearDown(() => AppConfig.setMockServices(auth: FakeFirebaseAuth()));
+
+    await tester.pumpWidget(MaterialApp(
+      theme: LoreApp.buildLightTheme(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const AgentTokensScreen(),
+    ));
+    await tester.pumpAndSettle();
+
+    // Owner report 2026-12-16: nothing explained what the two fields do.
+    expect(find.textContaining('human-friendly label'), findsOneWidget);
+    expect(find.textContaining('agent:<slug>'), findsOneWidget);
+    expect(find.textContaining('can never be reused'), findsOneWidget);
+  });
 }

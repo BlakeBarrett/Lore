@@ -253,8 +253,10 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _name,
-                    decoration:
-                        InputDecoration(labelText: l10n?.agentTokensNameLabel),
+                    decoration: InputDecoration(
+                      labelText: l10n?.agentTokensNameLabel,
+                      helperText: l10n?.agentTokensNameHint,
+                    ),
                     enabled: !_creating,
                   ),
                   const SizedBox(height: 12),
@@ -272,6 +274,11 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
                     child: Text(
                         l10n?.agentTokensCreate ?? 'Create token'),
                   ),
+                  const SizedBox(height: 12),
+                  // Name-vs-slug best practices (owner report 2026-12-16:
+                  // the two fields' roles were unclear).
+                  Text(l10n?.agentTokensNamingHelp ?? '',
+                      style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
             ),

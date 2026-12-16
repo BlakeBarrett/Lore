@@ -634,11 +634,23 @@ abstract class AppLocalizations {
   /// **'Revoked'**
   String get agentTokensRevoked;
 
-  /// Hint under the slug field describing the allowed characters
+  /// Helper text under the slug field
   ///
   /// In en, this message translates to:
   /// **'Lowercase letters, numbers and dashes (2-32 characters), e.g. my-script'**
   String get agentTokensSlugHint;
+
+  /// Helper text under the name field (owner report 2026-12-16: Name vs Slug was unclear)
+  ///
+  /// In en, this message translates to:
+  /// **'A human-friendly label for your list, e.g. \"Release Notes Bot\". Scripts never see it.'**
+  String get agentTokensNameHint;
+
+  /// Best-practices explainer under the create form (owner report 2026-12-16)
+  ///
+  /// In en, this message translates to:
+  /// **'Naming: the Name is a cosmetic label for your own list — there is no rename, so issue a fresh token instead. The Slug is the agent\'s permanent identity: every remark it posts is stamped agent:<slug>, and the slug is the token\'s address in the API. Pick something stable and descriptive (e.g. \"docs-bot\"). Slugs must be unique — an agent\'s slug, even a revoked one, can never be reused.'**
+  String get agentTokensNamingHelp;
 
   /// Generic cancel button label
   ///
