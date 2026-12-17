@@ -119,6 +119,19 @@
           font: 800 1.6em/1 system-ui, -apple-system, "Segoe UI", sans-serif;
           letter-spacing: -.01em;
         }
+        /* The Lore book, as a quiet watermark behind the wordmark
+           (owner request 2026-12-16). z-index:-1 keeps it behind the
+           in-flow content; the logo's own line art stays light enough
+           that the wordmark reads cleanly over it. */
+        #lore-boot::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: url("icons/Icon-512.png") center /
+            min(70vmin, 440px) no-repeat;
+          opacity: .16;
+          z-index: -1;
+        }
         #lore-boot .lore-spin {
           width: 20px;
           height: 20px;
