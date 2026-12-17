@@ -34,7 +34,8 @@ void main() {
     expect(body, contains('missing_token'));
   });
 
-  test('wrong scheme → 401 invalid_token naming the Bearer requirement, '
+  test(
+      'wrong scheme → 401 invalid_token naming the Bearer requirement, '
       'never missing_token', () async {
     // LORE-MCP-BUG 2026-12-16: a client that sent its credential without
     // the Bearer scheme used to get missing_token — identical to sending
@@ -49,8 +50,7 @@ void main() {
 
   test('a bare agent token without the Bearer scheme is invalid_token',
       () async {
-    final response =
-        await call(authorization: '${kAgentTokenPrefix}whatever');
+    final response = await call(authorization: '${kAgentTokenPrefix}whatever');
     expect(response.statusCode, 401);
     final body = await response.readAsString();
     expect(body, contains('invalid_token'));

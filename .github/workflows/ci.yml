@@ -85,9 +85,15 @@ jobs:
   # The project id is read from .firebaserc (default: lore-5b6b8).
   deploy:
     name: Deploy to Firebase (manual)
-    if: github.event_name == 'workflow_dispatch' && secrets.FIREBASE_TOKEN != ''
+    # The `secrets` context is NOT available in a job-level `if` — using it
+    # there made GitHub reject the whole workflow ("No jobs were run" on
+    # every push since 5bc5c07, 2026-12-12). Gate on the event here; the
+    # FIREBASE_TOKEN-presence check lives in the deploy step's own `if`.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     needs: analyze-test
+    env:
+      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -103,6 +109,7 @@ jobs:
         run: flutter build web --release --no-tree-shake-icons
 
       - name: Deploy hosting + Firestore rules/indexes
+        if: env.FIREBASE_TOKEN != ''
         uses: w9jds/firebase-action@master
         with:
           args: deploy --only hosting,firestore.rules,firestore.indexes

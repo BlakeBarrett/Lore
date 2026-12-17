@@ -107,9 +107,11 @@ Handler buildMcpHandler({
     }
     if (request.method != 'POST') {
       // Stateless server: no session teardown (DELETE) or other methods.
-      return _httpError(405, 'method_not_allowed',
+      return _httpError(
+          405,
+          'method_not_allowed',
           'the MCP endpoint answers POST (JSON-RPC) and GET (this page) '
-          'only (stateless Streamable HTTP)');
+              'only (stateless Streamable HTTP)');
     }
     final contentType = request.headers['content-type'] ?? '';
     if (!contentType.toLowerCase().startsWith('application/json')) {
@@ -207,8 +209,8 @@ Handler buildMcpHandler({
         // Identity-aware: the write tool is advertised only to requests
         // presenting a valid agent bearer (clients may cache the list —
         // calling it without a token still gets a clear tool error).
-        return _jsonRpcHttpResponse(_jsonRpcResponse(requestId,
-            result: <String, dynamic>{
+        return _jsonRpcHttpResponse(
+            _jsonRpcResponse(requestId, result: <String, dynamic>{
           'tools': tools.definitions(includeWrite: agent != null),
         }));
       case 'tools/call':
@@ -404,8 +406,7 @@ class _ToolRegistry {
       if (agent == null) {
         return _toolError(authFailureText(authFailure, requestId));
       }
-      if (agentWriteLimiter != null &&
-          !agentWriteLimiter.allow(agent.slug)) {
+      if (agentWriteLimiter != null && !agentWriteLimiter.allow(agent.slug)) {
         return _toolError(
             'rate limited: agent "${agent.slug}" is writing faster than '
             'its allowed rate; slow down and retry.');

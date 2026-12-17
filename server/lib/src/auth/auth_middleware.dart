@@ -65,7 +65,7 @@ Middleware requireAuth(final TokenVerifier verifier) =>
               401,
               'invalid_token',
               'The Authorization header was received but does not use the '
-              'Bearer scheme. Send: Authorization: Bearer <Firebase ID token>',
+                  'Bearer scheme. Send: Authorization: Bearer <Firebase ID token>',
               requestId,
             );
           }
@@ -157,7 +157,7 @@ Middleware requireWriter(
               401,
               'missing_token',
               'Authorization: Bearer <Firebase ID token | agent token> is '
-              'required.',
+                  'required.',
               requestId,
             );
           }
@@ -166,8 +166,8 @@ Middleware requireWriter(
               401,
               'invalid_token',
               'The Authorization header was received but does not use the '
-              'Bearer scheme. Send: Authorization: Bearer <Firebase ID '
-              'token | lore_agent_… agent token>',
+                  'Bearer scheme. Send: Authorization: Bearer <Firebase ID '
+                  'token | lore_agent_… agent token>',
               requestId,
             );
           }
@@ -197,7 +197,7 @@ Middleware requireWriter(
                 429,
                 'rate_limited',
                 'agent "${account.slug}" is writing faster than its allowed '
-                'rate; slow down.',
+                    'rate; slow down.',
                 requestId,
               );
             }

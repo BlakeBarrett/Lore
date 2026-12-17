@@ -108,9 +108,8 @@ void main() {
 
     test('instructions tell an agent WHEN to call the tools', () async {
       final envelope = await rpc('initialize');
-      final instructions =
-          (envelope['result']! as Map<String, dynamic>)['instructions']
-              as String;
+      final instructions = (envelope['result']!
+          as Map<String, dynamic>)['instructions'] as String;
       // The owner brief (MCP-IMPROVEMENTS 2026-12-14): when-to-call
       // guidance, public-read statement, unknown-MD5 semantics, and how
       // writing works (agent bearer tokens, owner decision 2026-12-14).
@@ -330,13 +329,12 @@ void main() {
       });
       final decoded = decodeToolResult(envelope);
       expect(decoded['isError'], false);
-      final json = jsonDecode(decoded['text']! as String)
-          as Map<String, dynamic>;
+      final json =
+          jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
       expect(json['remarks'], isA<List<dynamic>>());
     });
 
-    test('an unresolvable sha256 explains the alias, not "unknown"',
-        () async {
+    test('an unresolvable sha256 explains the alias, not "unknown"', () async {
       final envelope = await rpc('tools/call', params: <String, dynamic>{
         'name': 'lore_get_artifact',
         'arguments': <String, dynamic>{'md5': otherSha},
@@ -370,12 +368,11 @@ void main() {
       // The advertised schema requires "hash".
       final listed = await rpc('tools/list');
       final tools =
-          (listed['result']! as Map<String, dynamic>)['tools']
-              as List<dynamic>;
-      final artifact = tools.cast<Map<String, dynamic>>().firstWhere(
-          (final t) => t['name'] == 'lore_get_artifact');
-      expect(
-          (artifact['inputSchema']! as Map<String, dynamic>)['required'],
+          (listed['result']! as Map<String, dynamic>)['tools'] as List<dynamic>;
+      final artifact = tools
+          .cast<Map<String, dynamic>>()
+          .firstWhere((final t) => t['name'] == 'lore_get_artifact');
+      expect((artifact['inputSchema']! as Map<String, dynamic>)['required'],
           <String>['hash']);
     });
   });
@@ -510,8 +507,7 @@ void main() {
         }),
       ));
       expect(response.statusCode, 200);
-      return jsonDecode(await response.readAsString())
-          as Map<String, dynamic>;
+      return jsonDecode(await response.readAsString()) as Map<String, dynamic>;
     }
 
     setUp(() async {
@@ -533,19 +529,16 @@ void main() {
     test('tools/list hides the write tool without a bearer, shows it with',
         () async {
       final anon = await rpcAgent('tools/list');
-      final anonNames = (anon['result']! as Map<String, dynamic>)['tools']
-          as List<dynamic>;
-      expect(
-          anonNames
-              .map((final t) => (t as Map<String, dynamic>)['name']),
+      final anonNames =
+          (anon['result']! as Map<String, dynamic>)['tools'] as List<dynamic>;
+      expect(anonNames.map((final t) => (t as Map<String, dynamic>)['name']),
           isNot(contains('lore_post_remark')));
 
       final authed = await rpcAgent('tools/list', bearer: agentToken);
       final authedNames =
           (authed['result']! as Map<String, dynamic>)['tools'] as List<dynamic>;
       expect(
-          authedNames
-              .map((final t) => (t as Map<String, dynamic>)['name']),
+          authedNames.map((final t) => (t as Map<String, dynamic>)['name']),
           containsAll(<String>[
             'lore_get_artifact',
             'lore_get_remarks',
@@ -553,8 +546,7 @@ void main() {
           ]));
     });
 
-    test('calling the write tool without a bearer is a tool error',
-        () async {
+    test('calling the write tool without a bearer is a tool error', () async {
       final envelope = await rpcAgent('tools/call', params: <String, dynamic>{
         'name': 'lore_post_remark',
         'arguments': <String, dynamic>{'md5': md5, 'text': 'hello'},
@@ -606,8 +598,7 @@ void main() {
       expect(unknown['isError'], true);
       expect(unknown['text'], contains('unknown or revoked'));
 
-      final missing = await rpcAgent('tools/call',
-          params: <String, dynamic>{
+      final missing = await rpcAgent('tools/call', params: <String, dynamic>{
         'name': 'lore_post_remark',
         'arguments': <String, dynamic>{'md5': md5, 'text': 'hello'},
       });
@@ -618,9 +609,8 @@ void main() {
     test('auth tool errors carry a code and the requestId for correlation',
         () async {
       // Same handler behind the requestId middleware, like production.
-      final traced = Pipeline()
-          .addMiddleware(requestId())
-          .addHandler(agentHandler);
+      final traced =
+          Pipeline().addMiddleware(requestId()).addHandler(agentHandler);
       final response = await traced(Request(
         'POST',
         Uri.parse('http://localhost/mcp'),
@@ -635,44 +625,45 @@ void main() {
           },
         }),
       ));
-      final text =
-          decodeToolResult(jsonDecode(await response.readAsString())
-              as Map<String, dynamic>)['text']! as String;
+      final text = decodeToolResult(jsonDecode(await response.readAsString())
+          as Map<String, dynamic>)['text']! as String;
       expect(text, contains('code=missing_token'));
       expect(text, contains('requestId='));
     });
 
-    test('an unknown or revoked bearer never breaks the read tools',
-        () async {
+    test('an unknown or revoked bearer never breaks the read tools', () async {
       final envelope = await rpcAgent('tools/call',
-          bearer: '${kAgentTokenPrefix}bogus', params: <String, dynamic>{
-        'name': 'lore_get_artifact',
-        'arguments': <String, dynamic>{'md5': md5},
-      });
+          bearer: '${kAgentTokenPrefix}bogus',
+          params: <String, dynamic>{
+            'name': 'lore_get_artifact',
+            'arguments': <String, dynamic>{'md5': md5},
+          });
       expect(decodeToolResult(envelope)['isError'], false);
       await agents.revokeAgent(slug: 'hermes', ownerUid: 'alice');
-      final revoked = await rpcAgent('tools/call', bearer: agentToken,
+      final revoked = await rpcAgent('tools/call',
+          bearer: agentToken,
           params: <String, dynamic>{
-        'name': 'lore_post_remark',
-        'arguments': <String, dynamic>{'md5': md5, 'text': 'hi'},
-      });
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{'md5': md5, 'text': 'hi'},
+          });
       expect(decodeToolResult(revoked)['isError'], true);
     });
 
     test('posts a remark stamped agent:<slug>, visible via lore_get_remarks',
         () async {
-      final posted = await rpcAgent('tools/call', bearer: agentToken,
+      final posted = await rpcAgent('tools/call',
+          bearer: agentToken,
           params: <String, dynamic>{
-        'name': 'lore_post_remark',
-        'arguments': <String, dynamic>{
-          'md5': md5.toUpperCase(),
-          'text': 'Verified checksum against upstream.',
-        },
-      });
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{
+              'md5': md5.toUpperCase(),
+              'text': 'Verified checksum against upstream.',
+            },
+          });
       final decoded = decodeToolResult(posted);
       expect(decoded['isError'], false);
-      final remark = jsonDecode(decoded['text']! as String)
-          as Map<String, dynamic>;
+      final remark =
+          jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
       expect(remark['userId'], 'agent:hermes');
       expect(remark['id'], isNotNull);
 
@@ -680,9 +671,8 @@ void main() {
         'name': 'lore_get_remarks',
         'arguments': <String, dynamic>{'md5': md5},
       });
-      final readJson =
-          jsonDecode(decodeToolResult(read)['text']! as String)
-              as Map<String, dynamic>;
+      final readJson = jsonDecode(decodeToolResult(read)['text']! as String)
+          as Map<String, dynamic>;
       final remarks =
           (readJson['remarks'] as List<dynamic>).cast<Map<String, dynamic>>();
       expect(remarks.map((final r) => r['userId']), contains('agent:hermes'));
@@ -694,11 +684,12 @@ void main() {
         <String, dynamic>{'md5': md5, 'text': '   '},
         <String, dynamic>{'md5': md5, 'text': 'x' * (kMaxRemarkLength + 1)},
       ]) {
-        final envelope = await rpcAgent('tools/call', bearer: agentToken,
+        final envelope = await rpcAgent('tools/call',
+            bearer: agentToken,
             params: <String, dynamic>{
-          'name': 'lore_post_remark',
-          'arguments': arguments,
-        });
+              'name': 'lore_post_remark',
+              'arguments': arguments,
+            });
         expect(decodeToolResult(envelope)['isError'], true,
             reason: 'arguments: $arguments');
       }
@@ -707,19 +698,21 @@ void main() {
     test('agent writes are throttled per agent', () async {
       // Burst 5 on the write limiter (per-IP limiter is far looser here).
       for (var i = 0; i < 5; i++) {
-        final envelope = await rpcAgent('tools/call', bearer: agentToken,
+        final envelope = await rpcAgent('tools/call',
+            bearer: agentToken,
             params: <String, dynamic>{
-          'name': 'lore_post_remark',
-          'arguments': <String, dynamic>{'md5': md5, 'text': 'burst $i'},
-        });
+              'name': 'lore_post_remark',
+              'arguments': <String, dynamic>{'md5': md5, 'text': 'burst $i'},
+            });
         expect(decodeToolResult(envelope)['isError'], false,
             reason: 'write $i');
       }
-      final over = await rpcAgent('tools/call', bearer: agentToken,
+      final over = await rpcAgent('tools/call',
+          bearer: agentToken,
           params: <String, dynamic>{
-        'name': 'lore_post_remark',
-        'arguments': <String, dynamic>{'md5': md5, 'text': 'one too many'},
-      });
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{'md5': md5, 'text': 'one too many'},
+          });
       final decoded = decodeToolResult(over);
       expect(decoded['isError'], true);
       expect(decoded['text'], contains('rate limited'));
