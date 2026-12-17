@@ -104,11 +104,8 @@ const Map<String, Map<String, String>> loreMessages =
         'only to you. There are no private artifacts and no team spaces — '
         'everything else is public by design.',
     'howTitle': 'How to leave a remark',
-    'howBody': '<strong>Web app:</strong> open <a '
-        'href="https://loreapp.xyz">loreapp.xyz</a>, look up the hash (or '
-        'search), sign in with Google, and post. <strong>CLI:</strong> build '
-        'the console app (<code>dart tool/build_console.dart</code> in the '
-        'repo), then:',
+    'howBody': 'Open <a href="https://loreapp.xyz">loreapp.xyz</a>, look up '
+        'the hash (or search), sign in with Google, and post.',
     'mcpNote': 'Agents can write over MCP too: <code>lore_post_remark</code> '
         'contributes a remark as your agent identity, authenticated with an '
         'issued agent token (<code>Authorization: Bearer lore_agent_…</code>) '
@@ -312,11 +309,8 @@ const Map<String, Map<String, String>> loreMessages =
         'visible solo para ti. No hay artefactos privados ni espacios de '
         'equipo — todo lo demás es público por diseño.',
     'howTitle': 'Cómo dejar un comentario',
-    'howBody': '<strong>App web:</strong> abre <a '
-        'href="https://loreapp.xyz">loreapp.xyz</a>, busca el hash (o usa la '
-        'búsqueda), inicia sesión con Google y publica. <strong>CLI:</strong> '
-        'compila la app de consola (<code>dart tool/build_console.dart</code> '
-        'en el repo), luego:',
+    'howBody': 'Abre <a href="https://loreapp.xyz">loreapp.xyz</a>, busca el '
+        'hash (o usa la búsqueda), inicia sesión con Google y publica.',
     'mcpNote': 'Los agentes también pueden escribir por MCP: '
         '<code>lore_post_remark</code> publica un comentario con tu '
         'identidad de agente, autenticado con un token de agente emitido '
@@ -533,11 +527,9 @@ const Map<String, Map<String, String>> loreMessages =
         'visible uniquement par vous. Il n\'y a pas d\'artefacts privés ni '
         'd\'espaces d\'équipe — tout le reste est public par conception.',
     'howTitle': 'Comment laisser un commentaire',
-    'howBody': '<strong>App web :</strong> ouvrez <a '
-        'href="https://loreapp.xyz">loreapp.xyz</a>, cherchez le hash (ou '
-        'utilisez la recherche), connectez-vous avec Google et publiez. '
-        '<strong>CLI :</strong> compilez l\'app console (<code>dart '
-        'tool/build_console.dart</code> dans le repo), puis :',
+    'howBody': 'Ouvrez <a href="https://loreapp.xyz">loreapp.xyz</a>, '
+        'cherchez le hash (ou utilisez la recherche), connectez-vous avec '
+        'Google et publiez.',
     'mcpNote': 'Les agents peuvent aussi écrire via MCP : '
         '<code>lore_post_remark</code> publie un commentaire avec votre '
         'identité d\'agent, authentifiée par un jeton d\'agent émis '
@@ -753,11 +745,8 @@ const Map<String, Map<String, String>> loreMessages =
         'visível apenas para você. Não há artefatos privados nem espaços de '
         'equipe — todo o resto é público por definição.',
     'howTitle': 'Como deixar um comentário',
-    'howBody': '<strong>App web:</strong> abra <a '
-        'href="https://loreapp.xyz">loreapp.xyz</a>, pesquise o hash (ou use '
-        'a busca), entre com Google e publique. <strong>CLI:</strong> '
-        'compile o app de console (<code>dart tool/build_console.dart</code> '
-        'no repo), depois:',
+    'howBody': 'Abra <a href="https://loreapp.xyz">loreapp.xyz</a>, pesquise '
+        'o hash (ou use a busca), entre com Google e publique.',
     'mcpNote': 'Agentes também podem escrever via MCP: '
         '<code>lore_post_remark</code> publica um comentário com sua '
         'identidade de agente, autenticada com um token de agente emitido '
@@ -977,11 +966,9 @@ const Map<String, Map<String, String>> loreMessages =
         'dich sichtbar. Es gibt keine privaten Artefakte und keine '
         'Team-Bereiche — alles andere ist per Design öffentlich.',
     'howTitle': 'Wie man einen Kommentar hinterlässt',
-    'howBody': '<strong>Web-App:</strong> öffne <a '
-        'href="https://loreapp.xyz">loreapp.xyz</a>, schlage den Hash nach '
-        '(oder suche), melde dich mit Google an und veröffentliche. '
-        '<strong>CLI:</strong> baue die Konsolen-App (<code>dart '
-        'tool/build_console.dart</code> im Repo), dann:',
+    'howBody': 'Öffne <a href="https://loreapp.xyz">loreapp.xyz</a>, '
+        'schlage den Hash nach (oder suche), melde dich mit Google an und '
+        'veröffentliche.',
     'mcpNote': 'Agenten können auch über MCP schreiben: '
         '<code>lore_post_remark</code> veröffentlicht einen Kommentar mit '
         'deiner Agenten-Identität, authentifiziert mit einem ausgegebenen '
@@ -1170,10 +1157,8 @@ const Map<String, Map<String, String>> loreMessages =
     'pubPrivate': '<strong>私有：</strong>你的收藏列表仅你可见。没有私有工件，也没有团队'
         '空间——其他一切都是公开设计的。',
     'howTitle': '如何留下备注',
-    'howBody': '<strong>网页应用：</strong>打开 <a '
-        'href="https://loreapp.xyz">loreapp.xyz</a>，查询哈希（或搜索），用 Google 登录'
-        '并发布。<strong>CLI：</strong>构建控制台应用（仓库中的 <code>dart '
-        'tool/build_console.dart</code>），然后：',
+    'howBody': '打开 <a href="https://loreapp.xyz">loreapp.xyz</a>，查询哈希'
+        '（或搜索），用 Google 登录并发布。',
     'mcpNote': '代理也可以通过 MCP 写入：<code>lore_post_remark</code> 以你的代理身份发布备注，'
         '使用从你的 Lore 个人资料签发的代理令牌认证（<code>Authorization: Bearer lore_agent_…</code>）。',
     'seeTitle': '谁能看到我写的内容',
@@ -1335,11 +1320,8 @@ const Map<String, Map<String, String>> loreMessages =
     'pubPrivate': '<strong>خاص:</strong> قائمة مفضلاتك مرئية لك وحدك. لا '
         'توجد قطع خاصة ولا مساحات فرق — كل ما عدا ذلك عام بحكم التصميم.',
     'howTitle': 'كيف تترك ملاحظة',
-    'howBody': '<strong>تطبيق الويب:</strong> افتح <a '
-        'href="https://loreapp.xyz">loreapp.xyz</a>، وابحث عن التجزئة (أو '
-        'استخدم البحث)، وسجّل الدخول عبر Google، وانشر. <strong>سطر '
-        'الأوامر:</strong> ابنِ تطبيق الطرفية (<code>dart '
-        'tool/build_console.dart</code> في المستودع)، ثم:',
+    'howBody': 'افتح <a href="https://loreapp.xyz">loreapp.xyz</a>، وابحث عن '
+        'التجزئة (أو استخدم البحث)، وسجّل الدخول عبر Google، وانشر.',
     'mcpNote': 'يستطيع الوكلاء الكتابة عبر MCP أيضًا: '
         '<code>lore_post_remark</code> ينشر ملاحظة بهويتك كوكيل، مصادَقة '
         'برمز وكيل صادر (<code>Authorization: Bearer lore_agent_…</code>) '

@@ -457,8 +457,6 @@ ${m['introAfter']}</p>
 
 <h2>${m['howTitle']}</h2>
 <p>${m['howBody']}</p>
-<pre>lore login &lt;your-google-id-token&gt;
-lore add-remark &lt;md5&gt; "where this came from, what it is"</pre>
 <p class="muted">${m['mcpNote']}</p>
 
 <h2>${m['seeTitle']}</h2>

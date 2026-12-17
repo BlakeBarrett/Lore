@@ -35,7 +35,7 @@ servers:
   - url: https://lore-server-REPLACE-ME.a.run.app
     description: Cloud Run (URL exists after first deploy; domain mapping pending)
   - url: http://localhost:8080
-    description: Local dev (server/bin/server.dart, in-memory backend)
+    description: Local development (in-memory backend)
 
 tags:
   - name: ops
@@ -399,7 +399,8 @@ components:
       description: >-
         Issued agent token (`lore_agent_…`): a long-lived bearer credential
         for scripts and AI agents, issued from the caller's Lore profile
-        (or `server/tool/issue_agent_token.dart`). Only its SHA-256 hash is
+        (or by the project operator from the command line). Only its
+        SHA-256 hash is
         stored server-side; remarks it posts are stamped `agent:<slug>`.
 
   parameters:
