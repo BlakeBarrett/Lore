@@ -185,6 +185,14 @@ a rules `match` for `agents` without owner sign-off.
   human uid gate (DEV_ALLOWED_UIDS), so agent REST writes 401 there
   regardless of token validity — `/mcp` is exempt (owner decision
   2026-12-14). Prod has no gate; agent writes work.
+- **2026-12-16 (curl docs)**: `/docs` gained a copy-paste curl section
+  (`curlTitle`/`curlBody`, all 7 locales — the code block itself lives in
+  the template, never translated): public read, REST agent write, and MCP
+  agent write, all showing the literal `Bearer` + one space. Same example
+  added to `createRemark` in `docs/openapi.yaml` (`0956c95`). Deployed dev
+  `lore-server-dev-00042-bpm` (`dev-r35`) and **prod
+  `lore-server-00023-2ss` (`prod-r21`, owner-authorized mid-turn,
+  smoke-verified)** en+de.
 - **CI was dead from 2026-12-12 to 2026-12-16** (`a807c1e` fixes it): the
   deploy job gated on `secrets.FIREBASE_TOKEN != ''` at the JOB-level `if`,
   where GitHub does not allow the `secrets` context — the workflow failed
