@@ -193,6 +193,15 @@ a rules `match` for `agents` without owner sign-off.
   `lore-server-dev-00042-bpm` (`dev-r35`) and **prod
   `lore-server-00023-2ss` (`prod-r21`, owner-authorized mid-turn,
   smoke-verified)** en+de.
+- **2026-12-16 (docs hygiene + boot watermark)**: public docs no longer
+  name source files — the premature CLI blurb (`dart
+  tool/build_console.dart`) and its `lore login` block are gone from all
+  7 locales (the CLI ships later; re-add copy when it exists), and
+  openapi.yaml's two source paths became capability descriptions
+  (`151cfb9`). The shell's `#lore-boot` state carries the Lore book
+  (`icons/Icon-512.png`) as a 16%-opacity background watermark
+  (`7ccac93`). Deployed dev `lore-server-dev-00043-2lg` (`dev-r36`),
+  smoke-verified; **prod pending owner authorization**.
 - **CI was dead from 2026-12-12 to 2026-12-16** (`a807c1e` fixes it): the
   deploy job gated on `secrets.FIREBASE_TOKEN != ''` at the JOB-level `if`,
   where GitHub does not allow the `secrets` context — the workflow failed
