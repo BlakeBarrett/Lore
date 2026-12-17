@@ -119,80 +119,121 @@ String pitchFor(final String tag) {
 /// VERBATIM between its LANDING markers, and `lore_i18n_test.dart` pins
 /// the two together so they cannot drift.
 ///
-/// Palette = the Flutter app's own (owner brief 2026-12-16): the app
-/// bar's deepOrange.shade900 `#BF360C` ([LoreApp.primarySurface] — AA
-/// 5.6:1 against white) on paper white with warm neutrals; the dark
-/// scheme seeds from deepOrange 300 `#FF8A65` on a warm near-black.
-/// Type: the system stack — the Privacy page promises no third-party
-/// requests, so no webfonts — with `ui-monospace` reserved for hashes
-/// and commands, the product's actual material rather than decoration.
+/// Palette + shape = the Flutter app's Material 3 theme as CSS (owner
+/// briefs 2026-12-16): the app builds `ColorScheme.fromSeed(seedColor:
+/// LoreApp.primarySurface)` — deepOrange.shade900 `#BF360C`, AA 5.6:1
+/// against white — so the `--md-*` tokens below are that scheme's tonal
+/// family (primary/on-primary buttons, surface containers, outline
+/// hairlines, M3 shape corners), and the dark block mirrors the app's
+/// dark `fromSeed` (warm near-black surfaces, light-orange primary with
+/// dark on-primary). Type follows the M3 scale (regular/medium weights,
+/// not black display type).
+/// Font: the system stack — the Privacy page promises no third-party
+/// requests, so no webfonts — with `ui-monospace` + tabular numerals
+/// reserved for hashes and commands, the product's actual material
+/// rather than decoration.
 /// Everything scopes to `.lore-page` so the landing block can ship
 /// inline inside index.html and retire with the app boot.
 const String kBrandCss = '''
 .lore-page {
-  --lore-brand: #BF360C;
-  --lore-brand-strong: #8C2808;
-  --lore-wash: #FBE9E7;
-  --lore-edge: #EADCD6;
-  --lore-ink: #212121;
-  --lore-ink-soft: #5F5551;
+  /* Material 3 tonal tokens from the app's #BF360C seed. */
+  --md-primary: #BF360C;          /* LoreApp.primarySurface (deepOrange 900) */
+  --md-on-primary: #FFFFFF;       /* the app's onPrimary text */
+  --md-primary-strong: #8C2808;   /* pressed/hover tone */
+  --md-primary-container: #FFDBD0;
+  --md-on-primary-container: #340700;
+  --md-surface: #FFFBFF;
+  --md-surface-c: #F7ECE8;        /* surfaceContainer */
+  --md-surface-h: #F1E3DF;        /* surfaceContainerHigh */
+  --md-on-surface: #211A18;
+  --md-on-surface-variant: #54433E;
+  --md-surface-variant: #DED4D0;  /* outlineVariant — hairline dividers */
+  --md-outline: #87736D;
+  color-scheme: light;
   max-width: 46em;
   margin: 0 auto;
   padding: 0 1.25em 3em;
-  color: var(--lore-ink);
-  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--md-on-surface);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+/* Header = the app's AppBar: an elevated surface strip, full width. */
 .lore-top {
   display: flex;
   flex-wrap: wrap;
-  gap: .3em 1.5em;
-  align-items: baseline;
+  gap: .4em 1em;
+  align-items: center;
   justify-content: space-between;
-  padding: 1.1em 0 .9em;
-  border-bottom: 1px solid var(--lore-edge);
-  margin-bottom: 1.6em;
+  margin: 0 -1.25em 1.8em;
+  padding: .8em 1.25em;
+  background: var(--md-surface-c);
+  border-bottom: 1px solid var(--md-surface-variant);
 }
 .lore-wordmark {
-  font-size: 1.25em;
-  font-weight: 800;
-  letter-spacing: -.01em;
-  color: var(--lore-brand);
+  /* M3 display-small: large, regular weight, no gimmicks. */
+  font-size: 2em;
+  line-height: 1.2;
+  font-weight: 400;
+  color: var(--md-primary);
   text-decoration: none;
 }
-.lore-nav { display: flex; gap: 1.2em; font-size: .95em; }
+/* Nav = filled buttons, the app bar's own primary + onPrimary pair. */
+.lore-nav { display: flex; flex-wrap: wrap; gap: .5em; font-size: .9em; }
+.lore-nav a {
+  display: inline-block;
+  padding: .4em 1.15em;
+  border-radius: 999px;
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+.lore-nav a:hover {
+  background: var(--md-primary-strong);
+  color: var(--md-on-primary);
+}
 .lore-page a {
-  color: var(--lore-brand);
+  color: var(--md-primary);
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
-.lore-page a:hover, .lore-wordmark:hover { color: var(--lore-brand-strong); }
+.lore-page a:hover { color: var(--md-primary-strong); }
+/* M3 type scale: headline-medium page title, title-large sections,
+   regular-to-medium weights (Material, not 800-black display type). */
 .lore-page h1 {
-  font-size: 2.3em;
-  line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -.02em;
+  font-size: 2em;
+  line-height: 1.25;
+  font-weight: 400;
   margin: .3em 0 .35em;
 }
-.lore-page h2 { font-size: 1.3em; font-weight: 700; margin: 2.2em 0 .5em; }
-.lore-page h3 { font-size: 1.05em; font-weight: 700; margin: 1.6em 0 .4em; }
+.lore-page h2 {
+  font-size: 1.35em;
+  line-height: 1.3;
+  font-weight: 500;
+  margin: 2.2em 0 .5em;
+}
+.lore-page h3 { font-size: 1.05em; font-weight: 500; margin: 1.6em 0 .4em; }
 .lore-page .pitch { font-size: 1.15em; }
-.lore-page .muted { color: var(--lore-ink-soft); font-size: .92em; }
+.lore-page .muted { color: var(--md-on-surface-variant); font-size: .92em; }
 .lore-page code, .lore-page pre, .lore-hash {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Hashes are data, not prose: digits align like the app's ledger. */
+  font-variant-numeric: tabular-nums;
 }
 .lore-page code {
   font-size: .88em;
-  background: var(--lore-wash);
+  background: var(--md-surface-h);
+  color: var(--md-on-surface);
   padding: .1em .35em;
-  border-radius: 4px;
+  border-radius: 6px;
 }
+/* Code blocks are M3 elevated containers: tonal fill, 12px shape, no rule. */
 .lore-page pre {
   direction: ltr;
   text-align: left;
-  background: var(--lore-wash);
-  border: 1px solid var(--lore-edge);
-  padding: .9em 1.1em;
-  border-radius: 8px;
+  background: var(--md-surface-c);
+  padding: 1em 1.2em;
+  border-radius: 12px;
   overflow-x: auto;
   font-size: .85em;
   line-height: 1.5;
@@ -201,52 +242,68 @@ const String kBrandCss = '''
 /* Hashes are the product's material: always monospace, always the brand
    color, and isolated LTR so they read correctly inside RTL prose. */
 .lore-hash {
-  color: var(--lore-brand);
+  color: var(--md-primary);
   direction: ltr;
   unicode-bidi: isolate;
   overflow-wrap: anywhere;
 }
 /* The one memorable element: a real artifact with its real first
-   remark — what Lore actually looks like, above the fold. */
+   remark — presented as the M3 card the app itself would render. */
 .lore-card {
   margin: 1.8em 0;
-  background: var(--lore-wash);
-  border: 1px solid var(--lore-edge);
-  border-inline-start: 3px solid var(--lore-brand);
-  border-radius: 10px;
-  padding: 1em 1.25em;
+  padding: 1.1em 1.3em;
+  background: var(--md-surface-c);
+  border-radius: 16px;
 }
-.lore-card figcaption { font-weight: 700; margin-bottom: .35em; }
+.lore-card figcaption {
+  font-size: 1.1em;
+  font-weight: 500;
+  color: var(--md-primary);
+  margin-bottom: .35em;
+}
 .lore-card p { margin: .35em 0; }
+/* The remark reads as a list item inside the card: tonal container,
+   primary leading edge, 12px shape. */
 .lore-card blockquote {
   margin: .9em 0 0;
-  padding-inline-start: 1em;
-  border-inline-start: 2px solid var(--lore-edge);
+  padding: .8em 1.1em;
+  background: var(--md-surface-h);
+  border-inline-start: 3px solid var(--md-primary);
+  border-radius: 12px;
 }
-.lore-card blockquote p { font-size: 1.05em; }
+.lore-card blockquote p { font-size: 1.05em; margin: 0; }
 .lore-card blockquote footer {
-  color: var(--lore-ink-soft);
+  color: var(--md-on-surface-variant);
   font-size: .85em;
-  margin-top: .3em;
+  margin-top: .4em;
 }
 .lore-card blockquote footer code { background: none; padding: 0; }
 .lore-foot {
   margin-top: 3em;
-  padding-top: 1em;
-  border-top: 1px solid var(--lore-edge);
+  padding-top: 1.2em;
+  border-top: 1px solid var(--md-surface-variant);
 }
-.lore-foot p { margin: 0; }
+.lore-foot p { margin: 0; color: var(--md-on-surface-variant); }
 /* The landing leads the page at `/`. */
 #landing { margin-top: 1.2em; }
 @media (prefers-color-scheme: dark) {
-  body { background: #1C1210; }
+  body { background: #1D1A19; }
   .lore-page {
-    --lore-brand: #FF8A65;
-    --lore-brand-strong: #FFAB91;
-    --lore-wash: rgba(255, 138, 101, .10);
-    --lore-edge: #3E2B24;
-    --lore-ink: #F3E9E6;
-    --lore-ink-soft: #C4B1AA;
+    /* The app's dark fromSeed: warm near-black containers, an orange
+       200-ish primary with dark onPrimary (AA-safe both directions). */
+    --md-primary: #FFB4A2;
+    --md-on-primary: #4C1400;
+    --md-primary-strong: #FFCCBC;
+    --md-primary-container: #7A2400;
+    --md-on-primary-container: #FFDBD0;
+    --md-surface: #1D1A19;
+    --md-surface-c: #262020;
+    --md-surface-h: #312A28;
+    --md-on-surface: #E6E1DF;
+    --md-on-surface-variant: #D8C6C0;
+    --md-surface-variant: #463E3B;
+    --md-outline: #A6908A;
+    color-scheme: dark;
   }
 }''';
 
