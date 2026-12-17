@@ -201,7 +201,23 @@ a rules `match` for `agents` without owner sign-off.
   (`151cfb9`). The shell's `#lore-boot` state carries the Lore book
   (`icons/Icon-512.png`) as a 16%-opacity background watermark
   (`7ccac93`). Deployed dev `lore-server-dev-00043-2lg` (`dev-r36`),
-  smoke-verified; **prod pending owner authorization**.
+  smoke-verified; **prod pending owner authorization** (dev-r36 and
+  dev-r37 both await a prod go-ahead).
+- **2026-12-17 (Material 3 restyle, `eefc0fa`)**: owner brief "make the
+  HTML website look more like the Flutter app — Material Design, same
+  color scheme." `kBrandCss` is now the app's `ColorScheme.fromSeed
+  (#BF360C)` theme expressed as `--md-*` CSS tokens: pill filled-button
+  nav (primary + onPrimary), surface-container app-bar header and code
+  blocks, tonal card with primary-edged remark, outline-variant
+  hairlines, M3 type scale (regular/medium weights replace the 800s),
+  tabular numerals on hashes, dark scheme = warm near-black with
+  light-orange primary + dark on-primary. One sheet, all surfaces
+  (/docs, /privacy, GET /mcp, landing, 410). Tests needed no changes —
+  they pin `#BF360C`, `.lore-page` and verbatim inclusion only. Deployed
+  dev `lore-server-dev-00045-bcb` (`dev-r37`), smoke-verified on all
+  four surfaces. NOTE: the first attempt's edits silently vanished from
+  disk mid-session (external revert, cause unidentified) — re-verify
+  file state after Edit before trusting a success receipt here.
 - **CI was dead from 2026-12-12 to 2026-12-16** (`a807c1e` fixes it): the
   deploy job gated on `secrets.FIREBASE_TOKEN != ''` at the JOB-level `if`,
   where GitHub does not allow the `secrets` context — the workflow failed
