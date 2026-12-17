@@ -41,10 +41,10 @@ Future<void> main(final List<String> args) async {
 
   final spec = _parseArgs(args);
   final authClient = await clientViaServiceAccount(
-      ServiceAccountCredentials.fromJson(File(credentialsPath).readAsStringSync()),
+      ServiceAccountCredentials.fromJson(
+          File(credentialsPath).readAsStringSync()),
       <String>[FirestoreLoreApi.datastoreScope]);
-  final store =
-      FirestoreAgentStore(projectId: projectId, client: authClient);
+  final store = FirestoreAgentStore(projectId: projectId, client: authClient);
 
   try {
     if (spec.revoke != null) {

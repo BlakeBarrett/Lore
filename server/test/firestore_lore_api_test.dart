@@ -14,8 +14,7 @@ void main() {
   /// Resource-NAME root: commit/write bodies use names WITHOUT the URL
   /// '/v1' prefix (Firestore 400s on a prefixed name — live prod failure
   /// 2026-12-16).
-  const resourceDocs =
-      'projects/$project/databases/(default)/documents';
+  const resourceDocs = 'projects/$project/databases/(default)/documents';
   const md5 = '0123456789abcdef0123456789abcdef';
 
   Map<String, dynamic> str(final String value) =>
@@ -111,8 +110,8 @@ void main() {
         });
       });
 
-      final remark =
-          await api.createRemark(artifactKey: md5, userId: 'alice', text: 'hello');
+      final remark = await api.createRemark(
+          artifactKey: md5, userId: 'alice', text: 'hello');
 
       final writes = commitBody['writes'] as List<dynamic>;
       expect(writes, hasLength(2));

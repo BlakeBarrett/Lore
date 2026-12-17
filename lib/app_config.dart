@@ -120,7 +120,8 @@ class AppConfig {
     try {
       await auth.signInAnonymously();
     } on FirebaseException catch (e) {
-      debugPrint('Anonymous sign-in failed (${e.code}); continuing signed out.');
+      debugPrint(
+          'Anonymous sign-in failed (${e.code}); continuing signed out.');
     }
   }
 

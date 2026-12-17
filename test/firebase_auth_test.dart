@@ -64,7 +64,8 @@ void main() {
   group('ensureSignedIn', () {
     test('signs in anonymously when no user exists', () async {
       when(auth.currentUser).thenReturn(null);
-      when(auth.signInAnonymously()).thenAnswer((final _) async => userCredential);
+      when(auth.signInAnonymously())
+          .thenAnswer((final _) async => userCredential);
 
       await AppConfig.ensureSignedIn();
 

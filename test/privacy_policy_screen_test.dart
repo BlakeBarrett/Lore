@@ -63,11 +63,7 @@ void main() {
       await openPolicy(tester);
 
       for (var i = 0;
-          i < 10 &&
-              find
-                  .textContaining('Remarks:')
-                  .evaluate()
-                  .isEmpty;
+          i < 10 && find.textContaining('Remarks:').evaluate().isEmpty;
           i++) {
         await tester.drag(
             find.byType(SingleChildScrollView), const Offset(0, -400));

@@ -58,13 +58,13 @@ class InMemoryLoreApi implements LoreApi {
   @override
   Future<List<Remark>> loadRemarks(final String artifactKey) async {
     final remarks = _remarks.values
-            .where((final r) => _artifactOf(r) == artifactKey)
-            .toList()
-          ..sort((final a, final b) {
-            final at = a.timestamp, bt = b.timestamp;
-            if (at == null || bt == null) return 0;
-            return bt.compareTo(at); // newest first, like the Firestore query
-          });
+        .where((final r) => _artifactOf(r) == artifactKey)
+        .toList()
+      ..sort((final a, final b) {
+        final at = a.timestamp, bt = b.timestamp;
+        if (at == null || bt == null) return 0;
+        return bt.compareTo(at); // newest first, like the Firestore query
+      });
     return remarks;
   }
 

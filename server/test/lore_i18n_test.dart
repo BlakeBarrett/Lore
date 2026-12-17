@@ -50,15 +50,9 @@ void main() {
     });
 
     test('?lang= override wins over the header', () {
-      expect(
-          negotiateLocale(
-              acceptLanguage: 'fr', queryTag: 'de'),
-          'de');
+      expect(negotiateLocale(acceptLanguage: 'fr', queryTag: 'de'), 'de');
       // An unsupported override does NOT block header negotiation.
-      expect(
-          negotiateLocale(
-              acceptLanguage: 'fr', queryTag: 'xx'),
-          'fr');
+      expect(negotiateLocale(acceptLanguage: 'fr', queryTag: 'xx'), 'fr');
     });
 
     test('every supported locale resolves to itself', () {
@@ -111,8 +105,7 @@ void main() {
       };
       for (final entry in taglines.entries) {
         final docs = docsHtmlFor(entry.key);
-        expect(docs, contains('lang="${entry.key}"'),
-            reason: entry.key);
+        expect(docs, contains('lang="${entry.key}"'), reason: entry.key);
         expect(docs, contains(entry.value), reason: entry.key);
 
         final llms = llmsTxtFor(entry.key);
@@ -133,15 +126,15 @@ void main() {
     test('commands, URLs and JSON examples stay untranslated', () {
       for (final tag in kSupportedLocales) {
         final docs = docsHtmlFor(tag);
-        expect(docs,
+        expect(
+            docs,
             contains(
                 'claude mcp add --transport http lore https://loreapp.xyz/mcp'),
             reason: tag);
         expect(docs, contains('"method":"tools/call"'), reason: tag);
         expect(docs, contains(kExampleMd5), reason: tag);
         final landing = landingHtmlFor(tag);
-        expect(landing,
-            contains('npx'), reason: tag); // mcp-remote JSON block.
+        expect(landing, contains('npx'), reason: tag); // mcp-remote JSON block.
         expect(mcpExplainerHtmlFor(tag), contains('claude mcp add'),
             reason: tag);
       }
@@ -218,7 +211,8 @@ void main() {
       handler = buildLoreServer(
         api: InMemoryLoreApi(),
         tokenVerifier: UnconfiguredTokenVerifier(),
-        staticDir: (buildDir = Directory.systemTemp.createTempSync('lore_i18n')).path,
+        staticDir:
+            (buildDir = Directory.systemTemp.createTempSync('lore_i18n')).path,
       );
       // The shell no longer carries a prerendered landing (owner feedback
       // 2026-12-16) — the fixture is just an app shell.
@@ -234,14 +228,14 @@ void main() {
 
     tearDown(() => buildDir.deleteSync(recursive: true));
 
-    Future<Response> get(final String path, {final String? acceptLanguage,
-        final String? lang}) async {
-      final uri = Uri.parse('http://localhost$path')
-          .replace(queryParameters: lang == null ? null : <String, String>{'lang': lang});
-      return handler(Request('GET', uri,
-          headers: <String, String>{
-            if (acceptLanguage != null) 'accept-language': acceptLanguage,
-          }));
+    Future<Response> get(final String path,
+        {final String? acceptLanguage, final String? lang}) async {
+      final uri = Uri.parse('http://localhost$path').replace(
+          queryParameters:
+              lang == null ? null : <String, String>{'lang': lang});
+      return handler(Request('GET', uri, headers: <String, String>{
+        if (acceptLanguage != null) 'accept-language': acceptLanguage,
+      }));
     }
 
     test('/docs serves the requested locale with vary', () async {
@@ -254,8 +248,7 @@ void main() {
     });
 
     test('/docs?lang= overrides Accept-Language', () async {
-      final response = await get('/docs',
-          acceptLanguage: 'es', lang: 'de');
+      final response = await get('/docs', acceptLanguage: 'es', lang: 'de');
       expect(await response.readAsString(),
           contains('Jeder Hash hat eine Geschichte.'));
     });
@@ -279,12 +272,10 @@ void main() {
       expect(body, contains('lore_get_artifact'));
     });
 
-    test('/.well-known/mcp.json stays English regardless of locale',
-        () async {
-      final response = await get('/.well-known/mcp.json',
-          acceptLanguage: 'ja');
-      expect(await response.readAsString(),
-          contains('Every hash has a story.'));
+    test('/.well-known/mcp.json stays English regardless of locale', () async {
+      final response = await get('/.well-known/mcp.json', acceptLanguage: 'ja');
+      expect(
+          await response.readAsString(), contains('Every hash has a story.'));
     });
 
     test('root serves the localized landing page directly', () async {
@@ -307,13 +298,12 @@ void main() {
       expect(await ja.readAsString(), contains('Every hash has a story.'));
     });
 
-    test('deep links serve the shell as-is with the noindex fence',
-        () async {
+    test('deep links serve the shell as-is with the noindex fence', () async {
       // Owner feedback 2026-12-16: the landing is NOT part of the app
       // shell anymore — no prerender, no locale swap. The shell carries
       // only the quiet boot state while Flutter loads.
-      final deep = await get('/0123456789abcdef0123456789abcdef',
-          acceptLanguage: 'de');
+      final deep =
+          await get('/0123456789abcdef0123456789abcdef', acceptLanguage: 'de');
       expect(deep.statusCode, 200);
       expect(deep.headers['x-robots-tag'], 'noindex, nofollow');
       // Verbatim passthrough: no locale swap, no prerender surgery.
@@ -327,11 +317,11 @@ void main() {
           .writeAsStringSync('<!doctype html><title>Lore</title>');
       // `/` answers the server-rendered landing now, so the shell
       // passthrough lives on the deep-link fallback.
-      final response = await get('/0123456789abcdef0123456789abcdef',
-          acceptLanguage: 'fr');
+      final response =
+          await get('/0123456789abcdef0123456789abcdef', acceptLanguage: 'fr');
       expect(response.statusCode, 200);
-      expect(await response.readAsString(),
-          '<!doctype html><title>Lore</title>');
+      expect(
+          await response.readAsString(), '<!doctype html><title>Lore</title>');
       expect(response.headers['vary'], isNull);
     });
   });

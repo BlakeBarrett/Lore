@@ -226,8 +226,7 @@ void main() {
       expect(controller.lastError, isNull);
     });
 
-    test('a failing first remark keeps the invitation and the draft',
-        () async {
+    test('a failing first remark keeps the invitation and the draft', () async {
       final repo = FakeLoreRepo()..throwOnSaveArtifact = StateError('deny');
       final controller = LoreController(repo: repo);
       addTearDown(controller.dispose);
@@ -361,17 +360,14 @@ void main() {
     });
 
     group('deleteRemark', () {
-      test('deletes the author\'s remark and republishes the thread',
-          () async {
+      test('deletes the author\'s remark and republishes the thread', () async {
         final repo = FakeLoreRepo(); // userId: user-1
         final controller = LoreController(repo: repo);
         addTearDown(controller.dispose);
 
         await controller.select(knownArtifact);
-        final mine = Remark(
-            'mine', 'user-1', DateTime.utc(2026), 'doc-9');
-        final theirs =
-            Remark('theirs', 'other', DateTime.utc(2026), 'doc-10');
+        final mine = Remark('mine', 'user-1', DateTime.utc(2026), 'doc-9');
+        final theirs = Remark('theirs', 'other', DateTime.utc(2026), 'doc-10');
         repo.remarksToReturn = [mine, theirs];
         await controller.addRemark('mine'); // republishes thread
 
@@ -392,8 +388,7 @@ void main() {
         addTearDown(controller.dispose);
 
         await controller.select(knownArtifact);
-        final theirs =
-            Remark('theirs', 'other', DateTime.utc(2026), 'doc-10');
+        final theirs = Remark('theirs', 'other', DateTime.utc(2026), 'doc-10');
 
         expect(await controller.deleteRemark(theirs), isFalse);
         expect(repo.deletedRemarkIds, isEmpty);
@@ -410,8 +405,8 @@ void main() {
             plugin: 'cloud_firestore', code: 'permission-denied');
 
         expect(
-            await controller
-                .deleteRemark(Remark('mine', 'user-1', DateTime.utc(2026), 'd')),
+            await controller.deleteRemark(
+                Remark('mine', 'user-1', DateTime.utc(2026), 'd')),
             isFalse);
         expect(controller.lastErrorKind, LoreErrorKind.remarkDelete);
       });
@@ -423,8 +418,8 @@ void main() {
 
         await controller.select(knownArtifact);
         expect(
-            await controller.deleteRemark(
-                Remark('no id', 'user-1', DateTime.utc(2026))),
+            await controller
+                .deleteRemark(Remark('no id', 'user-1', DateTime.utc(2026))),
             isFalse);
         expect(repo.deletedRemarkIds, isEmpty);
       });

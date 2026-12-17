@@ -14,15 +14,15 @@ void main() {
   setUp(() {
     api = InMemoryLoreApi();
     // No staticDir: the public surface must work on an API-only server.
-    handler = buildLoreServer(api: api, tokenVerifier: UnconfiguredTokenVerifier());
+    handler =
+        buildLoreServer(api: api, tokenVerifier: UnconfiguredTokenVerifier());
   });
 
   Future<Response> get(final String path) async =>
       handler(Request('GET', Uri.parse('http://localhost$path')));
 
   group('/docs', () {
-    test('200 HTML page answering the three cold-visitor questions',
-        () async {
+    test('200 HTML page answering the three cold-visitor questions', () async {
       final response = await get('/docs');
       expect(response.statusCode, 200);
       expect(response.headers['content-type'], startsWith('text/html'));
@@ -57,8 +57,7 @@ void main() {
     test('200 plain text with the MCP endpoint and tool list', () async {
       final response = await get('/llms.txt');
       expect(response.statusCode, 200);
-      expect(
-          response.headers['content-type'], startsWith('text/plain'));
+      expect(response.headers['content-type'], startsWith('text/plain'));
       final body = await response.readAsString();
       expect(body, contains('# Lore'));
       expect(body, contains('https://loreapp.xyz/mcp'));
@@ -73,10 +72,9 @@ void main() {
     test('200 JSON descriptor: name, endpoint, transport, auth', () async {
       final response = await get('/.well-known/mcp.json');
       expect(response.statusCode, 200);
-      expect(response.headers['content-type'],
-          startsWith('application/json'));
-      final json = jsonDecode(await response.readAsString())
-          as Map<String, dynamic>;
+      expect(response.headers['content-type'], startsWith('application/json'));
+      final json =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
       expect(json['name'], 'lore-mcp');
       expect(json['endpoint'], 'https://loreapp.xyz/mcp');
       expect(json['transport'], 'streamable-http');
@@ -88,17 +86,18 @@ void main() {
       final tools = (json['tools']! as List<dynamic>)
           .cast<Map<String, dynamic>>()
           .map((final t) => t['name']);
-      expect(tools, containsAll(<String>[
-        'lore_get_artifact',
-        'lore_get_remarks',
-        'lore_post_remark',
-      ]));
+      expect(
+          tools,
+          containsAll(<String>[
+            'lore_get_artifact',
+            'lore_get_remarks',
+            'lore_post_remark',
+          ]));
     });
   });
 
   group('/privacy', () {
-    test('200 HTML policy page with the real retention semantics',
-        () async {
+    test('200 HTML policy page with the real retention semantics', () async {
       final response = await get('/privacy');
       expect(response.statusCode, 200);
       expect(response.headers['content-type'], startsWith('text/html'));
@@ -131,8 +130,7 @@ void main() {
     test('200 plain text with a real contact and canonical URL', () async {
       final response = await get('/.well-known/security.txt');
       expect(response.statusCode, 200);
-      expect(
-          response.headers['content-type'], startsWith('text/plain'));
+      expect(response.headers['content-type'], startsWith('text/plain'));
       final body = await response.readAsString();
       // RFC 9116 shape: a reachable contact, an expiry, the canonical.
       expect(body, contains('Contact: mailto:blake.dude@gmail.com'));
@@ -156,8 +154,8 @@ void main() {
         'ar': 'يمكن لصاحبها حذف ملاحظته الخاصة',
       };
       for (final entry in stems.entries) {
-        final response = await handler(Request('GET',
-            Uri.parse('http://localhost/docs?lang=${entry.key}')));
+        final response = await handler(Request(
+            'GET', Uri.parse('http://localhost/docs?lang=${entry.key}')));
         final body = await response.readAsString();
         expect(body, contains(entry.value), reason: entry.key);
         // And never the old deny-everything claim.
@@ -167,15 +165,15 @@ void main() {
     });
   });
 
-  test('the public surface is never swallowed by the SPA fallback',
-      () async {
+  test('the public surface is never swallowed by the SPA fallback', () async {
     // staticDir configured but absent: `/` answers the dev hint (503) —
     // the public surface paths must still answer their real pages, never
     // the fallback.
     final withStatic = buildLoreServer(
         api: api,
         tokenVerifier: UnconfiguredTokenVerifier(),
-        staticDir: '/definitely-not-here-${DateTime.now().microsecondsSinceEpoch}');
+        staticDir:
+            '/definitely-not-here-${DateTime.now().microsecondsSinceEpoch}');
     for (final path in <String>[
       '/docs',
       '/llms.txt',

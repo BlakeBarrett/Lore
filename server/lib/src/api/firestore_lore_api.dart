@@ -70,8 +70,7 @@ class FirestoreLoreApi implements LoreApi {
     );
     if (docs.isEmpty) return null;
     final fields =
-        decodeFields(docs.first['fields'] as Map<String, dynamic>?) ??
-            const {};
+        decodeFields(docs.first['fields'] as Map<String, dynamic>?) ?? const {};
     return Artifact(
       md5sum: documentId(docs.first),
       path: fields['name'] as String? ?? fields['path'] as String? ?? '',

@@ -193,7 +193,8 @@ class LoreConsole {
   }
 
   void _printUsage() {
-    stdout.writeln('Lore - Every hash has a story. Permanent remarks on any file, URL or token.');
+    stdout.writeln(
+        'Lore - Every hash has a story. Permanent remarks on any file, URL or token.');
     stdout.writeln('\nUsage:');
     stdout.writeln('  lore <command> [arguments]\n');
     stdout.writeln('Available commands:');

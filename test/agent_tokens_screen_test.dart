@@ -20,8 +20,7 @@ void main() {
     // network call and no pending timer; the app bar still renders, which
     // is all this test asserts. (A signed-out pump would setState
     // synchronously inside initState, which is not safe to assert on.)
-    AppConfig.setMockServices(
-        auth: FakeFirebaseAuth(currentUser: FakeUser()));
+    AppConfig.setMockServices(auth: FakeFirebaseAuth(currentUser: FakeUser()));
     addTearDown(() => AppConfig.setMockServices(auth: FakeFirebaseAuth()));
 
     await tester.pumpWidget(MaterialApp(
@@ -37,10 +36,8 @@ void main() {
     final title = tester.widget<Text>(
       find.descendant(of: find.byType(AppBar), matching: find.byType(Text)),
     );
-    final convention = LoreApp.buildLightTheme()
-        .primaryTextTheme
-        .titleLarge!
-        .color;
+    final convention =
+        LoreApp.buildLightTheme().primaryTextTheme.titleLarge!.color;
 
     expect(convention, Colors.white, reason: 'on-primary convention is white');
     expect(title.style, isNotNull, reason: 'title must set an explicit style');
@@ -49,8 +46,7 @@ void main() {
 
   testWidgets('the create form explains Name vs Slug',
       (final WidgetTester tester) async {
-    AppConfig.setMockServices(
-        auth: FakeFirebaseAuth(currentUser: FakeUser()));
+    AppConfig.setMockServices(auth: FakeFirebaseAuth(currentUser: FakeUser()));
     addTearDown(() => AppConfig.setMockServices(auth: FakeFirebaseAuth()));
 
     await tester.pumpWidget(MaterialApp(

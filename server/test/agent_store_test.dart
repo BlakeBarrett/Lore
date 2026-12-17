@@ -39,8 +39,7 @@ void main() {
       expect(issued.token, startsWith(kAgentTokenPrefix));
       expect(issued.agent.tokenHash, isNot(contains(issued.token)));
 
-      final resolved =
-          await store.resolveActiveByToken(issued.token);
+      final resolved = await store.resolveActiveByToken(issued.token);
       expect(resolved, isNotNull);
       expect(resolved!.slug, 'hermes');
       expect(resolved.remarkUserId, 'agent:hermes');
@@ -62,10 +61,8 @@ void main() {
     test('revoke is idempotent and owner-scoped', () async {
       await store.createAgent(
           slug: 'bot', displayName: 'Bot', ownerUid: 'alice');
-      final first =
-          await store.revokeAgent(slug: 'bot', ownerUid: 'alice');
-      final second =
-          await store.revokeAgent(slug: 'bot', ownerUid: 'alice');
+      final first = await store.revokeAgent(slug: 'bot', ownerUid: 'alice');
+      final second = await store.revokeAgent(slug: 'bot', ownerUid: 'alice');
       expect(first.revokedAt, isNotNull);
       expect(second.revokedAt, first.revokedAt); // same stamp, not re-stamped
       // Someone else's agent is a 404 — never "it exists but isn't yours".
@@ -80,8 +77,7 @@ void main() {
       await store.createAgent(
           slug: 'bot', displayName: 'Bot', ownerUid: 'alice');
       await expectLater(
-        store.createAgent(
-            slug: 'bot', displayName: 'Other', ownerUid: 'bob'),
+        store.createAgent(slug: 'bot', displayName: 'Other', ownerUid: 'bob'),
         throwsA(isA<AgentStoreException>()
             .having((final e) => e.statusCode, 'statusCode', 409)),
       );
@@ -105,8 +101,7 @@ void main() {
           slug: 'one', displayName: 'One', ownerUid: 'alice');
       await store.createAgent(
           slug: 'two', displayName: 'Two', ownerUid: 'alice');
-      await store.createAgent(
-          slug: 'other', displayName: 'O', ownerUid: 'bob');
+      await store.createAgent(slug: 'other', displayName: 'O', ownerUid: 'bob');
       final listed = await store.listForOwner('alice');
       expect(listed.map((final a) => a.slug), <String>['one', 'two']);
     });
@@ -122,8 +117,7 @@ void main() {
             final String ownerUid = 'alice',
             final bool revoked = false}) =>
         <String, dynamic>{
-          'name':
-              'projects/p/databases/(default)/documents/agents/$slug',
+          'name': 'projects/p/databases/(default)/documents/agents/$slug',
           'fields': <String, dynamic>{
             'slug': <String, dynamic>{'stringValue': slug},
             'displayName': <String, dynamic>{'stringValue': 'Agent $slug'},
@@ -146,14 +140,12 @@ void main() {
       final client = MockClient((final http.Request request) async {
         requests.add(request);
         if (request.url.path.endsWith(':runQuery')) {
-          final body =
-              jsonDecode(request.body) as Map<String, dynamic>;
-          final filter = ((body['structuredQuery'] as Map<String, dynamic>)[
-              'where'] as Map<String, dynamic>)['fieldFilter']
-              as Map<String, dynamic>;
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final filter = ((body['structuredQuery']
+                  as Map<String, dynamic>)['where']
+              as Map<String, dynamic>)['fieldFilter'] as Map<String, dynamic>;
           expect(
-              (filter['value'] as Map<String, dynamic>)['stringValue'],
-              hash);
+              (filter['value'] as Map<String, dynamic>)['stringValue'], hash);
           return http.Response(
               jsonEncode(<dynamic>[
                 <String, dynamic>{
@@ -202,9 +194,7 @@ void main() {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         final write =
             (body['writes'] as List<dynamic>).first as Map<String, dynamic>;
-        expect(
-            write['currentDocument'],
-            <String, dynamic>{'exists': false});
+        expect(write['currentDocument'], <String, dynamic>{'exists': false});
         final name =
             (write['update'] as Map<String, dynamic>)['name'] as String;
         // Resource names carry NO URL '/v1' prefix — a prefixed name made
@@ -214,11 +204,9 @@ void main() {
             name,
             'projects/p/databases/(default)/documents/'
             'agents/hermes');
-        final fields =
-            (write['update'] as Map<String, dynamic>)['fields']
-                as Map<String, dynamic>;
-        expect(
-            (fields['tokenHash'] as Map<String, dynamic>)['stringValue'],
+        final fields = (write['update'] as Map<String, dynamic>)['fields']
+            as Map<String, dynamic>;
+        expect((fields['tokenHash'] as Map<String, dynamic>)['stringValue'],
             isNotNull);
         return http.Response('{}', 200);
       });
@@ -237,8 +225,7 @@ void main() {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           final write =
               (body['writes'] as List<dynamic>).first as Map<String, dynamic>;
-          final transform =
-              write['transform'] as Map<String, dynamic>;
+          final transform = write['transform'] as Map<String, dynamic>;
           // Same prod lesson as createAgent: NO '/v1' in resource names.
           expect(
               transform['document'],
@@ -246,12 +233,12 @@ void main() {
               'agents/hermes');
           return http.Response('{}', 200);
         }
-        return http.Response(jsonEncode(agentDoc('hermes',
-            tokenHash: hashAgentToken(token))), 200);
+        return http.Response(
+            jsonEncode(agentDoc('hermes', tokenHash: hashAgentToken(token))),
+            200);
       });
       final s = FirestoreAgentStore(projectId: 'p', client: client);
-      final revoked =
-          await s.revokeAgent(slug: 'hermes', ownerUid: 'alice');
+      final revoked = await s.revokeAgent(slug: 'hermes', ownerUid: 'alice');
       expect(revoked.revokedAt, isNotNull);
     });
 
@@ -268,8 +255,7 @@ void main() {
       });
       final s = FirestoreAgentStore(projectId: 'p', client: client);
       await expectLater(
-        s.createAgent(
-            slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice'),
+        s.createAgent(slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice'),
         throwsA(isA<AgentStoreException>()
             .having((final e) => e.statusCode, 'statusCode', 409)),
       );
@@ -288,13 +274,11 @@ void main() {
         final write =
             (body['writes'] as List<dynamic>).first as Map<String, dynamic>;
         expect(write['transform'], isNotNull);
-        expect(write['currentDocument'],
-            <String, dynamic>{'exists': true});
+        expect(write['currentDocument'], <String, dynamic>{'exists': true});
         return http.Response('{}', 200);
       });
       final s = FirestoreAgentStore(projectId: 'p', client: client);
-      final revoked =
-          await s.revokeAgent(slug: 'hermes', ownerUid: 'alice');
+      final revoked = await s.revokeAgent(slug: 'hermes', ownerUid: 'alice');
       expect(revoked.revokedAt, isNotNull);
       expect(requests, hasLength(2)); // GET then commit
     });

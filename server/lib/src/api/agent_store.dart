@@ -41,8 +41,8 @@ final RegExp kAgentSlugPattern = RegExp(r'^[a-z0-9][a-z0-9-]{1,31}$');
 /// base64url without padding (~53 chars total).
 String generateAgentToken({final Random? random}) {
   final rng = random ?? Random.secure();
-  final bytes = Uint8List.fromList(
-      List<int>.generate(32, (final _) => rng.nextInt(256)));
+  final bytes =
+      Uint8List.fromList(List<int>.generate(32, (final _) => rng.nextInt(256)));
   final body = base64Url.encode(bytes).replaceAll('=', '');
   return '$kAgentTokenPrefix$body';
 }
@@ -54,9 +54,8 @@ bool looksLikeAgentToken(final String token) =>
 
 /// SHA-256 hex of [token] — the only form ever persisted.
 String hashAgentToken(final String token) {
-  final digest = SHA256Digest()
-      .process(Uint8List.fromList(utf8.encode(token)))
-      .toList();
+  final digest =
+      SHA256Digest().process(Uint8List.fromList(utf8.encode(token))).toList();
   final hex = StringBuffer();
   for (final b in digest) {
     hex.write(b.toRadixString(16).padLeft(2, '0'));
@@ -204,14 +203,13 @@ class InMemoryAgentStore implements AgentStore {
 
   @override
   Future<List<AgentAccount>> listForOwner(final String ownerUid) async {
-    final owned = _bySlug.values
-        .where((final a) => a.ownerUid == ownerUid)
-        .toList()
-      ..sort((final a, final b) {
-        final at = a.createdAt, bt = b.createdAt;
-        if (at == null || bt == null) return 0;
-        return at.compareTo(bt);
-      });
+    final owned =
+        _bySlug.values.where((final a) => a.ownerUid == ownerUid).toList()
+          ..sort((final a, final b) {
+            final at = a.createdAt, bt = b.createdAt;
+            if (at == null || bt == null) return 0;
+            return at.compareTo(bt);
+          });
     return owned;
   }
 
@@ -244,8 +242,9 @@ void validateAgentInput({
 }) {
   if (!kAgentSlugPattern.hasMatch(slug)) {
     throw AgentStoreException(
-        400, 'slug must match $kAgentSlugPattern (2-32 lowercase '
-            'alphanumeric/dash characters, starting alphanumeric)');
+        400,
+        'slug must match $kAgentSlugPattern (2-32 lowercase '
+        'alphanumeric/dash characters, starting alphanumeric)');
   }
   final name = displayName.trim();
   if (name.isEmpty || name.length > 64) {

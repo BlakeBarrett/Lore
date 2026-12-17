@@ -93,7 +93,9 @@ Response llmsTxt(final Request request) => Response.ok(
 /// English by design: agents parse it, browsers never render it.
 Response mcpWellKnown(final Request request) => Response.ok(
       _mcpJson,
-      headers: <String, String>{'content-type': 'application/json; charset=utf-8'},
+      headers: <String, String>{
+        'content-type': 'application/json; charset=utf-8'
+      },
     );
 
 /// `GET /privacy` — the public Privacy Policy (owner decision 2026-12-14).

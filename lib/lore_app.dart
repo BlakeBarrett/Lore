@@ -412,9 +412,10 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
                             AppLocalizations.of(context)!)
                         : artifact.remarks,
                 userId: repo.userId,
-                emptyMessage: _controller.notFoundMd5 != null || artifact == null
-                    ? null
-                    : AppLocalizations.of(context)!.noRemarksYet,
+                emptyMessage:
+                    _controller.notFoundMd5 != null || artifact == null
+                        ? null
+                        : AppLocalizations.of(context)!.noRemarksYet,
                 // Author-only delete (rules enforce authorship server-side);
                 // onboarding dummy rows can't delete (they carry no doc id).
                 onAuthorDelete: _controller.deleteRemark,

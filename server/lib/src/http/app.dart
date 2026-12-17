@@ -99,9 +99,7 @@ Handler buildLoreServer({
         body: 'No web build in "$staticDir".\n'
             'Run `flutter build web` in the repo root, then restart with '
             'STATIC_DIR pointing at build/web (the default in Docker).',
-        headers: <String, String>{
-          'content-type': 'text/plain; charset=utf-8'
-        },
+        headers: <String, String>{'content-type': 'text/plain; charset=utf-8'},
       );
     }
     // /v1/gate is deliberately OUTSIDE the data gate: the web client's lock
@@ -198,8 +196,8 @@ Router _buildRouter({
   router.get('/v1/artifacts/<hash>', (final Request request) async {
     final parsed = _parseHashParam(request, 'hash');
     if (parsed == null) {
-      return errorResponse(400, 'invalid_argument', _invalidHashMessage,
-          requestIdOf(request));
+      return errorResponse(
+          400, 'invalid_argument', _invalidHashMessage, requestIdOf(request));
     }
     return _guard(requestIdOf(request), () async {
       final artifact = await api.loadArtifact(parsed);
@@ -216,12 +214,11 @@ Router _buildRouter({
     });
   });
 
-  router.get('/v1/artifacts/<hash>/remarks',
-      (final Request request) async {
+  router.get('/v1/artifacts/<hash>/remarks', (final Request request) async {
     final parsed = _parseHashParam(request, 'hash');
     if (parsed == null) {
-      return errorResponse(400, 'invalid_argument', _invalidHashMessage,
-          requestIdOf(request));
+      return errorResponse(
+          400, 'invalid_argument', _invalidHashMessage, requestIdOf(request));
     }
     return _guard(requestIdOf(request), () async {
       // Alias formats resolve to the record key first. A record-key hash
@@ -255,8 +252,8 @@ Router _buildRouter({
     writer.addHandler((final Request request) async {
       final parsed = _parseHashParam(request, 'hash');
       if (parsed == null) {
-        return errorResponse(400, 'invalid_argument', _invalidHashMessage,
-            requestIdOf(request));
+        return errorResponse(
+            400, 'invalid_argument', _invalidHashMessage, requestIdOf(request));
       }
       final body = await _readJsonBody(request);
       if (body is! Map<String, dynamic>) {
@@ -334,7 +331,7 @@ Router _buildRouter({
           403,
           'forbidden',
           'anonymous sessions cannot issue agent tokens — sign in with a '
-          'real account.',
+              'real account.',
           requestIdOf(request));
     }
     final body = await _readJsonBody(request);
@@ -378,8 +375,8 @@ Router _buildRouter({
         'agents': owned.map((final a) => a.toPublicJson()).toList(),
       });
     } on AgentStoreException catch (e) {
-      return errorResponse(e.statusCode, 'agent_store_error', e.message,
-          requestIdOf(request));
+      return errorResponse(
+          e.statusCode, 'agent_store_error', e.message, requestIdOf(request));
     }
   }));
 
@@ -388,8 +385,8 @@ Router _buildRouter({
     final slug = pathParam(request, 'slug');
     final userId = verifiedTokenOf(request).userId;
     try {
-      final revoked = await agentStore.revokeAgent(
-          slug: slug, ownerUid: userId);
+      final revoked =
+          await agentStore.revokeAgent(slug: slug, ownerUid: userId);
       return jsonResponse(revoked.toPublicJson());
     } on AgentStoreException catch (e) {
       // 404 doubles as "not yours" — never disclose ownership.
@@ -451,7 +448,6 @@ Future<Object?> _readJsonBody(final Request request) async {
   }
 }
 
-
 /// The 400 sent when the path's hash segment is not a [LoreHash].
 const String _invalidHashMessage = 'hash must be 32 hexadecimal characters';
 
@@ -487,8 +483,8 @@ const Set<String> _noCacheShellPaths = <String>{
   'flutter_service_worker.js',
 };
 
-Response _noCache(final Response response) => response
-    .change(headers: <String, String>{'cache-control': 'no-cache'});
+Response _noCache(final Response response) =>
+    response.change(headers: <String, String>{'cache-control': 'no-cache'});
 
 Response _shellCached(final String path, final Response response) =>
     _noCacheShellPaths.contains(path) ? _noCache(response) : response;

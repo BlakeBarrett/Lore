@@ -698,8 +698,7 @@ const Map<String, Map<String, String>> loreMessages =
     'footer': '<a href="/docs">Documentação</a> · <a '
         'href="/mcp">endpoint MCP</a> · <a href="/llms.txt">llms.txt</a> · '
         '<a href="/.well-known/mcp.json">mcp.json</a>',
-    'docTitle':
-        'Documentação do Lore — o que é, como usar, como conectar',
+    'docTitle': 'Documentação do Lore — o que é, como usar, como conectar',
     'metaDesc': 'Todo hash tem uma história. Lore é um livro-razão social de '
         'hashes anônimos: comentários permanentes sobre qualquer arquivo, '
         'URL ou token. O que são um artefato e um comentário, o que é '
@@ -1211,8 +1210,9 @@ const Map<String, Map<String, String>> loreMessages =
     'linkDocs': '文档（面向人类）：https://loreapp.xyz/docs',
     'linkApp': '网页应用：https://loreapp.xyz',
     'linkDescriptor': 'MCP 描述文件：https://loreapp.xyz/.well-known/mcp.json',
-    'linkExample': '可尝试的示例工件：https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62'
-        '（hello-world.txt）',
+    'linkExample':
+        '可尝试的示例工件：https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62'
+            '（hello-world.txt）',
     'expTitle': 'Lore MCP 端点',
     'expP1': '这是 Lore 的<strong>模型上下文协议（Model Context Protocol）</strong>端点：'
         '一个公开的服务器，让 AI 代理阅读任何人为哈希留下的备注与评论——并在使用已签发的代理令牌时'

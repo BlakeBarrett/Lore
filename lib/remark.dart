@@ -34,7 +34,7 @@ class Remark {
         Remark('Your file stays on your computer.', 'Lore', DateTime.now()),
         Remark(
             'A hash is generated and used as a stand in for the file. '
-            'Lore identifies everything by that hash.',
+                'Lore identifies everything by that hash.',
             'Lore',
             DateTime.now()),
         Remark('Cool! I\'ll see you in the comments.', 'You', DateTime.now()),

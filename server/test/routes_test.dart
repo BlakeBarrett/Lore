@@ -158,24 +158,21 @@ void main() {
           body: <String, dynamic>{'text': 'via sha256'},
           headers: <String, String>{'authorization': 'Bearer good-alice'});
       expect(response.statusCode, 201);
-      final byMd5 = (await jsonOf(
-              await get('/v1/artifacts/$_md5/remarks')))['remarks']
-          as List<dynamic>;
-      expect(
-          byMd5.cast<Map<String, dynamic>>().map((final r) => r['text']),
+      final byMd5 =
+          (await jsonOf(await get('/v1/artifacts/$_md5/remarks')))['remarks']
+              as List<dynamic>;
+      expect(byMd5.cast<Map<String, dynamic>>().map((final r) => r['text']),
           contains('via sha256'));
     });
 
-    test('an unresolvable sha256 is a 404 that explains the alias',
-        () async {
+    test('an unresolvable sha256 is a 404 that explains the alias', () async {
       final response = await get('/v1/artifacts/$otherSha');
       expect(response.statusCode, 404);
       final message = (await errorOf(response))['message'] as String;
       expect(message, contains('MD5'));
       expect(message, isNot(contains('unknown to Lore')));
       // Same semantics on the remarks route.
-      final remarks =
-          await get('/v1/artifacts/$otherSha/remarks');
+      final remarks = await get('/v1/artifacts/$otherSha/remarks');
       expect(remarks.statusCode, 404);
       await remarks.readAsString();
     });
@@ -335,7 +332,8 @@ void main() {
           .token;
     });
 
-    test('POST remark with an agent bearer stamps agent:<slug>, '
+    test(
+        'POST remark with an agent bearer stamps agent:<slug>, '
         'ignoring a body userId', () async {
       final response = await sendAgent(
         'POST',
@@ -349,17 +347,16 @@ void main() {
       final list = (await jsonOf(
               await sendAgent('GET', '/v1/artifacts/$_md5/remarks')))['remarks']
           as List<dynamic>;
-      expect(
-          list
-              .cast<Map<String, dynamic>>()
-              .map((final r) => r['text']),
+      expect(list.cast<Map<String, dynamic>>().map((final r) => r['text']),
           contains('from the agent'));
     });
 
     test('POST with an unknown agent token is 401 invalid_agent_token',
         () async {
       final response = await sendAgent('POST', '/v1/artifacts/$_md5/remarks',
-          body: <String, dynamic>{'text': 'hi'},
+          body: <String, dynamic>{
+            'text': 'hi'
+          },
           headers: <String, String>{
             'authorization': 'Bearer ${kAgentTokenPrefix}nope'
           });
@@ -380,9 +377,7 @@ void main() {
       // Burst capacity 5 (app.dart): the 6th write within the burst window
       // is a 429; a different agent is unaffected.
       for (var i = 0; i < 5; i++) {
-        final response = await sendAgent(
-            'POST',
-            '/v1/artifacts/$_md5/remarks',
+        final response = await sendAgent('POST', '/v1/artifacts/$_md5/remarks',
             body: <String, dynamic>{'text': 'burst $i'},
             headers: <String, String>{'authorization': 'Bearer $agentToken'});
         expect(response.statusCode, 201, reason: 'write $i');
@@ -398,9 +393,7 @@ void main() {
     });
 
     test('a human Firebase token still works unchanged', () async {
-      final response = await sendAgent(
-          'POST',
-          '/v1/artifacts/$_md5/remarks',
+      final response = await sendAgent('POST', '/v1/artifacts/$_md5/remarks',
           body: <String, dynamic>{'text': 'human'},
           headers: <String, String>{'authorization': 'Bearer good-bob'});
       expect(response.statusCode, 201);
@@ -435,14 +428,14 @@ void main() {
     Future<Map<String, dynamic>> jsonM(final Response response) async =>
         jsonDecode(await response.readAsString()) as Map<String, dynamic>;
 
-    test('POST creates an agent and shows the token exactly once',
-        () async {
-      final response = await sendM('POST', '/v1/agents',
-          body: <String, dynamic>{
-            'displayName': 'Hermes',
-            'slug': 'Hermes' // lowercased server-side
-          },
-          headers: <String, String>{'authorization': 'Bearer good-alice'});
+    test('POST creates an agent and shows the token exactly once', () async {
+      final response =
+          await sendM('POST', '/v1/agents', body: <String, dynamic>{
+        'displayName': 'Hermes',
+        'slug': 'Hermes' // lowercased server-side
+      }, headers: <String, String>{
+        'authorization': 'Bearer good-alice'
+      });
       expect(response.statusCode, 201);
       final json = await jsonM(response);
       expect(json['token'], startsWith(kAgentTokenPrefix));
@@ -453,7 +446,9 @@ void main() {
       expect(agent.containsKey('tokenHash'), isFalse);
       // The token actually works.
       final post = await sendM('POST', '/v1/artifacts/$_md5/remarks',
-          body: <String, dynamic>{'text': 'hi'},
+          body: <String, dynamic>{
+            'text': 'hi'
+          },
           headers: <String, String>{
             'authorization': 'Bearer ${json['token']}'
           });
@@ -478,14 +473,12 @@ void main() {
           'content-type': 'application/json',
           'authorization': 'Bearer good-guest',
         },
-        body: jsonEncode(<String, dynamic>{
-          'displayName': 'Sneaky',
-          'slug': 'sneaky'
-        }),
+        body: jsonEncode(
+            <String, dynamic>{'displayName': 'Sneaky', 'slug': 'sneaky'}),
       ));
       expect(response.statusCode, 403);
-      final error = (jsonDecode(await response.readAsString()) as Map<String, dynamic>)['error']
-          as Map<String, dynamic>;
+      final error = (jsonDecode(await response.readAsString())
+          as Map<String, dynamic>)['error'] as Map<String, dynamic>;
       expect(error['code'], 'forbidden');
     });
 
@@ -497,9 +490,8 @@ void main() {
           body: <String, dynamic>{'displayName': 'B', 'slug': 'taken'},
           headers: <String, String>{'authorization': 'Bearer good-bob'});
       expect(response.statusCode, 409);
-      final error =
-          (jsonDecode(await response.readAsString()) as Map<String, dynamic>)['error']
-              as Map<String, dynamic>;
+      final error = (jsonDecode(await response.readAsString())
+          as Map<String, dynamic>)['error'] as Map<String, dynamic>;
       expect(error['code'], 'conflict');
     });
 
@@ -518,9 +510,8 @@ void main() {
       await sendM('POST', '/v1/agents',
           body: <String, dynamic>{'displayName': 'B', 'slug': 'theirs'},
           headers: <String, String>{'authorization': 'Bearer good-bob'});
-      final response =
-          await sendM('GET', '/v1/agents',
-              headers: <String, String>{'authorization': 'Bearer good-alice'});
+      final response = await sendM('GET', '/v1/agents',
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
       expect(response.statusCode, 200);
       final list = (await jsonM(response))['agents'] as List<dynamic>;
       expect(list.cast<Map<String, dynamic>>().map((final a) => a['slug']),

@@ -65,24 +65,24 @@ void main() {
       expect(response.statusCode, 200);
     });
 
-    test('/mcp is OUTSIDE the gate (owner decision 2026-12-14): anonymous '
+    test(
+        '/mcp is OUTSIDE the gate (owner decision 2026-12-14): anonymous '
         'JSON-RPC reaches the public read tools', () async {
       // The MCP surface carries its own auth: public reads, agent-token
       // writes. Gating it on a Blake-uid Firebase token would 401 every
       // external agent (Copilot, Hermes, …) — the clients it exists for.
-      final response = await send(gated(), 'POST', '/mcp',
-          body: <String, dynamic>{
-            'jsonrpc': '2.0',
-            'id': 1,
-            'method': 'tools/list',
-          });
+      final response =
+          await send(gated(), 'POST', '/mcp', body: <String, dynamic>{
+        'jsonrpc': '2.0',
+        'id': 1,
+        'method': 'tools/list',
+      });
       expect(response.statusCode, 200);
       final envelope =
           jsonDecode(await response.readAsString()) as Map<String, dynamic>;
       final tools =
           (envelope['result']! as Map<String, dynamic>)['tools'] as List;
-      expect(
-          tools.map((final t) => (t as Map<String, dynamic>)['name']),
+      expect(tools.map((final t) => (t as Map<String, dynamic>)['name']),
           contains('lore_get_artifact'));
     });
 

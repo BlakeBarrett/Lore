@@ -106,11 +106,9 @@ class FakeTokenVerifier implements TokenVerifier {
     if (userId == null) {
       throw AuthException.invalid('unknown test token');
     }
-    return VerifiedToken(
-        userId: userId,
-        claims: <String, dynamic>{
-          'sub': userId,
-          ...?_claimsByToken[jwt],
-        });
+    return VerifiedToken(userId: userId, claims: <String, dynamic>{
+      'sub': userId,
+      ...?_claimsByToken[jwt],
+    });
   }
 }

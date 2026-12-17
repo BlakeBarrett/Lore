@@ -85,8 +85,8 @@ void main() {
     });
 
     test('SPA deep links (index.html content) revalidate too', () async {
-      final response =
-          await get(handlerFor(buildDir.path), '/3e25960a79dbc69b674cd4ec67a72c62');
+      final response = await get(
+          handlerFor(buildDir.path), '/3e25960a79dbc69b674cd4ec67a72c62');
       expect(response.statusCode, 200);
       expect(response.headers['cache-control'], 'no-cache');
     });

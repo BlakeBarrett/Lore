@@ -120,8 +120,8 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (final context) => AlertDialog(
-        title: Text(l10n?.agentTokensRevokeConfirmTitle ??
-            'Revoke this agent token?'),
+        title: Text(
+            l10n?.agentTokensRevokeConfirmTitle ?? 'Revoke this agent token?'),
         content: Text(l10n?.agentTokensRevokeConfirmBody ?? ''),
         actions: <Widget>[
           TextButton(
@@ -178,8 +178,7 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                    content: Text(
-                        l10n?.agentTokensCopied ?? 'Token copied.')),
+                    content: Text(l10n?.agentTokensCopied ?? 'Token copied.')),
               );
             },
           ),
@@ -227,9 +226,7 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .errorContainer,
+                        color: Theme.of(context).colorScheme.errorContainer,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(_error!,
@@ -271,8 +268,7 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: (user == null || _creating) ? null : _create,
-                    child: Text(
-                        l10n?.agentTokensCreate ?? 'Create token'),
+                    child: Text(l10n?.agentTokensCreate ?? 'Create token'),
                   ),
                   const SizedBox(height: 12),
                   // Name-vs-slug best practices (owner report 2026-12-16:
@@ -301,15 +297,13 @@ class _AgentTokensScreenState extends State<AgentTokensScreen> {
         trailing: revoked
             ? Chip(
                 label: Text(l10n?.agentTokensRevoked ?? 'Revoked'),
-                side: BorderSide(
-                    color: Theme.of(context).colorScheme.outline),
+                side: BorderSide(color: Theme.of(context).colorScheme.outline),
               )
             : TextButton(
                 onPressed: () => _revoke(agent),
                 child: Text(
                   l10n?.agentTokensRevoke ?? 'Revoke',
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.error),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
       ),
