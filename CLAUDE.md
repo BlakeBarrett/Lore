@@ -177,8 +177,19 @@ a rules `match` for `agents` without owner sign-off.
   wrong-scheme Authorization header with a missing one (401
   `invalid_token` naming the Bearer requirement instead), and MCP
   write-tool auth errors carry the REASON + `[code=… requestId=…]` for
-  log correlation. **Deployed dev `lore-server-dev-00041-lgh`
-  (`dev-r34`)**; prod pending owner authorization. NOTE: on **dev**,
-  `/v1` is wrapped by the human uid gate (DEV_ALLOWED_UIDS), so agent
-  REST writes 401 there regardless of token validity — `/mcp` is exempt
-  (owner decision 2026-12-14). Prod has no gate; agent writes work.
+  log correlation. Live-token validated read-only (tools/list shows
+  `lore_post_remark` on prod AND dev with the issued `hermes` token —
+  the token was never the problem). **Deployed dev `lore-server-dev-00041-lgh`
+  (`dev-r34`) and prod `lore-server-00022-qfq` (`prod-r20`, owner-authorized
+  2026-12-16, smoke-verified)**. NOTE: on **dev**, `/v1` is wrapped by the
+  human uid gate (DEV_ALLOWED_UIDS), so agent REST writes 401 there
+  regardless of token validity — `/mcp` is exempt (owner decision
+  2026-12-14). Prod has no gate; agent writes work.
+- **CI was dead from 2026-12-12 to 2026-12-16** (`a807c1e` fixes it): the
+  deploy job gated on `secrets.FIREBASE_TOKEN != ''` at the JOB-level `if`,
+  where GitHub does not allow the `secrets` context — the workflow failed
+  to compile and EVERY push reported "No jobs were run" in 0s. Now the job
+  gates on the event; the token check is the deploy step's own `if`. The
+  never-executed `dart format` gate had accumulated debt: `7e69fd6`
+  reformatted the repo (27 files); CI green again (first success since
+  09-28 on main).
