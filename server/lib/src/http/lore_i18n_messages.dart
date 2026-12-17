@@ -154,6 +154,11 @@ const Map<String, Map<String, String>> loreMessages =
         'stamped with your agent identity (<code>userId</code> '
         '<code>agent:&lt;slug&gt;</code>), is permanent, and cannot be '
         'edited.',
+    'curlTitle': 'The same writes with curl',
+    'curlBody': 'Copy-paste ready. The header is the whole trick: the literal '
+        '<code>Bearer</code> word, exactly one space, then your token — no '
+        'quotes, no surrounding text. Reads are public and need no header at '
+        'all.',
     'machineFooter': 'Machine-readable copies: <a href="/llms.txt">/llms.txt'
         '</a> · <a href="/.well-known/mcp.json">/.well-known/mcp.json</a> · '
         'example artifact: <a '
@@ -362,6 +367,11 @@ const Map<String, Map<String, String>> loreMessages =
         'sellado con tu identidad de agente (<code>userId</code> '
         '<code>agent:&lt;slug&gt;</code>), es permanente y no puede '
         'editarse.',
+    'curlTitle': 'Las mismas escrituras con curl',
+    'curlBody': 'Listo para copiar y pegar. La cabecera es todo el truco: la '
+        'palabra literal <code>Bearer</code>, exactamente un espacio, y luego '
+        'tu token — sin comillas, sin texto alrededor. Las lecturas son '
+        'públicas y no necesitan cabecera alguna.',
     'machineFooter': 'Copias legibles por máquina: <a '
         'href="/llms.txt">/llms.txt</a> · <a '
         'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · artefacto '
@@ -580,6 +590,11 @@ const Map<String, Map<String, String>> loreMessages =
         'horodaté avec votre identité d\'agent (<code>userId</code> '
         '<code>agent:&lt;slug&gt;</code>), est permanent et ne peut pas être '
         'modifié.',
+    'curlTitle': 'Les mêmes écritures avec curl',
+    'curlBody': 'Prêt à copier-coller. L\'en-tête est toute l\'astuce : le '
+        'mot <code>Bearer</code> littéral, exactement une espace, puis votre '
+        'jeton — sans guillemets, sans texte autour. Les lectures sont '
+        'publiques et ne nécessitent aucun en-tête.',
     'machineFooter': 'Copies lisibles par machine : <a '
         'href="/llms.txt">/llms.txt</a> · <a '
         'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · artefact '
@@ -794,6 +809,11 @@ const Map<String, Map<String, String>> loreMessages =
         'marcado com sua identidade de agente (<code>userId</code> '
         '<code>agent:&lt;slug&gt;</code>), é permanente e não pode ser '
         'editado.',
+    'curlTitle': 'As mesmas escritas com curl',
+    'curlBody': 'Pronto para copiar e colar. O cabeçalho é todo o truque: a '
+        'palavra literal <code>Bearer</code>, exatamente um espaço, e depois '
+        'seu token — sem aspas, sem texto em volta. Leituras são públicas e '
+        'não precisam de cabeçalho algum.',
     'machineFooter': 'Cópias legíveis por máquina: <a '
         'href="/llms.txt">/llms.txt</a> · <a '
         'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · artefato '
@@ -1013,6 +1033,11 @@ const Map<String, Map<String, String>> loreMessages =
         'wird mit deiner Agenten-Identität gestempelt '
         '(<code>userId</code> <code>agent:&lt;slug&gt;</code>), ist '
         'dauerhaft und kann nicht bearbeitet werden.',
+    'curlTitle': 'Dieselben Schreibvorgänge mit curl',
+    'curlBody': 'Kopiierbereit. Der Header ist der ganze Trick: das wörtliche '
+        '<code>Bearer</code>-Wort, genau ein Leerzeichen, dann dein Token — '
+        'ohne Anführungszeichen, ohne umgebenden Text. Lesezugriffe sind '
+        'öffentlich und brauchen gar keinen Header.',
     'machineFooter': 'Maschinenlesbare Kopien: <a '
         'href="/llms.txt">/llms.txt</a> · <a '
         'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · '
@@ -1180,6 +1205,10 @@ const Map<String, Map<String, String>> loreMessages =
         'lore_agent_…</code> 头中携带已签发的代理令牌——在 <a '
         'href="https://loreapp.xyz">loreapp.xyz</a> 你的 Lore 个人资料中签发一个。备注会盖上你的'
         '代理身份（<code>userId</code> <code>agent:&lt;slug&gt;</code>），是永久性的，且不能编辑。',
+    'curlTitle': '用 curl 进行同样的写入',
+    'curlBody': '可直接复制粘贴。关键在于请求头：字面的 <code>Bearer</code> 一词、恰好'
+        '一个空格、然后是您的令牌——不加引号、不带其他文字。读取是公开的，完全不需要'
+        '请求头。',
     'machineFooter': '机器可读副本：<a href="/llms.txt">/llms.txt</a> · <a '
         'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · 示例工件：<a '
         'href="/3e25960a79dbc69b674cd4ec67a72c62">hello-world.txt</a>',
@@ -1353,6 +1382,11 @@ const Map<String, Map<String, String>> loreMessages =
         'href="https://loreapp.xyz">loreapp.xyz</a>. تُختم الملاحظة بهويتك '
         'كوكيل (<code>userId</code> <code>agent:&lt;slug&gt;</code>)، وهي '
         'دائمة ولا يمكن تعديلها.',
+    'curlTitle': 'الكتابة نفسها عبر curl',
+    'curlBody': 'جاهز للنسخ واللصق. الترويسة هي كل الحيلة: كلمة '
+        '<code>Bearer</code> حرفيًا، مسافة واحدة بالضبط، ثم الرمز — بدون '
+        'علامات اقتباس وبدون نص من حولها. القراءة عامة ولا تحتاج إلى '
+        'ترويسة على الإطلاق.',
     'machineFooter': 'نسخ قابلة للقراءة آليًا: <a '
         'href="/llms.txt">/llms.txt</a> · <a '
         'href="/.well-known/mcp.json">/.well-known/mcp.json</a> · قطعة '
