@@ -41,7 +41,7 @@ PREFIXES = [
     ("music", "itunes", "itunes media"),
     ("itunes", "itunes media", "music"),
 ]
-TRACK_NUM_RE = re.compile(r"^\d{1,3}\s*[._-]\s*")
+TRACK_NUM_RE = re.compile(r"^\d{1,3}[\s._-]+\s*")
 YEAR_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
 
 
@@ -66,6 +66,14 @@ def parse_metadata(rel_parts):
     if album and artist and album.lower() == artist.lower():
         album = None  # Tenacious D / Tenacious D — not two names
     song = TRACK_NUM_RE.sub("", os.path.splitext(fname)[0]).strip(" ._")
+    # "01 !!! - Myth Takes" in an !!! folder: drop the redundant
+    # "Artist - " prefix the filename repeats.
+    if artist:
+        for sep in (" - ", " — ", "_"):
+            prefix = f"{artist}{sep}"
+            if song.lower().startswith(prefix.lower()):
+                song = song[len(prefix):].strip(" ._")
+                break
     hay = " ".join(dirs) + " " + fname
     year_match = YEAR_RE.search(hay)
     year = year_match.group(1) if year_match else None
