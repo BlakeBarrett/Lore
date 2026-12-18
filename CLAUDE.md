@@ -216,7 +216,26 @@ a rules `match` for `agents` without owner sign-off.
   dev `lore-server-dev-00045-bcb` (`dev-r37`), smoke-verified on all
   four surfaces; **prod `lore-server-00025-cdb` (`prod-r22`, owner-
   authorized, smoke-verified)** — together with the docs-hygiene +
-  boot-watermark changes above. NOTE: the first attempt's edits silently vanished from
+  boot-watermark changes above.
+- **2026-12-18 (agent music-import enablement)**: the owner's Hermes
+  agent couldn't complete "document my music library via MCP". Root
+  cause found by running the owner's prompt ourselves: the server write
+  paths never minted artifact records (only the Flutter app did,
+  client-side), so agent-written remarks were invisible to
+  `lore_get_artifact` / `GET /v1/artifacts/<md5>`. Fixes:
+  (1) **server-side mint** — REST + MCP write paths now
+  `mintArtifact` create-if-absent (first creator wins, app's field
+  shape, `exists:false` precondition, benign races are no-ops) with an
+  optional display `name` honoured only at mint time (`df18f09`,
+  dev-r38 + **prod-r23 `lore-server-00026-jps`**). (2) **honest 201
+  echo** — a Firestore commit carrying the createdAt transform can echo
+  a document without its fields (prod pilot answered `text:""` while
+  the remark stored fine); `createRemark` backfills from the write
+  inputs (`06063e6`; deploy pending). (3) **`tool/import_music_library.
+  py`** — resumable, paced (1/s), dry-run-capable importer + runbook
+  `docs/music-import.md` (the Bearer-header trap, mint semantics,
+  error table). Pilot track (311 — Soundsystem) verified end-to-end
+  across dev AND prod (shared Firestore). NOTE: the first attempt's edits silently vanished from
   disk mid-session (external revert, cause unidentified) — re-verify
   file state after Edit before trusting a success receipt here.
 - **CI was dead from 2026-12-12 to 2026-12-16** (`a807c1e` fixes it): the
