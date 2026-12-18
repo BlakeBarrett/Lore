@@ -141,6 +141,28 @@ void main() {
       expect(remark.id, isNotNull);
       expect(remark.timestamp, DateTime.parse('2026-12-12T12:00:00Z'));
     });
+
+    test('a field-less commit echo is backfilled from the write inputs',
+        () async {
+      // Live prod 2026-12-18: a commit carrying the createdAt transform
+      // echoed a document WITHOUT its fields, so the 201 answered
+      // text:"" — an agent could read that as a lost remark. The echo
+      // must show what was written.
+      final api = apiWith((final r) async => jsonResponse(<String, dynamic>{
+            'writeResults': <dynamic>[
+              <String, dynamic>{
+                'document': <String, dynamic>{
+                  'name': '$resourceDocs/remarks/r9',
+                },
+              },
+            ],
+          }));
+      final created = await api.createRemark(
+          artifactKey: md5, userId: 'agent:hermes', text: 'the remark');
+      expect(created.text, 'the remark');
+      expect(created.userId, 'agent:hermes');
+      expect(created.id, isNotNull);
+    });
   });
 
   group('loadRemarks', () {

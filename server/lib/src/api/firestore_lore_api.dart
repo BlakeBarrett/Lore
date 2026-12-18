@@ -153,7 +153,19 @@ class FirestoreLoreApi implements LoreApi {
         ? (results!.first as Map<String, dynamic>)['document']
             as Map<String, dynamic>?
         : null;
-    return remarkFromDocument(document ?? <String, dynamic>{'name': name});
+    final stored =
+        remarkFromDocument(document ?? <String, dynamic>{'name': name});
+    // A commit carrying a server transform can echo a document without
+    // its fields (live prod 2026-12-18: the 201 answered text:"" while
+    // the stored remark was complete). Backfill from the write inputs so
+    // the caller always sees what was stored — an agent reading an empty
+    // echo would reasonably conclude its remark was lost.
+    return Remark(
+      id: stored.id,
+      text: stored.text.isEmpty ? text : stored.text,
+      userId: (stored.userId ?? '').isEmpty ? userId : stored.userId,
+      timestamp: stored.timestamp,
+    );
   }
 
   @override
