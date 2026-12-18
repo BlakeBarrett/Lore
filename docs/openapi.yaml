@@ -196,6 +196,13 @@ paths:
                     IGNORED — the server uses the verified credential's
                     identity: a Firebase token's `sub`, or `agent:<slug>`
                     for an agent token.
+                name:
+                  type: string
+                  description: >-
+                    OPTIONAL display name for the artifact — e.g.
+                    "Artist — Album (Year) — Song". The first write that
+                    registers the hash mints the record with this name;
+                    later writes cannot rename it.
       responses:
         "201":
           description: Stored remark (id + server timestamp assigned).

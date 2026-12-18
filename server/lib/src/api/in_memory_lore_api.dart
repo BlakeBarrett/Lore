@@ -96,6 +96,18 @@ class InMemoryLoreApi implements LoreApi {
   }
 
   @override
+  Future<void> mintArtifact({
+    required final String md5sum,
+    final String? name,
+  }) async {
+    // Create-if-absent, first creator wins — the app's rule.
+    _artifacts.putIfAbsent(
+      md5sum,
+      () => Artifact(md5sum: md5sum, path: name ?? ''),
+    );
+  }
+
+  @override
   Future<void> deleteRemark(final String id) async {
     if (_remarks.remove(id) == null) {
       throw LoreApiException(404, 'remark $id not found');

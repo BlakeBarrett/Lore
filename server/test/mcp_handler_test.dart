@@ -526,6 +526,65 @@ void main() {
           .token;
     });
 
+    test('a write mints the artifact; the first name wins', () async {
+      const fresh = 'abcdef0123456789abcdef0123456789';
+      final post = await rpcAgent('tools/call',
+          params: <String, dynamic>{
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{
+              'hash': fresh,
+              'text': 'Queen — A Night at the Opera (1975) — Bohemian Rhapsody',
+              'name': 'Queen — A Night at the Opera (1975) — Bohemian Rhapsody',
+            },
+          },
+          bearer: agentToken);
+      expect(decodeToolResult(post)['isError'], false);
+      // lore_get_artifact now resolves what was previously unknown.
+      final get = await rpcAgent('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'hash': fresh},
+      });
+      final artifact = jsonDecode(decodeToolResult(get)['text'] as String)
+          as Map<String, dynamic>;
+      expect(artifact['md5'], fresh);
+      expect(artifact['path'],
+          'Queen — A Night at the Opera (1975) — Bohemian Rhapsody');
+      // A later name cannot rename the record.
+      await rpcAgent('tools/call',
+          params: <String, dynamic>{
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{
+              'hash': fresh,
+              'text': 'second',
+              'name': 'Renamer',
+            },
+          },
+          bearer: agentToken);
+      final again = jsonDecode(decodeToolResult(
+          await rpcAgent('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'hash': fresh},
+      }))['text'] as String) as Map<String, dynamic>;
+      expect(again['path'],
+          'Queen — A Night at the Opera (1975) — Bohemian Rhapsody');
+    });
+
+    test('an empty name is a tool error', () async {
+      final envelope = await rpcAgent('tools/call',
+          params: <String, dynamic>{
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{
+              'md5': md5,
+              'text': 'hi',
+              'name': ' '
+            },
+          },
+          bearer: agentToken);
+      final decoded = decodeToolResult(envelope);
+      expect(decoded['isError'], true);
+      expect(decoded['text'], contains('name'));
+    });
+
     test('tools/list hides the write tool without a bearer, shows it with',
         () async {
       final anon = await rpcAgent('tools/list');

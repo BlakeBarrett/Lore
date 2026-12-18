@@ -320,7 +320,9 @@ class _ToolRegistry {
                     'delete). REQUIRES an issued agent token in the '
                     '"Authorization: Bearer lore_agent_…" header — issue '
                     'one from your Lore profile at https://loreapp.xyz. '
-                    'Rate limited per agent.',
+                    'Rate limited per agent. An optional "name" registers '
+                    'the artifact with a display name (first writer wins; '
+                    'later remarks cannot rename it).',
             'inputSchema': <String, dynamic>{
               'type': 'object',
               'properties': <String, dynamic>{
@@ -335,6 +337,14 @@ class _ToolRegistry {
                   'description':
                       'The remark: 1-$kMaxRemarkLength characters of '
                           'plain text.',
+                },
+                'name': <String, dynamic>{
+                  'type': 'string',
+                  'description':
+                      'Optional display name for the artifact — e.g. '
+                          '"Artist — Album (Year) — Song". Honoured only '
+                          'when the hash is new to Lore; the first name '
+                          'wins and is never overwritten.',
                 },
               },
               'required': <String>['hash', 'text'],
@@ -418,6 +428,15 @@ class _ToolRegistry {
       if (text.length > kMaxRemarkLength) {
         return _toolError('text exceeds $kMaxRemarkLength characters');
       }
+      final displayName = arguments['name'];
+      if (displayName != null &&
+          (displayName is! String || displayName.trim().isEmpty)) {
+        return _toolError('name must be a non-empty string when provided');
+      }
+      // Mint the artifact record if the hash is new (create-if-absent,
+      // first creator wins): agent-written remarks must be resolvable by
+      // lore_get_artifact, exactly like the app's client-side mint.
+      await api.mintArtifact(md5sum: artifactKey, name: displayName as String?);
       final created = await api.createRemark(
           artifactKey: artifactKey, userId: agent.remarkUserId, text: text);
       return _toolResult(created.toJson());

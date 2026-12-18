@@ -247,6 +247,39 @@ void main() {
           contains('hello'));
     });
 
+    test('POST mints the artifact record; the first name wins', () async {
+      const fresh = 'abcdef0123456789abcdef0123456789';
+      final first = await send('POST', '/v1/artifacts/$fresh/remarks',
+          body: <String, dynamic>{
+            'text': 'Queen — A Night at the Opera (1975) — Bohemian Rhapsody',
+            'name': 'Queen — A Night at the Opera (1975) — Bohemian Rhapsody',
+          },
+          headers: <String, String>{
+            'authorization': 'Bearer good-alice'
+          });
+      expect(first.statusCode, 201);
+      // The mint makes the artifact resolvable immediately.
+      final art = await jsonOf(await get('/v1/artifacts/$fresh'));
+      expect(art['md5'], fresh);
+      expect(art['path'],
+          'Queen — A Night at the Opera (1975) — Bohemian Rhapsody');
+      // A later writer with a different name cannot rename it.
+      final second = await send('POST', '/v1/artifacts/$fresh/remarks',
+          body: <String, dynamic>{'text': 'again', 'name': 'Renamer'},
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      expect(second.statusCode, 201);
+      expect((await jsonOf(await get('/v1/artifacts/$fresh')))['path'],
+          'Queen — A Night at the Opera (1975) — Bohemian Rhapsody');
+    });
+
+    test('POST with an empty name is 400', () async {
+      final response = await send('POST', '/v1/artifacts/$_md5/remarks',
+          body: <String, dynamic>{'text': 'hi', 'name': '   '},
+          headers: <String, String>{'authorization': 'Bearer good-alice'});
+      expect(response.statusCode, 400);
+      expect((await errorOf(response))['code'], 'invalid_argument');
+    });
+
     test('POST rejects empty or missing text', () async {
       for (final body in <dynamic>[
         <String, dynamic>{'text': '   '},
@@ -589,6 +622,13 @@ class _ThrowingApi implements LoreApi {
     required final String artifactKey,
     required final String userId,
     required final String text,
+  }) async =>
+      throw LoreApiException(500, 'boom');
+
+  @override
+  Future<void> mintArtifact({
+    required final String md5sum,
+    final String? name,
   }) async =>
       throw LoreApiException(500, 'boom');
 

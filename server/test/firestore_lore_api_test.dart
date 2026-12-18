@@ -217,6 +217,61 @@ void main() {
     });
   });
 
+  group('mintArtifact', () {
+    test('absent doc: commits with the app field shape, no /v1 in the name',
+        () async {
+      final recorded = <http.Request>[];
+      final api = apiWith((final r) async {
+        if (r.method == 'GET') return http.Response('{}', 404);
+        return jsonResponse(<String, dynamic>{});
+      }, recorded);
+      await api.mintArtifact(md5sum: md5, name: 'Song — Album (1975)');
+      expect(recorded, hasLength(2));
+      expect(recorded.first.method, 'GET');
+      final commit = recorded.last;
+      expect(commit.method, 'POST');
+      expect(commit.url.path, '$docs:commit');
+      final body = jsonDecode(commit.body) as Map<String, dynamic>;
+      final write =
+          (body['writes'] as List<dynamic>).first as Map<String, dynamic>;
+      expect((write['update'] as Map<String, dynamic>)['name'],
+          '$resourceDocs/artifacts/$md5');
+      final fields = (write['update'] as Map<String, dynamic>)['fields']
+          as Map<String, dynamic>;
+      expect(fields['name'], str('Song — Album (1975)'));
+      expect(fields['md5'], str(md5));
+      expect(fields['path'], str('Song — Album (1975)'));
+      expect(write['currentDocument'], <String, dynamic>{'exists': false});
+    });
+
+    test('existing doc: no write at all (first creator wins)', () async {
+      final recorded = <http.Request>[];
+      final api = apiWith((final r) async {
+        expect(r.method, 'GET');
+        return jsonResponse(<String, dynamic>{
+          'name': '$docs/artifacts/$md5',
+          'fields': <String, dynamic>{'md5': str(md5)},
+        });
+      }, recorded);
+      await api.mintArtifact(md5sum: md5, name: 'renamer');
+      expect(recorded.single.method, 'GET');
+    });
+
+    test('a lost create race (already exists) is a no-op, not an error',
+        () async {
+      final api = apiWith((final r) async {
+        if (r.method == 'GET') return http.Response('{}', 404);
+        return jsonResponse(<String, dynamic>{
+          'error': <String, dynamic>{
+            'message': 'Document already exists.',
+            'status': 'ABORTED',
+          }
+        }, 400);
+      });
+      await api.mintArtifact(md5sum: md5);
+    });
+  });
+
   test('loadRemark maps userId for ownership checks', () async {
     final api = apiWith((final r) async => jsonResponse(<String, dynamic>{
           'name': '$docs/remarks/r1',

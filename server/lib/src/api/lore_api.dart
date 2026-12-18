@@ -38,6 +38,18 @@ abstract class LoreApi {
     required final String text,
   });
 
+  /// Mint the artifact record [md5sum] if (and only if) it does not exist
+  /// yet. Server write paths (REST + MCP remarks) call this before
+  /// [createRemark]: the app mints on the client side when a human opens
+  /// an unknown hash, but an agent writing through the API must not leave
+  /// remarks that `lore_get_artifact` cannot resolve. Create-if-absent
+  /// semantics mirror the app: the FIRST creator's name wins, and a
+  /// concurrent or later mint is a no-op — never an error, never a rename.
+  Future<void> mintArtifact({
+    required final String md5sum,
+    final String? name,
+  });
+
   /// Deletes the remark with id [id]. Ownership checks happen in the HTTP
   /// layer via [loadRemark]; implementations should also 404-map a missing
   /// document to a [LoreApiException] with `statusCode = 404`.

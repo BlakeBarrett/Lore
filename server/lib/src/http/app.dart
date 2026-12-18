@@ -269,6 +269,16 @@ Router _buildRouter({
         return errorResponse(400, 'invalid_argument',
             'text exceeds $kMaxRemarkLength characters', requestIdOf(request));
       }
+      // Optional display name for the artifact record, honoured ONLY at
+      // mint time (first creator wins — a later remark never renames).
+      final name = body['name'];
+      if (name != null && (name is! String || name.trim().isEmpty)) {
+        return errorResponse(
+            400,
+            'invalid_argument',
+            'name must be a non-empty string when provided',
+            requestIdOf(request));
+      }
       // The acting identity was bound by requireWriter — never a body field.
       final userId = writerIdentityOf(request).userId;
       return _guard(requestIdOf(request), () async {
@@ -283,6 +293,10 @@ Router _buildRouter({
           }
           artifactKey = resolved.md5sum;
         }
+        // The app mints artifact records client-side on first open; API
+        // writers mint here so their remarks are resolvable by
+        // GET /v1/artifacts/<md5> (create-if-absent, first wins).
+        await api.mintArtifact(md5sum: artifactKey, name: name as String?);
         final created = await api.createRemark(
             artifactKey: artifactKey, userId: userId, text: text);
         return jsonResponse(created.toJson(), status: 201);
