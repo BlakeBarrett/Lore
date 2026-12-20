@@ -305,6 +305,26 @@ a rules `match` for `agents` without owner sign-off.
   219 pass. **Deployed dev `lore-server-dev-00048-mjh` (`dev-r40`) and
   prod `lore-server-00028-8z6` (`prod-r25`)**, smoke-verified: served
   spec byte-identical to repo, no REPLACE-ME, guidance copy live.
+- **2026-12-20 (external product-review batch)**: implemented the
+  reviewer checklist from ~/Downloads/LORE-FEEDBACK.md — MCP stable
+  `not_found` result + tool annotations + protocol-gated
+  structuredContent (2025-03-26 clients stay text-only), landing
+  lookup actions (Choose file / Paste hash / Try example, 7 locales),
+  /mcp quickstart + docs agent-trust guidance, per-remark attribution +
+  contributor-claim caption + Agent badge, pre-post public disclosure,
+  empty state replacing the onboarding dummy conversation, /privacy +
+  in-app favorites-contradiction fix, LICENSE + README/server-docs
+  reconciliation. Peer-reviewed twice with Blake's local :8000 agent
+  (`.hermes/scripts/peer_review.py`; findings verified against the repo
+  before acting — NOTE: `lore_agent_<token>`-shaped literals get masked
+  in content-transfer channels; assemble them at runtime or the pages
+  ship `***`). Deployed dev **`lore-server-dev-00049-p9w` (`dev-r41`)**,
+  smoke-verified (MCP contract, surfaces, locales, a11y landmarks).
+  Prod NOT deployed (owner authorization pending). Public GitHub `main`
+  is still 134 commits behind `main-2.0` (no `server/` there) — the
+  external reviewer was reading that stale branch; merging is the
+  owner's call.
+
 - **CI was dead from 2026-12-12 to 2026-12-16** (`a807c1e` fixes it): the
   deploy job gated on `secrets.FIREBASE_TOKEN != ''` at the JOB-level `if`,
   where GitHub does not allow the `secrets` context — the workflow failed
