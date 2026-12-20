@@ -72,6 +72,18 @@ void main() {
       }
     });
 
+    test('the not-found contract is stated in every locale', () {
+      // Regression (peer review 2026-12-20): tool1 kept claiming an
+      // "error result" for unknown hashes after the MCP surface moved
+      // to status "not_found". The machine token survives translation.
+      for (final entry in loreMessages.entries) {
+        for (final key in <String>['tool1', 'toolsArgs']) {
+          expect(entry.value[key], contains('not_found'),
+              reason: '${entry.key} $key');
+        }
+      }
+    });
+
     test('canonical English constants come from the en bundle', () {
       expect(kTagline, loreMessages['en']!['tagline']);
       expect(kPitch, pitchFor('en'));

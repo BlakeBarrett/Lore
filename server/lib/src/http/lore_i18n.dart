@@ -114,10 +114,10 @@ String pitchFor(final String tag) {
 // carry inline HTML — they are constants we author, not user input).
 // Code blocks, URLs and commands are never translated.
 
-/// The ONE brand stylesheet shared by every server-rendered HTML surface
-/// and the prerendered landing: `web/index.html` mirrors this block
-/// VERBATIM between its LANDING markers, and `lore_i18n_test.dart` pins
-/// the two together so they cannot drift.
+/// The ONE brand stylesheet shared by every server-rendered HTML
+/// surface (landing, /docs, /privacy, GET /mcp). The app shell
+/// (web/index.html) carries only the quiet boot state — no landing, no
+/// CSS mirror (owner feedback 2026-12-16, third pass).
 ///
 /// Palette + shape = the Flutter app's Material 3 theme as CSS (owner
 /// briefs 2026-12-16): the app builds `ColorScheme.fromSeed(seedColor:
@@ -286,6 +286,76 @@ const String kBrandCss = '''
 .lore-foot p { margin: 0; color: var(--md-on-surface-variant); }
 /* The landing leads the page at `/`. */
 #landing { margin-top: 1.2em; }
+/* First-screen lookup actions (external review 2026-12-20): a file
+   picker, an example link and a hash-paste form — M3 filled pills.
+   The picker is a real <input type=file> (visually hidden, focus
+   reflected onto its label pill) so keyboard + assistive tech get a
+   genuine control, not a drag-only shortcut. */
+.lore-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6em;
+  align-items: center;
+  margin: 1.4em 0 .5em;
+}
+.lore-action {
+  display: inline-block;
+  padding: .55em 1.3em;
+  border: none;
+  border-radius: 999px;
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lore-action:hover {
+  background: var(--md-primary-strong);
+  color: var(--md-on-primary);
+}
+.lore-action:focus-visible {
+  outline: 3px solid var(--md-primary);
+  outline-offset: 2px;
+}
+.lore-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* Focus on the hidden input reflects onto its label pill. */
+.lore-file-input:focus-visible + .lore-action {
+  outline: 3px solid var(--md-primary);
+  outline-offset: 2px;
+}
+.lore-hash-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5em;
+  align-items: center;
+}
+.lore-hash-form input {
+  font: inherit;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  padding: .5em .9em;
+  border: 1px solid var(--md-outline);
+  border-radius: 999px;
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  max-width: 22em;
+}
+.lore-hash-form input:focus-visible {
+  outline: 3px solid var(--md-primary);
+  outline-offset: 2px;
+}
 @media (prefers-color-scheme: dark) {
   body { background: #1D1A19; }
   .lore-page {
@@ -345,9 +415,24 @@ ${_loreNav(m)}
       <p>
         ${m['lead']}
       </p>
+      <div class="lore-actions">
+        <input type="file" id="lore-file-input"
+               class="lore-visually-hidden lore-file-input">
+        <label class="lore-action" for="lore-file-input">${m['chooseFile']}</label>
+        <a class="lore-action" href="/3e25960a79dbc69b674cd4ec67a72c62">${m['tryExample']}</a>
+        <form class="lore-hash-form" id="lore-hash-form">
+          <label class="lore-visually-hidden" for="lore-hash-input">${m['pasteHashLabel']}</label>
+          <input type="text" id="lore-hash-input" inputmode="latin-prose"
+                 autocomplete="off" spellcheck="false" maxlength="32"
+                 placeholder="${m['pasteHashPlaceholder']}">
+          <button type="submit" class="lore-action">${m['goLabel']}</button>
+        </form>
+      </div>
+      <p class="muted">${m['hashLocalNote']}</p>
       <p class="muted">${m['dropHint']}</p>
       <p id="lore-drop-status" role="status" class="muted"
-         data-hashing="${m['dropHashing']}"></p>
+         data-hashing="${m['dropHashing']}"
+         data-invalid="${m['hashInvalid']}"></p>
 
       <figure class="lore-card">
         <figcaption>${m['tryTitle']}</figcaption>
@@ -432,25 +517,19 @@ ${landingHtmlFor(tag)}
 $_md5LibJs
 </script>
 <script>
-/* The file-drop flow (owner brief 2026-12-16): hashing happens HERE,
-   in the browser — the bytes are never uploaded. The navigation target
-   is the artifact deep link, so the app opens straight onto the
-   hash's history. */
+/* The lookup flows (owner brief 2026-12-16 + external review
+   2026-12-20): hashing happens HERE, in the browser — the bytes are
+   never uploaded. Three routes to the same place: drag-and-drop, the
+   file picker, or pasting a hash. The navigation target is the
+   artifact deep link, so the app opens straight onto the hash's
+   history. */
 (function () {
   var status = document.getElementById('lore-drop-status');
-  document.addEventListener('dragover', function (e) {
-    e.preventDefault();
-    document.body.classList.add('lore-dropping');
-  });
-  document.addEventListener('dragleave', function (e) {
-    if (!e.relatedTarget) document.body.classList.remove('lore-dropping');
-  });
-  document.addEventListener('drop', function (e) {
-    e.preventDefault();
-    document.body.classList.remove('lore-dropping');
-    var files = e.dataTransfer && e.dataTransfer.files;
-    if (!files || !files.length) return;
-    var file = files[0];
+  var fileInput = document.getElementById('lore-file-input');
+  var hashForm = document.getElementById('lore-hash-form');
+  var hashInput = document.getElementById('lore-hash-input');
+
+  function hashAndGo(file) {
     status.textContent = status.getAttribute('data-hashing');
     // Yield a frame so the status paints before the synchronous hash
     // blocks the tab (large files take a moment).
@@ -465,14 +544,57 @@ $_md5LibJs
         for (var i = 0; i < bytes.length; i += 8192) {
           s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
         }
-        // ?name= carries the dropped file's name so an unknown hash opens
-        // the first-remark invitation and the first remark mints the
+        // ?name= carries the file's name so an unknown hash opens the
+        // first-remark invitation and the first remark mints the
         // artifact record with a real name (owner brief 2026-12-16).
         location.assign('/' + md5(s) + '?name=' + encodeURIComponent(file.name));
       }, function () {
         status.textContent = '';
       });
     }, 30);
+  }
+
+  document.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    document.body.classList.add('lore-dropping');
+  });
+  document.addEventListener('dragleave', function (e) {
+    if (!e.relatedTarget) document.body.classList.remove('lore-dropping');
+  });
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    document.body.classList.remove('lore-dropping');
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (!files || !files.length) return;
+    hashAndGo(files[0]);
+  });
+
+  // The picker route: same hashing path as the drop.
+  fileInput.addEventListener('change', function () {
+    if (fileInput.files && fileInput.files.length) hashAndGo(fileInput.files[0]);
+    // Nit (peer review 2026-12-20): clear the input so re-selecting the
+    // SAME file after an aborted hash still fires change.
+    fileInput.value = '';
+  });
+
+  // Nit (peer review 2026-12-20): clear a stale invalid-hash message as
+  // soon as the user edits the field.
+  hashInput.addEventListener('input', function () {
+    status.textContent = '';
+  });
+
+  // The paste route: validate the 32-hex shape locally, then navigate.
+  // NOTE: the trailing dollar anchor in the regex below is written with a
+  // backslash escape because this JS lives inside a Dart template string
+  // (a bare dollar sign would be string interpolation).
+  hashForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var h = (hashInput.value || '').trim().toLowerCase();
+    if (/^[0-9a-f]{32}\$/.test(h)) {
+      location.assign('/' + h);
+    } else {
+      status.textContent = status.getAttribute('data-invalid');
+    }
   });
 })();
 </script>
@@ -505,7 +627,7 @@ ${m['introAfter']}</p>
 <p>${m['artifactBody']}</p>
 <p>${m['remarkBody']}</p>
 
-<h2>${m['publicTitle']}</h2>
+<h2 id="public">${m['publicTitle']}</h2>
 <ul>
   <li>${m['pubReads']}</li>
   <li>${m['pubWrites']}</li>
@@ -516,19 +638,22 @@ ${m['introAfter']}</p>
 <p>${m['howBody']}</p>
 <p class="muted">${m['mcpNote']}</p>
 
-<h2>${m['tokenTitle']}</h2>
+<h2 id="token">${m['tokenTitle']}</h2>
 ${m['tokenSteps']}
 
-<h2>${m['seeTitle']}</h2>
+<h2 id="visibility">${m['seeTitle']}</h2>
 <p>${m['seeBody']}</p>
 
-<h2>${m['rateTitle']}</h2>
+<h2 id="rate-limits">${m['rateTitle']}</h2>
 <p>${m['rateBody']}</p>
 
-<h2>${m['toolsTitle']}</h2>
+<h2 id="tools">${m['toolsTitle']}</h2>
 <p>${m['toolsIntro']}</p>
 <pre>claude mcp add --transport http lore https://loreapp.xyz/mcp</pre>
 <p>${m['toolsArgs']}</p>
+
+<h3>${m['toolsWhoTitle']}</h3>
+<p>${m['toolsWhoBody']}</p>
 
 <h3>${m['t1Title']}</h3>
 <p>${m['t1Body']}</p>
@@ -539,7 +664,8 @@ ${m['tokenSteps']}
 
 → {"jsonrpc":"2.0","id":1,
    "result":{"content":[{"type":"text","text":
-     "{\\"md5\\":\\"3e25960a79dbc69b674cd4ec67a72c62\\",
+     "{\\"status\\":\\"found\\",
+       \\"md5\\":\\"3e25960a79dbc69b674cd4ec67a72c62\\",
        \\"name\\":\\"hello-world.txt\\",
        \\"path\\":\\"hello-world.txt\\"}"}],
     "isError":false}}</pre>
@@ -576,6 +702,9 @@ Authorization: Bearer lore_agent_YOUR-TOKEN
        \\"timestamp\\":\\"2026-12-14T09:00:00.000Z\\"}"}],
     "isError":false}}</pre>
 
+<h2 id="sample">${m['sampleTitle']}</h2>
+<p>${m['sampleBody']}</p>
+
 <h3>${m['curlTitle']}</h3>
 <p>${m['curlBody']}</p>
 <pre># read — public, no auth header needed
@@ -600,6 +729,9 @@ curl https://loreapp.xyz/mcp \\
            "params":{"name":"lore_post_remark",
                      "arguments":{"hash":"3e25960a79dbc69b674cd4ec67a72c62",
                                   "text":"Verified checksum against the upstream release."}}}</pre>
+
+<h2 id="trust">${m['trustTitle']}</h2>
+<p>${m['trustBody']}</p>
 
 ${_loreFooter('${m['machineFooter']} · ${m['privacyLink']}')}
 </body>
@@ -626,6 +758,7 @@ ${m['agentIntro']}
 - ${m['authLine']}
 - ${m['issueLine']}
 - ${m['rateLine']}
+- ${m['trustLine']}
 
 ${m['toolsTitleLlms']}
 
@@ -665,6 +798,24 @@ ${_loreNav(m)}
 <p>${m['expP2']}</p>
 <p>${m['expConnectLabel']}</p>
 <pre>claude mcp add --transport http lore https://loreapp.xyz/mcp</pre>
+
+<h2>${m['expSampleTitle']}</h2>
+<p>${m['expSampleBody']}</p>
+<pre>POST /mcp
+{"jsonrpc":"2.0","id":1,"method":"tools/call",
+ "params":{"name":"lore_get_artifact",
+           "arguments":{"hash":"3e25960a79dbc69b674cd4ec67a72c62"}}}
+
+→ {"jsonrpc":"2.0","id":1,
+   "result":{"content":[{"type":"text","text":
+     "{\\"status\\":\\"found\\",
+       \\"md5\\":\\"3e25960a79dbc69b674cd4ec67a72c62\\",
+       \\"name\\":\\"hello-world.txt\\",
+       \\"path\\":\\"hello-world.txt\\"}"}],
+    "isError":false}}</pre>
+
+<h2>${m['expWhoTitle']}</h2>
+<p>${m['expWhoBody']}</p>
 ${_loreFooter('${m['expDocsLine']}')}
 </body>
 </html>
