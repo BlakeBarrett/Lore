@@ -605,6 +605,57 @@ void main() {
           ]));
     });
 
+    test('input schemas pin the documented argument contract', () async {
+      // WC-3 (audit 2026-12-19): the schemas ARE the contract every doc
+      // surface describes — `hash` (required) everywhere, `text` required
+      // and `name` optional on the write tool. `hash` is a live contract:
+      // renaming it is forbidden (the handler still accepts a legacy
+      // `md5` argument alias, but the schema advertises `hash` only).
+      final authed = await rpcAgent('tools/list', bearer: agentToken);
+      final tools = ((authed['result']! as Map<String, dynamic>)['tools']
+              as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      Map<String, dynamic> schemaOf(final String name) =>
+          (tools.firstWhere((final t) => t['name'] == name)['inputSchema']!
+              as Map<String, dynamic>);
+      for (final name in <String>['lore_get_artifact', 'lore_get_remarks']) {
+        final schema = schemaOf(name);
+        expect((schema['properties']! as Map).keys, <String>['hash'],
+            reason: name);
+        expect(schema['required'], <String>['hash'], reason: name);
+      }
+      final post = schemaOf('lore_post_remark');
+      expect((post['properties']! as Map).keys,
+          containsAll(<String>['hash', 'text', 'name']));
+      expect(post['required'], containsAll(<String>['hash', 'text']));
+      expect((post['required']! as List), isNot(contains('name')));
+    });
+
+    test('a userId argument cannot spoof the identity', () async {
+      // Identity comes from the verified credential, never the body —
+      // the same hardening the REST routes pin (routes_test.dart).
+      const fresh = '1234567890abcdef0123456789abcdef';
+      final post = await rpcAgent('tools/call',
+          params: <String, dynamic>{
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{
+              'hash': fresh,
+              'text': 'spoof attempt',
+              'userId': 'someone-else',
+            },
+          },
+          bearer: agentToken);
+      expect(decodeToolResult(post)['isError'], false);
+      final remarks = jsonDecode(decodeToolResult(
+          await rpcAgent('tools/call', params: <String, dynamic>{
+        'name': 'lore_get_remarks',
+        'arguments': <String, dynamic>{'hash': fresh},
+      }))['text'] as String) as Map<String, dynamic>;
+      final first =
+          (remarks['remarks']! as List<dynamic>).first as Map<String, dynamic>;
+      expect(first['userId'], 'agent:hermes');
+    });
+
     test('calling the write tool without a bearer is a tool error', () async {
       final envelope = await rpcAgent('tools/call', params: <String, dynamic>{
         'name': 'lore_post_remark',

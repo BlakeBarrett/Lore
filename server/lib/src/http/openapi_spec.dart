@@ -45,8 +45,12 @@ info:
     **Reserved.** `/v1/favorites` is planned (the Firestore `favorites`
     collection already exists); it is not in this version.
 servers:
-  - url: https://lore-server-REPLACE-ME.a.run.app
-    description: Cloud Run (URL exists after first deploy; domain mapping pending)
+  - url: https://loreapp.xyz
+    description: Canonical production origin (live; the domain fronts Cloud Run)
+  - url: https://lore-server-gsqcrag3lq-uc.a.run.app
+    description: >-
+      Cloud Run service URL (REST works here; /mcp enforces a
+      DNS-rebinding host guard, so MCP calls must use loreapp.xyz)
   - url: http://localhost:8080
     description: Local development (in-memory backend)
 
@@ -344,13 +348,14 @@ paths:
         MCP server (JSON-RPC 2.0, stateless Streamable HTTP). Methods:
         `initialize`, `ping`, `tools/list`, `tools/call` — tools:
         `lore_get_artifact {hash}` and `lore_get_remarks {hash}` (public, no
-        auth), plus `lore_post_remark {md5, text}` which is listed in
+        auth), plus `lore_post_remark {hash, text, name?}` which is listed in
         `tools/list` ONLY for requests carrying a valid agent bearer
         (`Authorization: Bearer lore_agent_…`) and answers a tool-level
         auth error otherwise. Tool results are a single text content item
         with the same JSON the /v1 routes serve. Notifications answer 202
         with no body. Batched JSON-RPC is rejected. Tool failures are
-        RESULTS (`isError: true`), not JSON-RPC errors.
+        RESULTS (`isError: true`), not JSON-RPC errors. The tools also
+        accept a legacy `md5` argument as an alias for `hash`.
 
         Throttled per client IP: 20 requests/second sustained, burst 40,
         PER SERVER INSTANCE (Cloud Run scales instances) — over budget

@@ -555,20 +555,23 @@ String authFailureText(
   } else if (failure == AgentAuthFailure.notAgentToken) {
     code = 'invalid_token';
     guidance = 'The presented bearer token does not look like a Lore agent '
-        'token (it must start with "lore_agent_"). Issue one from your Lore '
-        'profile at https://loreapp.xyz.';
+        'token (it must start with "lore_agent_"). Issue one in the app: '
+        'sign in at https://loreapp.xyz, open the menu, choose "Agent '
+        'tokens" (shown only once).';
   } else if (failure == AgentAuthFailure.unknownToken) {
     code = 'invalid_agent_token';
     guidance = 'The presented agent token is unknown or revoked. Issue a '
-        'fresh one from your Lore profile at https://loreapp.xyz.';
+        'fresh one in the app: sign in at https://loreapp.xyz, open the '
+        'menu, choose "Agent tokens" (shown only once).';
   } else if (failure == AgentAuthFailure.storeError) {
     code = 'backend_error';
     guidance = 'The agent store could not be reached; retry the call.';
   } else {
     code = 'missing_token';
     guidance = 'lore_post_remark requires an agent token: send '
-        '"Authorization: Bearer lore_agent_…" (issue one from your Lore '
-        'profile at https://loreapp.xyz).';
+        '"Authorization: Bearer lore_agent_…" (issue one in the app: sign '
+        'in at https://loreapp.xyz, open the menu, choose "Agent tokens" '
+        '— shown only once).';
   }
   final correlation =
       requestId == null ? '' : ' [code=$code requestId=$requestId]';
