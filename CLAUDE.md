@@ -275,8 +275,16 @@ a rules `match` for `agents` without owner sign-off.
   repo describes a different product") arrived truncated in the owner's
   paste — unanswered. Regression pins added to `public_surface_test.dart`
   (registration truth in all 7 locales, no CLI claim, openapi links).
-  Server suite: 212 pass. **Deploy pending owner authorization** (dev +
-  prod). NOTE: CI runs only root `flutter test` — `server/test/` runs
+  Server suite: 213 pass. **Deployed (owner-authorized 2026-12-19): dev
+  `lore-server-dev-00047-cfj` (`dev-r39`) and prod `lore-server-00027-mx6`
+  (`prod-r24`)** — one image, both services; prod also picks up the
+  pending honest-201-echo fix (`06063e6`). Smoke-verified on dev (via
+  the allowlisted `lore-server-dev-746892433042.us-central1.run.app`
+  host — the legacy `a.run.app` URL is NOT in dev's MCP_ALLOWED_HOSTS,
+  so /mcp 403s there by design) and on prod: /openapi.yaml byte-identical
+  to the repo file, registration/throttle/token-steps copy live in all
+  surfaces, CLI claim gone, MCP initialize + read tool + public REST all
+  200. NOTE: CI runs only root `flutter test` — `server/test/` runs
   manually (`cd server && dart test`) and in nobody's pipeline; worth
   wiring into ci.yml.
 - **CI was dead from 2026-12-12 to 2026-12-16** (`a807c1e` fixes it): the
