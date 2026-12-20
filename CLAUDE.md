@@ -287,6 +287,24 @@ a rules `match` for `agents` without owner sign-off.
   200. NOTE: CI runs only root `flutter test` — `server/test/` runs
   manually (`cd server && dart test`) and in nobody's pipeline; worth
   wiring into ci.yml.
+- **2026-12-19 (later): professional-review hardening (`e1ad400`)** —
+  second external audit (ran against a stale 2026-12-13 checkout; F1/F2
+  were real, most of F5 already covered). Fixed at the spec source
+  (`docs/openapi.yaml` — THE source of truth; the embed is the generated
+  artifact, drift-pinned; the reviewer's delete-the-yaml idea was
+  rejected): `/mcp` description `{md5, text}` → `{hash, text, name?}`
+  (+ the legacy `md5` argument alias documented), REPLACE-ME servers →
+  loreapp.xyz + live Cloud Run URL (with the /mcp host-guard caveat) +
+  localhost. New tests pin the published promises: `rate_limiter_test`
+  (default 20/s burst-40 + arithmetic + key isolation), tool inputSchema
+  contract, MCP `userId`-argument spoofing. MCP auth-failure guidance
+  now gives the concrete issuance steps. New `server/tool/
+  local_smoke.dart`: local e2e harness (in-memory backend + throwaway
+  agent token) — round-trip verified (mint-on-post, first-writer-wins,
+  MCP+REST read-back, unknown-hash semantics, bearer gating). Suite:
+  219 pass. **Deployed dev `lore-server-dev-00048-mjh` (`dev-r40`) and
+  prod `lore-server-00028-8z6` (`prod-r25`)**, smoke-verified: served
+  spec byte-identical to repo, no REPLACE-ME, guidance copy live.
 - **CI was dead from 2026-12-12 to 2026-12-16** (`a807c1e` fixes it): the
   deploy job gated on `secrets.FIREBASE_TOKEN != ''` at the JOB-level `if`,
   where GitHub does not allow the `secrets` context — the workflow failed
