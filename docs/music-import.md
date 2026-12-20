@@ -34,6 +34,11 @@ For every audio file whose MD5 Lore has never seen:
 
 ## Auth — the one header, exactly right
 
+**Getting a token:** in the app, sign in → menu → **Agent tokens** →
+create one (give it a Name and a Slug). The token plaintext is shown
+**exactly once** — copy it immediately. Owner-run alternative:
+`server/tool/issue_agent_token.dart` (see `server/README.md`).
+
 Every write needs the issued agent token in the header:
 
 ```

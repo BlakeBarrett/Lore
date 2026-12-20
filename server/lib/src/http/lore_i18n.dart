@@ -516,6 +516,9 @@ ${m['introAfter']}</p>
 <p>${m['howBody']}</p>
 <p class="muted">${m['mcpNote']}</p>
 
+<h2>${m['tokenTitle']}</h2>
+${m['tokenSteps']}
+
 <h2>${m['seeTitle']}</h2>
 <p>${m['seeBody']}</p>
 
@@ -621,6 +624,7 @@ ${m['agentIntro']}
 - ${m['epLine']}
 - ${m['trLine']}
 - ${m['authLine']}
+- ${m['issueLine']}
 - ${m['rateLine']}
 
 ${m['toolsTitleLlms']}
@@ -636,6 +640,7 @@ ${m['writingNote']}
 - ${m['linkDocs']}
 - ${m['linkApp']}
 - ${m['linkDescriptor']}
+- ${m['linkOpenapi']}
 - ${m['linkExample']}
 ''';
 }

@@ -2,6 +2,10 @@
 # control alongside server/ (the implementation lives in server/lib/src/http/).
 # Versioning policy: additive changes only within /v1; breaking changes ship
 # as /v2 with /v1 kept until clients migrate.
+# Live copy: https://loreapp.xyz/openapi.yaml — served from the verbatim
+# embed in server/lib/src/http/openapi_spec.dart. After editing this file,
+# regenerate that embed (cat this file into the kOpenApiYaml raw string);
+# server/test/openapi_spec_test.dart fails on any drift.
 openapi: 3.0.3
 info:
   title: Lore server API

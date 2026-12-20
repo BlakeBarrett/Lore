@@ -69,12 +69,14 @@ export 'src/http/lore_i18n.dart'
         llmsTxtFor,
         mcpExplainerHtmlFor;
 export 'src/http/lore_i18n_messages.dart' show loreMessages;
+export 'src/http/openapi_spec.dart' show kOpenApiYaml;
 export 'src/http/public_surface.dart'
     show
         landingPage,
         docsPage,
         llmsTxt,
         mcpWellKnown,
+        openApiYaml,
         privacyPage,
         securityTxt,
         localeOf,

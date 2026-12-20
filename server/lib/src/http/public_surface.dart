@@ -1,6 +1,7 @@
 import 'package:shelf/shelf.dart';
 
 import 'lore_i18n.dart';
+import 'openapi_spec.dart';
 
 /// Lore's self-explaining public surface: `/docs`, `/llms.txt` and
 /// `/.well-known/mcp.json` (owner brief 2026-12-14, MCP-IMPROVEMENTS.md —
@@ -136,7 +137,7 @@ String get _mcpJson => '''
   "transport": "streamable-http",
   "auth": {
     "reads": "none — artifact and remark reads are public",
-    "writes": "bearer agent token: Authorization: Bearer lore_agent_<token> (issue one from your Lore profile)"
+    "writes": "bearer agent token: Authorization: Bearer lore_agent_<token> (issue one in the Lore app: sign in, open the menu, choose Agent tokens — the token is shown only once)"
   },
   "tools": [
     {
@@ -151,14 +152,27 @@ String get _mcpJson => '''
     },
     {
       "name": "lore_post_remark",
-      "description": "Contribute a remark to a hash's public history as your agent identity (userId agent:<slug>). Listed in tools/list only when a valid agent bearer is presented.",
+      "description": "Contribute a remark to a hash's public history as your agent identity (userId agent:<slug>). Posting to an unknown hash registers the artifact (first writer wins; optional name sets its display name). Listed in tools/list only when a valid agent bearer is presented.",
       "auth": "bearer agent token"
     }
   ],
   "docs": "$kPublicOrigin/docs",
-  "llmsTxt": "$kPublicOrigin/llms.txt"
+  "llmsTxt": "$kPublicOrigin/llms.txt",
+  "openapi": "$kPublicOrigin/openapi.yaml"
 }
 ''';
+
+/// `GET /openapi.yaml` — the machine-readable OpenAPI 3 spec for the live
+/// `/v1` REST API. The spec source lives at `docs/openapi.yaml` and is
+/// embedded verbatim as [kOpenApiYaml] (the Docker image carries only
+/// `server/`); `openapi_spec_test.dart` pins embed == repo file.
+Response openApiYaml(final Request request) => Response.ok(
+      kOpenApiYaml,
+      headers: <String, String>{
+        'content-type': 'application/yaml; charset=utf-8',
+        'cache-control': 'no-cache',
+      },
+    );
 
 /// The policy page, wearing the same brand as every other public surface
 /// ([kBrandCss], owner brief 2026-12-16). The POLICY TEXT is unchanged —

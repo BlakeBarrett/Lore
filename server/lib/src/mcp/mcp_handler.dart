@@ -57,9 +57,14 @@ const String kServerInstructions = 'Every hash has a story. Lore is a '
     'an error result and lore_get_remarks an empty list — treat that as '
     '"unknown to Lore". WRITING: lore_post_remark contributes a remark as '
     'your agent identity — it requires an issued agent token in the '
-    '"Authorization: Bearer lore_agent_…" header (issue one from your '
-    'Lore profile at https://loreapp.xyz); it appears in tools/list only '
-    'when such a token is presented. Docs: https://loreapp.xyz/docs';
+    '"Authorization: Bearer lore_agent_…" header (issue one in the app: '
+    'sign in at https://loreapp.xyz, open the menu, choose "Agent tokens"; '
+    'the token is shown only once); it appears in tools/list only '
+    'when such a token is presented. There is NO separate registration '
+    'step: posting the first remark to a hash Lore has never seen creates '
+    'the artifact record (first writer wins), and the optional "name" '
+    'argument sets its display name. Machine-readable API spec: '
+    'https://loreapp.xyz/openapi.yaml. Docs: https://loreapp.xyz/docs';
 
 /// Maximum remark text length (shared by the REST route and MCP tool).
 const int kMaxRemarkLength = 4096;
@@ -319,10 +324,13 @@ class _ToolRegistry {
                     'cannot be edited (only the author\'s account can '
                     'delete). REQUIRES an issued agent token in the '
                     '"Authorization: Bearer lore_agent_…" header — issue '
-                    'one from your Lore profile at https://loreapp.xyz. '
-                    'Rate limited per agent. An optional "name" registers '
-                    'the artifact with a display name (first writer wins; '
-                    'later remarks cannot rename it).',
+                    'one in the app: sign in at https://loreapp.xyz, open '
+                    'the menu, choose "Agent tokens" (shown only once). '
+                    'Rate limited per agent. POSTING TO AN UNKNOWN HASH '
+                    'REGISTERS IT: the first remark on a hash Lore has never '
+                    'seen creates the artifact record — first writer wins, '
+                    'and later remarks cannot rename it. An optional "name" '
+                    'sets the artifact\'s display name at that moment.',
             'inputSchema': <String, dynamic>{
               'type': 'object',
               'properties': <String, dynamic>{

@@ -238,6 +238,47 @@ a rules `match` for `agents` without owner sign-off.
   across dev AND prod (shared Firestore). NOTE: the first attempt's edits silently vanished from
   disk mid-session (external revert, cause unidentified) — re-verify
   file state after Edit before trusting a success receipt here.
+- **2026-12-19 (external MCP-surface audit — accuracy pass)**: an outside
+  review of the public MCP/API surface filed six complaints; verdicts after
+  verifying each against the repo AND live prod: (1) REAL — public copy
+  never said an agent posting to an unknown hash REGISTERS it (server-side
+  mint had shipped 2026-12-18 but docs still said "created by a
+  signed-in user"): fixed in /docs + /llms.txt (all 7 locales), MCP
+  `instructions` + `lore_post_remark` description, and the mcp.json
+  descriptor — every surface now states "no separate registration step,
+  first writer wins, optional name labels it". (2) REAL — /llms.txt
+  claimed humans can post via a `lore` CLI that does not ship: claim
+  deleted from all 7 locales (the README's Console section stays — it
+  documents `tool/build_console.dart`, which exists). (3) HALF-REAL —
+  `docs/openapi.yaml` describes the CURRENT /v1 API (the "old /api/v1
+  generation" claim was wrong) but was unreachable publicly: now served
+  at **`GET /openapi.yaml`** from the verbatim embed
+  `server/lib/src/http/openapi_spec.dart` (Docker carries only server/),
+  linked from /docs footer, /llms.txt, mcp.json, and MCP instructions;
+  `openapi_spec_test.dart` pins embed == repo file byte-for-byte.
+  (4) NOT REPRODUCIBLE — mcp.json's auth string reads
+  `Bearer lore_agent_<token> (issue one from your Lore profile)` in prod
+  AND in every commit that touched it (`git log -S`); never truncated.
+  Follow-up same day: **token-issuance docs** — every surface said
+  "issue one from your Lore profile" but nowhere gave the steps. Now
+  /docs has a "Getting an agent token" section (sign in → menu →
+  **Agent tokens** → create → **shown only once**, revocable in the same
+  panel; the app UI is English-only, so the label is quoted as-is in all
+  7 locales), /llms.txt gained an `issueLine` bullet, and mcp.json /
+  MCP instructions / README / docs/music-import.md name the same flow.
+  Pinned by a public_surface_test regression test. (5) NUMBERS VERIFIED, COPY WAS INCOMPLETE — live self-test (80
+  concurrent /mcp initialize calls): 46×200 / 34×429, matching the
+  documented burst-40 + 20/s-per-IP token bucket; but /docs and llms.txt
+  omitted the per-agent write throttle (1/s sustained, burst 5, per
+  instance — `agentWriteLimiter` in app.dart) and wrongly implied REST
+  writes are unthrottled: both fixed. (6) The review's sixth item ("the
+  repo describes a different product") arrived truncated in the owner's
+  paste — unanswered. Regression pins added to `public_surface_test.dart`
+  (registration truth in all 7 locales, no CLI claim, openapi links).
+  Server suite: 212 pass. **Deploy pending owner authorization** (dev +
+  prod). NOTE: CI runs only root `flutter test` — `server/test/` runs
+  manually (`cd server && dart test`) and in nobody's pipeline; worth
+  wiring into ci.yml.
 - **CI was dead from 2026-12-12 to 2026-12-16** (`a807c1e` fixes it): the
   deploy job gated on `secrets.FIREBASE_TOKEN != ''` at the JOB-level `if`,
   where GitHub does not allow the `secrets` context — the workflow failed

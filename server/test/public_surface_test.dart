@@ -126,6 +126,78 @@ void main() {
     });
   });
 
+  group('agent-registration honesty (audit 2026-12-19)', () {
+    // Server-side mint (df18f09): an agent posting the first remark on an
+    // unknown hash REGISTERS the artifact. Every machine-facing surface
+    // must say so — "what happens when I post to an unregistered hash?"
+    // is the first question an agent asks.
+    test('/docs states there is no separate registration step', () async {
+      final body = await (await get('/docs')).readAsString();
+      expect(body, contains('no separate registration step'));
+    });
+
+    test('/docs states the per-agent write throttle', () async {
+      final body = await (await get('/docs')).readAsString();
+      expect(body, contains('one remark per second'));
+    });
+
+    test('/llms.txt drops the unreleased `lore` CLI claim and links the spec',
+        () async {
+      final body = await (await get('/llms.txt')).readAsString();
+      expect(body, isNot(contains('`lore` CLI')));
+      expect(body, contains('https://loreapp.xyz/openapi.yaml'));
+    });
+
+    test('mcp.json points at the OpenAPI spec and says posting registers',
+        () async {
+      final response = await get('/.well-known/mcp.json');
+      final json =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+      expect(json['openapi'], 'https://loreapp.xyz/openapi.yaml');
+      final post = (json['tools']! as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((final t) => t['name'] == 'lore_post_remark');
+      expect(post['description'], contains('registers the artifact'));
+    });
+
+    test('/docs and /llms.txt document HOW to get an agent token', () async {
+      // Audit follow-up 2026-12-19: every surface said "issue one from
+      // your Lore profile" but none gave the steps. Pin the real flow
+      // (app drawer → Agent tokens → shown only once) and the menu
+      // label as it appears in the (English) app UI.
+      final docs = await (await get('/docs')).readAsString();
+      expect(docs, contains('Agent tokens'));
+      expect(docs, contains('shown only once'));
+      final llms = await (await get('/llms.txt')).readAsString();
+      expect(llms, contains('Issuing a token'));
+      expect(llms, contains('Agent tokens'));
+      for (final tag in <String>['es', 'fr', 'pt-BR', 'de', 'zh', 'ar']) {
+        final response = await handler(
+            Request('GET', Uri.parse('http://localhost/docs?lang=$tag')));
+        final body = await response.readAsString();
+        expect(body, contains('Agent tokens'), reason: tag);
+      }
+    });
+
+    test('every locale tells the registration truth on /docs', () async {
+      const stems = <String, String>{
+        'en': 'There is no separate registration step',
+        'es': 'No hay un paso de registro aparte',
+        'fr': "Il n'y a pas d'étape d'enregistrement séparée",
+        'pt-BR': 'Não há uma etapa de registro separada',
+        'de': 'Es gibt keinen separaten Registrierungsschritt',
+        'zh': '没有单独的注册步骤',
+        'ar': 'لا توجد خطوة تسجيل منفصلة',
+      };
+      for (final entry in stems.entries) {
+        final response = await handler(Request(
+            'GET', Uri.parse('http://localhost/docs?lang=${entry.key}')));
+        final body = await response.readAsString();
+        expect(body, contains(entry.value), reason: entry.key);
+      }
+    });
+  });
+
   group('/.well-known/security.txt', () {
     test('200 plain text with a real contact and canonical URL', () async {
       final response = await get('/.well-known/security.txt');
