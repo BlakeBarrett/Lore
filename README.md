@@ -10,6 +10,16 @@ Lore is live at [loreapp.xyz](https://loreapp.xyz): look up any hash and
 read the remarks people left on it. Contents never leave your machine —
 hashes are computed locally and only hashes and words are stored.
 
+**Try it without installing anything:**
+
+- Live site: <https://loreapp.xyz>
+- MCP endpoint (Streamable HTTP): <https://loreapp.xyz/mcp> — discovery
+  metadata at <https://loreapp.xyz/.well-known/mcp.json>, full docs at
+  <https://loreapp.xyz/docs>
+- A real artifact you can read right now:
+  <https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62>
+  (`hello-world.txt` — its remarks are the demo conversation)
+
 ## Connect (MCP)
 
 Lore runs a public [MCP](https://modelcontextprotocol.io) server at
@@ -48,6 +58,7 @@ docs: <https://loreapp.xyz/docs>.
 
 - [What is Lore](#what-is-lore)
 - [Where is the data stored](#where-is-the-data-stored)
+- [Repository layout and running the server locally](#repository-layout-and-running-the-server-locally)
 - [Setup Flutter](#setup-flutter)
 - [Clone the Repository](#clone-the-repository)
 - [Install dependencies](#install-dependencies)
@@ -69,6 +80,38 @@ Lore is a social ledger of anonymous hashes: a permanent, public place where any
 ## Where is the data stored?
 
 At present, the data lives in **Cloud Firestore** (Firebase); authentication is Firebase Auth (Anonymous, Email/Password and Google providers enabled). The earlier Supabase backend has been removed. See [`docs/firebase-setup.md`](docs/firebase-setup.md) for the step-by-step Firebase console setup.
+
+## Repository layout and running the server locally
+
+This repository contains everything the live site runs:
+
+- `lib/` — the Flutter app (web target is what loreapp.xyz serves).
+- `server/` — the Dart server (`server/README.md` documents its layout and
+  env): one container serving the Flutter web build **and** the `/v1` JSON
+  API **and** the MCP endpoint at `/mcp`. This is the source of the deployed
+  MCP server.
+- `docs/openapi.yaml` — the REST API contract (served live at
+  <https://loreapp.xyz/openapi.yaml>).
+- `firestore.rules`, `firestore.indexes.json` — the deployed database policy.
+
+To build and run the whole stack locally (the same artifact shape Cloud Run
+uses — build context is the repo root, and `build/web` must exist first):
+
+```bash
+flutter build web --release --no-tree-shake-icons   # pinned Flutter 3.47.x
+docker build -f server/Dockerfile -t lore-server .
+docker run --rm -p 8080:8080 \
+  -e FIREBASE_PROJECT_ID=lore-5b6b8 lore-server
+# app + API + /mcp now on http://localhost:8080. Without credentials the
+# API runs in-memory (data dies with the container); for a Firestore-backed
+# local run, mount a service-account key and set
+# GOOGLE_APPLICATION_CREDENTIALS — see server/README.md.
+```
+
+The server talks to Firestore with Google application credentials
+(`GOOGLE_APPLICATION_CREDENTIALS`); on Cloud Run it uses the metadata-server
+ADC, so no key file is baked into the image. Owner-run tools (agent-token
+issuance, the local smoke harness) live under `server/tool/`.
 
 ## Setup Flutter
 
@@ -148,9 +191,13 @@ flutter build web --release --no-tree-shake-icons
 firebase deploy
 ```
 
-#### Live Web app (nightly builds)
+#### Live web app
 
-Firebase will deploy the web artifacts to the following URL, also where the latest build can be evaluated: [https://lore-5b6b8.web.app/](https://lore-5b6b8.web.app/)
+The canonical public site is [loreapp.xyz](https://loreapp.xyz), served by
+the Cloud Run server described below (one container serving the Flutter web
+build and the `/v1` API). `firebase deploy` also publishes the web bundle to
+Firebase Hosting as a mirror at <https://lore-5b6b8.web.app/> — treat
+loreapp.xyz as the source of truth and the Hosting URL as the static mirror.
 
 ## Add localizations
 

@@ -17,7 +17,7 @@ lib/src/http/          shelf wiring: routes, error envelope, request-id, static 
 lib/src/mcp/           MCP server (stateless Streamable HTTP) + rate limiter
 lib/src/api/agent_store.dart  agent accounts (issued bearer tokens, hashed)
 tool/issue_agent_token.dart   owner-run agent-token issuer / revoker
-test/                  163 tests — all hermetic (no network, no credentials)
+test/                  hermetic suite (no network, no credentials)
 Dockerfile             multi-stage web build + AOT server binary (context = repo root)
 ```
 
@@ -25,8 +25,9 @@ Dockerfile             multi-stage web build + AOT server binary (context = repo
 
 Stateless Streamable HTTP (JSON-RPC 2.0 over POST; GET answers a
 human-readable explainer; DELETE 405; notifications 202). Tools:
-`lore_get_artifact {md5}` and `lore_get_remarks {md5}` — public, no auth —
-plus `lore_post_remark {md5, text}`, listed in `tools/list` only for
+`lore_get_artifact {hash}` and `lore_get_remarks {hash}` — public, no
+auth — plus `lore_post_remark {hash, text, name?}`, listed in `tools/list`
+only for
 requests carrying a valid agent bearer (`Authorization: Bearer lore_agent_…`)
 and answered with a tool-level auth error otherwise. Agent writes are
 additionally throttled per agent (1/s sustained, burst 5, **per instance**).
@@ -117,12 +118,12 @@ enforcement; the lock screen is the friendly layer.
 The server refuses to boot if credentials are set without a project id
 (half-configured backend beats silent fallback).
 
-## Deploy (live: lore-server in us-central1)
+## Deploy (live: lore-server + lore-server-dev in us-central1)
 
 1. **Console (done):** Blaze; Cloud Run + Artifact Registry + Cloud Build
-   APIs; docker repo `lore`; region us-central1. Custom domain mapping and
-   Firebase Auth authorized domains are still open (loreapp.xyz).
-2. `flutter build web --release` on host/CI first (the Dockerfile copies
+   APIs; docker repo `lore`; region us-central1. loreapp.xyz domain mapping
+   and Firebase Auth authorized domains are live.
+2. `flutter build web --release --no-tree-shake-icons` on host/CI first (the Dockerfile copies
    `build/web`; see `.github/workflows/deploy-cloudrun.yml`).
 3. Push to `us-central1-docker.pkg.dev/lore-5b6b8/lore/lore-server` and deploy
    with `.github/workflows/deploy-cloudrun.yml` (`workflow_dispatch` only;
@@ -130,10 +131,12 @@ The server refuses to boot if credentials are set without a project id
    `GOOGLE_APPLICATION_CREDENTIALS` needed on Cloud Run — the metadata
    server provides credentials for the container's service account (which
    needs `datastore.user`; the default compute SA has `roles/editor`).
-4. Domain mapping: map the chosen domain to the service, then the app's
-   Firebase/Google OAuth redirect config must include it.
+   Dev (`lore-server-dev`) uses the same flow with a `dev-rN` tag; note dev
+   shares prod's Firestore and rules.
+4. Domain mapping: loreapp.xyz is mapped to the prod service; any new host
+   must be added to `MCP_ALLOWED_HOSTS` and Firebase Auth authorized
+   domains.
 
-**Not yet verified against live infra** (the whole point of the "scaffold"
-status): real Google cert fetching, real Firestore service-account traffic,
-the Docker build itself, and the deploy workflow. Everything hermetic is
-tested; first contact with GCP happens with a human watching.
+The stack has run on Cloud Run since 2026-12-12 (prod + dev); cert
+fetching, Firestore service-account traffic and the Docker build are
+exercised in production, and the hermetic suite stays the pre-deploy gate.
