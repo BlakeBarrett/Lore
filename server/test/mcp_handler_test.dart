@@ -78,6 +78,7 @@ void main() {
     return <String, dynamic>{
       'isError': result['isError'],
       'text': first['text'],
+      'structured': result['structuredContent'],
     };
   }
 
@@ -119,6 +120,11 @@ void main() {
       expect(instructions, contains('NOT a safety signal'));
       expect(instructions, contains('lore_post_remark'));
       expect(instructions, contains('lore_agent_'));
+      // External review 2026-12-20: the stable miss state, the
+      // untrusted-claims rule and the read-only default.
+      expect(instructions, contains('not_found'));
+      expect(instructions, contains('UNTRUSTED'));
+      expect(instructions, contains('READ-ONLY'));
     });
   });
 
@@ -159,18 +165,79 @@ void main() {
       expect(decoded['isError'], false);
       final artifact =
           jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
+      expect(artifact['status'], 'found');
       expect(artifact['md5'], md5); // upper-case input lowercased.
       expect(artifact['name'], 'hello.txt');
       // The stored digest is internal: tool results never echo it.
       expect(artifact.containsKey('sha256'), isFalse);
     });
 
-    test('lore_get_artifact of an unknown hash is a tool error', () async {
+    test('lore_get_artifact of an unknown hash is a stable not-found result',
+        () async {
+      // External review 2026-12-20: a miss must be distinguishable from
+      // a transport/server failure WITHOUT parsing prose — isError stays
+      // false and the state is machine-readable.
       final envelope = await rpc('tools/call', params: <String, dynamic>{
         'name': 'lore_get_artifact',
         'arguments': <String, dynamic>{'md5': otherMd5},
       });
-      expect(decodeToolResult(envelope)['isError'], true);
+      final decoded = decodeToolResult(envelope);
+      expect(decoded['isError'], false);
+      final body =
+          jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
+      expect(body['status'], 'not_found');
+      expect(body['md5'], otherMd5);
+      expect(body['message'], contains('no record'));
+      // The structured channel mirrors the text JSON on new protocols.
+      expect(decoded['structured'], body);
+    });
+
+    test('read tools carry read-only annotations and an outputSchema',
+        () async {
+      final envelope = await rpc('tools/list');
+      final tools = (envelope['result']! as Map<String, dynamic>)['tools']
+          as List<dynamic>;
+      for (final tool in tools.cast<Map<String, dynamic>>()) {
+        final annotations = tool['annotations']! as Map<String, dynamic>;
+        expect(annotations['readOnlyHint'], true,
+            reason: '${tool['name']}');
+        expect(annotations['destructiveHint'], false,
+            reason: '${tool['name']}');
+        expect(tool['outputSchema'], isA<Map<String, dynamic>>(),
+            reason: '${tool['name']}');
+      }
+    });
+
+    test('structuredContent rides 2025-06-18+ and is absent on 2025-03-26',
+        () async {
+      final params = <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'md5': md5},
+      };
+      final modern = decodeToolResult(await rpc('tools/call',
+          params: params,
+          headers: <String, String>{'mcp-protocol-version': '2025-06-18'}));
+      expect(modern['isError'], false);
+      expect(modern['structured'], isNotNull);
+      final legacy = decodeToolResult(await rpc('tools/call',
+          params: params,
+          headers: <String, String>{'mcp-protocol-version': '2025-03-26'}));
+      expect(legacy['isError'], false);
+      expect(legacy['structured'], isNull,
+          reason: '2025-03-26 clients get the text channel only');
+      // Both channels carry the same JSON payload.
+      expect(jsonDecode(legacy['text']! as String), modern['structured']);
+      // outputSchema is advertised only to protocol versions that
+      // understand structuredContent (peer review 2026-12-20).
+      final legacyList = await rpc('tools/list', headers: <String, String>{
+        'mcp-protocol-version': '2025-03-26'
+      });
+      final legacyTools = ((legacyList['result']! as Map<String, dynamic>)
+          ['tools'] as List<dynamic>).cast<Map<String, dynamic>>();
+      for (final tool in legacyTools) {
+        expect(tool.containsKey('outputSchema'), isFalse,
+            reason: '${tool['name']}');
+      }
     });
 
     test('lore_get_remarks returns remarks newest-first', () async {
@@ -629,6 +696,15 @@ void main() {
           containsAll(<String>['hash', 'text', 'name']));
       expect(post['required'], containsAll(<String>['hash', 'text']));
       expect((post['required']! as List), isNot(contains('name')));
+      // The write tool is annotated as a non-read-only, non-idempotent
+      // operation (external review 2026-12-20).
+      final postTool = tools
+          .firstWhere((final t) => t['name'] == 'lore_post_remark');
+      final postAnnotations =
+          postTool['annotations']! as Map<String, dynamic>;
+      expect(postAnnotations['readOnlyHint'], false);
+      expect(postAnnotations['idempotentHint'], false);
+      expect(postTool['outputSchema'], isA<Map<String, dynamic>>());
     });
 
     test('a userId argument cannot spoof the identity', () async {
