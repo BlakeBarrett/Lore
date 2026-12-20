@@ -20,6 +20,11 @@ import 'package:lore/l10n/app_localizations.dart';
 import 'package:lore/l10n/app_localizations_en.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
+/// The public example artifact (hello-world.txt) — the same hash the
+/// server-rendered surfaces advertise (kExampleMd5 in the server's
+/// public_surface.dart); the scaffold tap test pins this literal.
+const String kExampleArtifactHash = '3e25960a79dbc69b674cd4ec67a72c62';
+
 class LoreApp extends StatelessWidget {
   const LoreApp({super.key, this.gate});
 
@@ -401,23 +406,46 @@ class _LoreScaffoldWidgetState extends State<LoreScaffoldWidget> {
                     child: const LinearProgressIndicator(),
                   ),
                 ),
+              if (artifact == null && _controller.notFoundMd5 == null)
+                // Clear empty state (external review 2026-12-20 §1.2):
+                // choose a file, paste a hash, or open the example —
+                // replaces the old onboarding dummy conversation that
+                // read like live comments.
+                SliverToBoxAdapter(
+                  child: ListTile(
+                    leading: const Icon(Icons.folder_open),
+                    title: Text(AppLocalizations.of(context)?.appEmptyTitle ??
+                        'Nothing open yet'),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(AppLocalizations.of(context)?.appEmptyBody ??
+                            'Choose a file or paste a hash above.'),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () =>
+                                _controller.search(kExampleArtifactHash),
+                            child: Text(AppLocalizations.of(context)
+                                    ?.appEmptyExample ??
+                                'Open the example'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               RemarkList(
-                remarks: _controller.notFoundMd5 != null
-                    // First-remark invitation: the thread is genuinely
-                    // empty (that's the point) — no onboarding dummies, and
-                    // the invitation card above already says so.
-                    ? const <Remark>[]
-                    : artifact == null
-                        ? localizedOnboardingRemarks(
-                            AppLocalizations.of(context)!)
-                        : artifact.remarks,
+                // A genuinely empty thread is an empty list — no dummy
+                // conversation anymore (external review 2026-12-20 §1.2);
+                // the empty-state card above carries the guidance.
+                remarks: artifact?.remarks ?? const <Remark>[],
                 userId: repo.userId,
-                emptyMessage:
-                    _controller.notFoundMd5 != null || artifact == null
-                        ? null
-                        : AppLocalizations.of(context)!.noRemarksYet,
-                // Author-only delete (rules enforce authorship server-side);
-                // onboarding dummy rows can't delete (they carry no doc id).
+                emptyMessage: _controller.notFoundMd5 != null ||
+                        artifact == null
+                    ? null
+                    : AppLocalizations.of(context)!.noRemarksYet,
+                // Author-only delete (rules enforce authorship server-side).
                 onAuthorDelete: _controller.deleteRemark,
               ),
             ],

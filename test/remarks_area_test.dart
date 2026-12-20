@@ -54,24 +54,26 @@ void main() {
       expect(find.text('No remarks yet.'), findsOneWidget);
     });
 
-    testWidgets('localizes the onboarding dummy conversation',
+    testWidgets(
+        'labels every remark as a contributor claim with visible attribution',
         (final WidgetTester tester) async {
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: Builder(
-            builder: (final context) {
-              final remarks =
-                  localizedOnboardingRemarks(AppLocalizations.of(context)!);
-              expect(remarks.length, Remark.dummyData.length);
-              expect(remarks.first.text, 'First!');
-              expect(remarks[3].text, contains('Drop a file'));
-              return const SizedBox.shrink();
-            },
+          body: CustomScrollView(
+            slivers: [
+              RemarkList(
+                remarks: [Remark('A real note', 'alice123', null)],
+                userId: 'me',
+              ),
+            ],
           ),
         ),
       ));
+      // External review 2026-12-20 §2.2: claim label + visible author.
+      expect(find.textContaining('Contributor claim'), findsOneWidget);
+      expect(find.text('alice123'), findsOneWidget);
     });
 
     testWidgets('author-only delete: affordance renders for own remarks only',
@@ -153,31 +155,50 @@ void main() {
       expect(deleted.map((final r) => r.id), ['doc-1']);
     });
 
-    testWidgets('onboarding dummy rows never get a delete affordance',
+    testWidgets('agent remarks carry an Agent badge; id-less rows never delete',
         (final WidgetTester tester) async {
       await tester.pumpWidget(MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: Builder(
-            builder: (final context) => CustomScrollView(
-              slivers: [
-                RemarkList(
-                  remarks:
-                      localizedOnboardingRemarks(AppLocalizations.of(context)!),
-                  userId: 'me',
-                  onAuthorDelete: (final r) async => true,
-                ),
-              ],
-            ),
+          body: CustomScrollView(
+            slivers: [
+              RemarkList(
+                remarks: [
+                  const Remark('From an agent', 'agent:hermes', null),
+                  const Remark('From a person', 'alice123', null),
+                ],
+                userId: 'me',
+                onAuthorDelete: (final r) async => true,
+              ),
+            ],
           ),
         ),
       ));
-      // Dummy rows carry no document id: no row is deletable.
+      // External review 2026-12-20 §2.2: agent authorship is visible.
+      expect(find.text('Agent'), findsOneWidget);
+      expect(find.text('agent:hermes'), findsOneWidget);
+      // Rows without a document id are never deletable.
       expect(find.byIcon(Icons.delete_outline), findsNothing);
     });
 
     group('CommentInputArea', () {
+      testWidgets('shows the pre-post public disclosure',
+          (final WidgetTester tester) async {
+        await tester.pumpWidget(MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: RemarkEntryWidget(
+              onSubmitted: (final String value) async => true,
+            ),
+          ),
+        ));
+        // External review 2026-12-20 §2.3: what becomes public is
+        // stated persistently, before the post is committed.
+        expect(find.textContaining('public'), findsWidgets);
+      });
+
       Future<void> pumpEntry(
         final WidgetTester tester,
         final RemarkEntryWidget widget,

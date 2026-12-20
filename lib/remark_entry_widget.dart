@@ -81,6 +81,22 @@ class _RemarkEntryWidgetState extends State<RemarkEntryWidget> {
                 decoration: InputDecoration(
                   labelText: l10n?.addRemark,
                   hintText: l10n?.addRemarkTooltip,
+                  // Persistent pre-post disclosure (external review
+                  // 2026-12-20 §2.3): what becomes public, stated
+                  // before the post is committed — not a dialog that
+                  // can be skipped.
+                  helperText: l10n?.postDisclosure,
+                  // 6 lines fits the full disclosure at narrow widths
+                  // (peer review 2026-12-20: truncation would defeat
+                  // §2.3's "seen before posting" requirement).
+                  helperMaxLines: 6,
+                  helperStyle: Theme.of(context)
+                      .textTheme
+                      .labelSmall
+                      ?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant),
                   border: const OutlineInputBorder(),
                   suffixIcon: _submitting
                       ? Semantics(

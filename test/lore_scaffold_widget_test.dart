@@ -50,7 +50,7 @@ void main() {
   tearDown(() => controller.dispose);
 
   group('LoreScaffoldWidget (root view)', () {
-    testWidgets('initial render: app bar + search bar and onboarding remarks',
+    testWidgets('initial render: app bar + search bar and the empty-state card',
         (final WidgetTester tester) async {
       await pumpScaffold(tester);
 
@@ -58,9 +58,24 @@ void main() {
       expect(find.text('Lore'), findsWidgets);
       expect(find.byTooltip('Search by hash or URL'), findsOneWidget);
 
-      // artifact == null → the localized onboarding conversation renders.
-      expect(find.text('First!'), findsOneWidget);
-      expect(find.text('How did I get here?'), findsOneWidget);
+      // artifact == null → the clear empty state renders (external
+      // review 2026-12-20 §1.2) — the dummy conversation is gone.
+      expect(find.text('Nothing open yet'), findsOneWidget);
+      expect(find.text('Open the example'), findsOneWidget);
+      expect(find.text('First!'), findsNothing);
+    });
+
+    testWidgets('the empty-state example button looks up the example hash',
+        (final WidgetTester tester) async {
+      await pumpScaffold(tester);
+      await tester.tap(find.text('Open the example'));
+      await tester.pumpAndSettle();
+      // The fake repo knows nothing about the example hash: the
+      // controller lands on the first-remark invitation for it — and
+      // the lookup used the advertised example hash (peer review
+      // 2026-12-20: pin the literal, not just the click).
+      expect(repo.loadedMd5s, contains('3e25960a79dbc69b674cd4ec67a72c62'));
+      expect(find.text('Be the first to tell this story'), findsOneWidget);
     });
 
     testWidgets('controller.select updates the title area and remarks list',

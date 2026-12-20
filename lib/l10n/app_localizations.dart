@@ -112,6 +112,12 @@ abstract class AppLocalizations {
   /// **'Search by hash or URL'**
   String get searchByMd5OrURL;
 
+  /// Visible label for the search control (external review 2026-12-20: icon-only controls need a visible label, not just a tooltip)
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchLabel;
+
   /// Button label for adding to favorites
   ///
   /// In en, this message translates to:
@@ -129,6 +135,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a remark'**
   String get addRemark;
+
+  /// Persistent pre-post disclosure next to the remark field (external review 2026-12-20 §2.3): what becomes public, stated before a post is committed
+  ///
+  /// In en, this message translates to:
+  /// **'Posting makes this hash, its metadata, and your remark public — Lore has no private artifacts or team spaces. The first name given to a new artifact is fixed, and remark text cannot be edited after posting.'**
+  String get postDisclosure;
+
+  /// Per-remark caption labeling the note as a contributor claim, not a platform endorsement (external review 2026-12-20 §2.2)
+  ///
+  /// In en, this message translates to:
+  /// **'Contributor claim — not a Lore endorsement'**
+  String get remarkClaimCaption;
+
+  /// Badge on remarks whose author id starts with agent: — marks an agent-authored contribution
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get agentBadgeLabel;
 
   /// Text for logout button
   ///
@@ -298,53 +322,23 @@ abstract class AppLocalizations {
   /// **'Please sign in to favorite artifacts.'**
   String get signInToFavorites;
 
-  /// No description provided for @onboardingFirst.
+  /// Headline of the empty state shown when no artifact is open (replaces the old onboarding dummy conversation, external review 2026-12-20)
   ///
   /// In en, this message translates to:
-  /// **'First!'**
-  String get onboardingFirst;
+  /// **'Nothing open yet'**
+  String get appEmptyTitle;
 
-  /// No description provided for @onboardingHowDidIGetHere.
+  /// Body of the no-artifact-open empty state: the lookups plus the on-device hashing guarantee
   ///
   /// In en, this message translates to:
-  /// **'How did I get here?'**
-  String get onboardingHowDidIGetHere;
+  /// **'Choose a file or paste a hash above to read the remarks people left on it — hashing happens on your device and the file itself is never uploaded. Drag-and-drop works too.'**
+  String get appEmptyBody;
 
-  /// No description provided for @onboardingHowDoesItWork.
+  /// Button in the empty state that looks up the public example artifact
   ///
   /// In en, this message translates to:
-  /// **'This is cool, how does it work?'**
-  String get onboardingHowDoesItWork;
-
-  /// Onboarding remark explaining drag-and-drop
-  ///
-  /// In en, this message translates to:
-  /// **'Drop a file from anywhere on your computer into this window to start the conversation around it.'**
-  String get onboardingDropHint;
-
-  /// No description provided for @onboardingWhatHappensToFile.
-  ///
-  /// In en, this message translates to:
-  /// **'What happens to my file?'**
-  String get onboardingWhatHappensToFile;
-
-  /// No description provided for @onboardingFileStaysLocal.
-  ///
-  /// In en, this message translates to:
-  /// **'Your file stays on your computer.'**
-  String get onboardingFileStaysLocal;
-
-  /// No description provided for @onboardingHashExplainer.
-  ///
-  /// In en, this message translates to:
-  /// **'A hash is generated and used as a stand in for the file. Lore identifies everything by that hash.'**
-  String get onboardingHashExplainer;
-
-  /// No description provided for @onboardingSeeYouInTheComments.
-  ///
-  /// In en, this message translates to:
-  /// **'Cool! I\'ll see you in the comments.'**
-  String get onboardingSeeYouInTheComments;
+  /// **'Open the example'**
+  String get appEmptyExample;
 
   /// Drawer/sign-in-screen link to the in-app privacy policy screen
   ///
@@ -352,10 +346,10 @@ abstract class AppLocalizations {
   /// **'Privacy Policy'**
   String get privacyPolicy;
 
-  /// Effective/last-updated date line at the top of the privacy policy (DRAFT — owner must set the real launch date)
+  /// Effective/last-updated date line at the top of the privacy policy (keep in sync with the server-rendered /privacy page)
   ///
   /// In en, this message translates to:
-  /// **'Last updated: December 14, 2026'**
+  /// **'Last updated: December 20, 2026'**
   String get privacyEffectiveDate;
 
   /// Privacy policy: intro paragraph
@@ -385,7 +379,7 @@ abstract class AppLocalizations {
   /// Privacy policy: why the data is collected
   ///
   /// In en, this message translates to:
-  /// **'Your account identity is used only to attribute your posts, show you your own favorites, and keep your session signed in. Posted remarks and favorites exist to be shown to other Lore users — the app\'s whole purpose is a shared conversation around a file.'**
+  /// **'Your account identity is used only to attribute your posts, show you your own favorites, and keep your session signed in. Posted remarks are public — the app\'s whole purpose is a shared conversation around a file. Favorites are different: they are your private shortlist, readable only by you.'**
   String get privacyPurposeBody;
 
   /// Privacy policy: heading for the storage section

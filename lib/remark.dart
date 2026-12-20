@@ -17,29 +17,6 @@ class Remark {
   final String? author;
   final DateTime? timestamp;
 
-  /// Onboarding conversation shown before any artifact is selected. The
-  /// entries here are pure data (author labels + timestamps): the displayed
-  /// text comes from the ARB onboarding keys, zipped positionally with this
-  /// list in `remark_list_widget.localizedOnboardingRemarks` — keep the two
-  /// lists in sync when adding, removing, or reordering entries.
-  static List<Remark> get dummyData => [
-        Remark('First!', '', DateTime.now()),
-        Remark('How did I get here?', 'You', DateTime.now()),
-        Remark('This is cool, how does it work?', 'You', DateTime.now()),
-        Remark(
-            'Drop a file from anywhere on your computer into this window to start the conversation around it.',
-            'Lore',
-            DateTime.now()),
-        Remark('What happens to my file?', 'You', DateTime.now()),
-        Remark('Your file stays on your computer.', 'Lore', DateTime.now()),
-        Remark(
-            'A hash is generated and used as a stand in for the file. '
-                'Lore identifies everything by that hash.',
-            'Lore',
-            DateTime.now()),
-        Remark('Cool! I\'ll see you in the comments.', 'You', DateTime.now()),
-      ];
-
   /// Normalized identity for ==/hashCode: an absent (null) id falls back to
   /// the timestamp, so locally-built remarks without a document id still
   /// compare sensibly against each other.

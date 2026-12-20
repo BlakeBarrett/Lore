@@ -18,6 +18,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchByMd5OrURL => 'Search by hash or URL';
 
   @override
+  String get searchLabel => 'Search';
+
+  @override
   String get addToFavorites => 'Add to favorites';
 
   @override
@@ -25,6 +28,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addRemark => 'Add a remark';
+
+  @override
+  String get postDisclosure =>
+      'Posting makes this hash, its metadata, and your remark public — Lore has no private artifacts or team spaces. The first name given to a new artifact is fixed, and remark text cannot be edited after posting.';
+
+  @override
+  String get remarkClaimCaption => 'Contributor claim — not a Lore endorsement';
+
+  @override
+  String get agentBadgeLabel => 'Agent';
 
   @override
   String get logout => 'Logout';
@@ -114,37 +127,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInToFavorites => 'Please sign in to favorite artifacts.';
 
   @override
-  String get onboardingFirst => 'First!';
+  String get appEmptyTitle => 'Nothing open yet';
 
   @override
-  String get onboardingHowDidIGetHere => 'How did I get here?';
+  String get appEmptyBody =>
+      'Choose a file or paste a hash above to read the remarks people left on it — hashing happens on your device and the file itself is never uploaded. Drag-and-drop works too.';
 
   @override
-  String get onboardingHowDoesItWork => 'This is cool, how does it work?';
-
-  @override
-  String get onboardingDropHint =>
-      'Drop a file from anywhere on your computer into this window to start the conversation around it.';
-
-  @override
-  String get onboardingWhatHappensToFile => 'What happens to my file?';
-
-  @override
-  String get onboardingFileStaysLocal => 'Your file stays on your computer.';
-
-  @override
-  String get onboardingHashExplainer =>
-      'A hash is generated and used as a stand in for the file. Lore identifies everything by that hash.';
-
-  @override
-  String get onboardingSeeYouInTheComments =>
-      'Cool! I\'ll see you in the comments.';
+  String get appEmptyExample => 'Open the example';
 
   @override
   String get privacyPolicy => 'Privacy Policy';
 
   @override
-  String get privacyEffectiveDate => 'Last updated: December 14, 2026';
+  String get privacyEffectiveDate => 'Last updated: December 20, 2026';
 
   @override
   String get privacyIntro =>
@@ -162,7 +158,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPurposeBody =>
-      'Your account identity is used only to attribute your posts, show you your own favorites, and keep your session signed in. Posted remarks and favorites exist to be shown to other Lore users — the app\'s whole purpose is a shared conversation around a file.';
+      'Your account identity is used only to attribute your posts, show you your own favorites, and keep your session signed in. Posted remarks are public — the app\'s whole purpose is a shared conversation around a file. Favorites are different: they are your private shortlist, readable only by you.';
 
   @override
   String get privacyStorageHeading => 'Where your data is stored';

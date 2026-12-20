@@ -87,37 +87,87 @@ class RemarkWidget extends StatelessWidget {
   @override
   Widget build(final BuildContext context) {
     final AppLocalizations? l10n = AppLocalizations.of(context);
-    final String authorLabel =
-        '${l10n?.authorLabel ?? 'Author'}: ${remark.author ?? ''}';
+    final String author = remark.author ?? '';
+    // Agent authorship is knowable from the id shape (owner decision
+    // 2026-12-14: agent remarks are stamped "agent:<slug>").
+    // `author` IS the author id string (the repo maps Firestore userId
+    // straight into it — firestore_rest_repo.dart), so the agent:
+    // prefix check below is the documented contract.
+    final bool isAgent = author.startsWith('agent:');
     return ListTile(
-      title: SelectableText(remark.text),
-      // WCAG 1.3.1/4.1.2: the 12px author icon + timestamp read as one
-      // subtitled unit; the icon alone would be unnamed.
-      subtitle: Semantics(
-        label: authorLabel,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2.0, right: 8.0),
-                child: Tooltip(
-                  message: authorLabel,
-                  child: Icon(
-                    Icons.account_circle_sharp,
-                    size: 12,
-                    color: Theme.of(context).primaryColor,
-                  ),
-                ),
-              ),
-              Text(
-                getFormattedDate(remark, context),
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-            ],
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // External review 2026-12-20 §2.2: every note is labeled a
+          // contributor claim — a note is not a platform endorsement.
+          Text(
+            l10n?.remarkClaimCaption ??
+                'Contributor claim — not a Lore endorsement',
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
+          const SizedBox(height: 2),
+          SelectableText(remark.text),
+        ],
+      ),
+      // Attribution is VISIBLE text (external review 2026-12-20 §2.2 +
+      // peer review): author id, agent badge and timestamp are their
+      // own accessible names now — the old icon-only row needed a
+      // Semantics label; keeping one here would double-read.
+      subtitle: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2.0, right: 8.0),
+              child: Row(
+                children: [
+                  if (isAgent)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4.0),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.smart_toy_outlined,
+                            size: 12,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            l10n?.agentBadgeLabel ?? 'Agent',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                    color: Theme.of(context).primaryColor,
+                                    fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Text(
+                    author,
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              getFormattedDate(remark, context),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
         ),
       ),
       trailing: _canDelete

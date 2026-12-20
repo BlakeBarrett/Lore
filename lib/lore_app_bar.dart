@@ -190,7 +190,21 @@ class _LoreAppBarState extends State<LoreAppBar> {
         ),
         trailing: (artifact != null) ? _buildFavoriteToggle(context) : null,
       ),
-      background: (hasImagePreview) ? getBackgroundImage(context) : null,
+      background: (hasImagePreview)
+          // Scrim (external review 2026-12-20 §1.2): the white title
+          // text must stay readable over ANY preview image, not just
+          // dark ones.
+          ? DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black54, Colors.black26],
+                ),
+              ),
+              child: getBackgroundImage(context),
+            )
+          : null,
     );
   }
 
@@ -262,36 +276,53 @@ class _LoreAppBarState extends State<LoreAppBar> {
         style: Theme.of(context).primaryTextTheme.displayLarge,
       ),
       actions: [
-        Tooltip(
-          message: l10n?.browseForFile,
-          child: IconButton(
-            onPressed: widget.onOpenFileTap,
-            icon: const Icon(Icons.folder_open),
-            tooltip: l10n?.browseForFile,
+        // Visible label (external review 2026-12-20 §1.2): icon-only
+        // controls need a text label, not just a tooltip.
+        TextButton.icon(
+          onPressed: widget.onOpenFileTap,
+          icon: const Icon(Icons.folder_open, size: 18),
+          label: Text(l10n?.browseForFile ?? 'Browse for file'),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
           ),
         ),
+        // Visible label + search bubble form ONE composite control
+        // (external review 2026-12-20 §1.2 + peer review: a floating
+        // label is cosmetic — WCAG 2.5.3 wants the visible text tied
+        // to the control's name, so both live under one Semantics
+        // node; the container label still names the control
+        // independently of the placeholder).
         Padding(
           // Vertical 4 (not 8): the toolbar row is ~56 tall, and the bar
           // itself is 48 — any more padding and the app bar clips the pill.
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          // WCAG 4.1.2: the Semantics wrapper names the composite control
-          // independently of the placeholder.
           child: Semantics(
             container: true,
             textField: true,
             label: l10n?.searchByMd5OrURL,
-            child: Tooltip(
-              message: l10n?.searchByMd5OrURL,
-              child: LoreSearchBar(
-                width: maxSize.width - _kSearchBarTrailingInset,
-                color: Theme.of(context).colorScheme.surface,
-                textFieldColor: Theme.of(context).colorScheme.surface,
-                iconColor: Theme.of(context).primaryColor,
-                textController: _animatedSearchBarController,
-                helpText: l10n?.searchByMd5OrURL ?? '',
-                onSubmitted: widget.onSearch,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n?.searchLabel ?? 'Search',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onPrimary),
+                ),
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: l10n?.searchByMd5OrURL,
+                  child: LoreSearchBar(
+                    width: maxSize.width - _kSearchBarTrailingInset,
+                    color: Theme.of(context).colorScheme.surface,
+                    textFieldColor: Theme.of(context).colorScheme.surface,
+                    iconColor: Theme.of(context).primaryColor,
+                    textController: _animatedSearchBarController,
+                    helpText: l10n?.searchByMd5OrURL ?? '',
+                    onSubmitted: widget.onSearch,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

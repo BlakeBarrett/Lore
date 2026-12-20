@@ -8,6 +8,31 @@ import 'package:lore/l10n/app_localizations.dart';
 import 'package:like_button/like_button.dart';
 
 void main() {
+    testWidgets('open and search controls carry visible labels',
+        (final WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                LoreAppBar(
+                  artifact: null,
+                  onOpenFileTap: () {},
+                  onSearch: (final String query) {},
+                  onFavoriteTap: () {},
+                  isFavorite: false,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      // External review 2026-12-20 §1.2: visible labels, not tooltips.
+      expect(find.text('Browse for file'), findsOneWidget);
+      expect(find.text('Search'), findsOneWidget);
+    });
   group('LoreAppBar', () {
     testWidgets('renders correctly', (final WidgetTester tester) async {
       await tester.pumpWidget(
