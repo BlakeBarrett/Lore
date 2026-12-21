@@ -18,9 +18,10 @@ const double _kExpandedAppBarHeightFactor = 0.7;
 /// Oversampling factor for the parallax background image height.
 const double _kPreviewParallaxHeightFactor = 3.0;
 
-/// Touch-target size for the favorite toggle. WCAG 2.5.5 asks for >= 44x44
-/// logical px (this supersedes the old 41x41).
-const double _kFavoriteButtonSize = 44.0;
+/// Touch-target size for the favorite toggle. WCAG 2.5.5 / Material
+/// ask for >= 48x48 logical px (expert review 2026-12-21 raised the
+/// old 44; the 41x41 predates that).
+const double _kFavoriteButtonSize = 48.0;
 
 // Width the actions row reserves for the Browse button + the visible
 // "Search" label and their gaps, so the expanded search bar (width -
@@ -96,7 +97,7 @@ class _LoreAppBarState extends State<LoreAppBar> {
     );
   }
 
-  /// Heart toggle with an accessible name, tooltip, >=44px target, and
+  /// Heart toggle with an accessible name, tooltip, >=48px target, and
   /// keyboard activation (WCAG 2.1.1 / 2.5.5 / 4.1.2). The LikeButton keeps
   /// its animation; the wrapping Semantics/Focus carry the a11y contract,
   /// so Enter/Space toggle exactly like a pointer tap.
@@ -278,7 +279,7 @@ class _LoreAppBarState extends State<LoreAppBar> {
       title: Text(
         l10n?.appTitle ?? 'Lore',
         overflow: TextOverflow.fade,
-        style: Theme.of(context).primaryTextTheme.displayLarge,
+        style: Theme.of(context).primaryTextTheme.titleLarge,
       ),
       actions: [
         // Visible label (external review 2026-12-20 §1.2): icon-only
@@ -326,6 +327,9 @@ class _LoreAppBarState extends State<LoreAppBar> {
                     iconColor: Theme.of(context).primaryColor,
                     textController: _animatedSearchBarController,
                     helpText: l10n?.searchByMd5OrURL ?? '',
+                    openTooltip: l10n?.searchOpenTooltip ?? 'Open search',
+                    closeTooltip: l10n?.searchCloseTooltip ?? 'Close search',
+                    clearTooltip: l10n?.searchClearTooltip ?? 'Clear search',
                     onSubmitted: widget.onSearch,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),

@@ -41,7 +41,19 @@ class RemarkWidget extends StatelessWidget {
       context: context,
       builder: (final ctx) => AlertDialog(
         title: Text(l10n?.deleteRemarkTitle ?? 'Delete your remark?'),
-        content: SelectableText(remark.text),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(remark.text),
+            const SizedBox(height: 8),
+            // Irreversibility stated before confirmation (a11y/UX
+            // expert 2026-12-21). The dialog pops on confirm, so a
+            // busy state here would be unobservable; deleting an
+            // absent doc is a no-op, so repeat activation is harmless.
+            Text(l10n?.deleteRemarkIrreversible ?? 'This cannot be undone.'),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -103,58 +115,53 @@ class RemarkWidget extends StatelessWidget {
       // peer review): author id, agent badge and timestamp are their
       // own accessible names now — the old icon-only row needed a
       // Semantics label; keeping one here would double-read.
-      subtitle: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2.0, right: 8.0),
-              child: Row(
-                children: [
-                  if (isAgent)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4.0),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.smart_toy_outlined,
-                            size: 12,
-                            color: Theme.of(context).primaryColor,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            l10n?.agentBadgeLabel ?? 'Agent',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                    color: Theme.of(context).primaryColor,
-                                    fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
+      // Wrap, not FittedBox(scaleDown): visual downscaling shrinks the
+      // attribution at narrow widths / large text scales (a11y expert
+      // 2026-12-21); wrapping keeps it readable at any scale.
+      subtitle: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2.0, right: 8.0),
+            child: Row(
+              children: [
+                if (isAgent)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4.0),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.smart_toy_outlined,
+                          size: 12,
+                          color: Theme.of(context).primaryColor,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          l10n?.agentBadgeLabel ?? 'Agent',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelSmall
+                              ?.copyWith(
+                                  color: Theme.of(context).primaryColor,
+                                  fontWeight: FontWeight.w600),
+                        ),
+                      ],
                     ),
-                  Text(
-                    author,
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelSmall
-                        ?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant),
                   ),
-                ],
-              ),
+                Text(
+                  author,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ],
             ),
-            Text(
-              getFormattedDate(remark, context),
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-          ],
-        ),
+          ),
+          Text(
+            getFormattedDate(remark, context),
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
+        ],
       ),
       trailing: _canDelete
           ? IconButton(

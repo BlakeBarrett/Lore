@@ -8,31 +8,31 @@ import 'package:lore/l10n/app_localizations.dart';
 import 'package:like_button/like_button.dart';
 
 void main() {
-    testWidgets('open and search controls carry visible labels',
-        (final WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: CustomScrollView(
-              slivers: [
-                LoreAppBar(
-                  artifact: null,
-                  onOpenFileTap: () {},
-                  onSearch: (final String query) {},
-                  onFavoriteTap: () {},
-                  isFavorite: false,
-                ),
-              ],
-            ),
+  testWidgets('open and search controls carry visible labels',
+      (final WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CustomScrollView(
+            slivers: [
+              LoreAppBar(
+                artifact: null,
+                onOpenFileTap: () {},
+                onSearch: (final String query) {},
+                onFavoriteTap: () {},
+                isFavorite: false,
+              ),
+            ],
           ),
         ),
-      );
-      // External review 2026-12-20 §1.2: visible labels, not tooltips.
-      expect(find.text('Browse for file'), findsOneWidget);
-      expect(find.text('Search'), findsOneWidget);
-    });
+      ),
+    );
+    // External review 2026-12-20 §1.2: visible labels, not tooltips.
+    expect(find.text('Browse for file'), findsOneWidget);
+    expect(find.text('Search'), findsOneWidget);
+  });
   group('LoreAppBar', () {
     testWidgets('renders correctly', (final WidgetTester tester) async {
       await tester.pumpWidget(
@@ -117,6 +117,9 @@ void main() {
       final Finder searchIcon =
           find.byType(LoreSearchBar, skipOffstage: false).last;
       await tester.tap(searchIcon);
+      // The field is built when the bar expands (a11y fix 2026-12-21:
+      // no invisible focusable field while collapsed) — pump the frame.
+      await tester.pump();
       final Finder searchField = find.byType(TextField);
       await tester.enterText(searchField, 'test');
       await tester.testTextInput.receiveAction(TextInputAction.done);

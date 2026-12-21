@@ -148,6 +148,30 @@ abstract class AppLocalizations {
   /// **'Agent'**
   String get agentBadgeLabel;
 
+  /// Accessible name for the collapsed search toggle (a11y expert 2026-12-21)
+  ///
+  /// In en, this message translates to:
+  /// **'Open search'**
+  String get searchOpenTooltip;
+
+  /// Accessible name for the expanded search toggle
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get searchCloseTooltip;
+
+  /// Accessible name for the search clear button
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get searchClearTooltip;
+
+  /// Irreversibility statement in the author-delete confirmation (a11y/UX expert 2026-12-21)
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get deleteRemarkIrreversible;
+
   /// Text for logout button
   ///
   /// In en, this message translates to:

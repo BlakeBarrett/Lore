@@ -37,6 +37,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentBadgeLabel => 'Agent';
 
   @override
+  String get searchOpenTooltip => 'Open search';
+
+  @override
+  String get searchCloseTooltip => 'Close search';
+
+  @override
+  String get searchClearTooltip => 'Clear search';
+
+  @override
+  String get deleteRemarkIrreversible => 'This cannot be undone.';
+
+  @override
   String get logout => 'Logout';
 
   @override

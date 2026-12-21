@@ -35,6 +35,22 @@
     "@agentBadgeLabel": {
         "description": "Badge on remarks whose author id starts with agent: — marks an agent-authored contribution"
     },
+    "searchOpenTooltip": "Open search",
+    "@searchOpenTooltip": {
+        "description": "Accessible name for the collapsed search toggle (a11y expert 2026-12-21)"
+    },
+    "searchCloseTooltip": "Close search",
+    "@searchCloseTooltip": {
+        "description": "Accessible name for the expanded search toggle"
+    },
+    "searchClearTooltip": "Clear search",
+    "@searchClearTooltip": {
+        "description": "Accessible name for the search clear button"
+    },
+    "deleteRemarkIrreversible": "This cannot be undone.",
+    "@deleteRemarkIrreversible": {
+        "description": "Irreversibility statement in the author-delete confirmation (a11y/UX expert 2026-12-21)"
+    },
     "logout": "Logout",
     "@logout": {
         "description": "Text for logout button"

@@ -33,6 +33,9 @@ class LoreSearchBar extends StatefulWidget {
     required this.helpText,
     required this.onSubmitted,
     this.style,
+    this.openTooltip = '',
+    this.closeTooltip = '',
+    this.clearTooltip = '',
   });
 
   /// Expanded width; collapsed the bar is a [_kCollapsedWidth] circle.
@@ -51,6 +54,12 @@ class LoreSearchBar extends StatefulWidget {
   final String helpText;
   final TextStyle? style;
   final void Function(String query) onSubmitted;
+
+  /// Accessible names for the toggle (state-aware) and the clear button
+  /// (a11y expert 2026-12-21: icon-only controls need a name).
+  final String openTooltip;
+  final String closeTooltip;
+  final String clearTooltip;
 
   @override
   State<LoreSearchBar> createState() => _LoreSearchBarState();
@@ -119,72 +128,97 @@ class _LoreSearchBarState extends State<LoreSearchBar> {
             child: AnimatedOpacity(
               opacity: _open ? 1.0 : 0.0,
               duration: const Duration(milliseconds: 200),
-              child: Center(
-                child: TextField(
-                  controller: widget.textController,
-                  style: widget.style ?? const TextStyle(color: Colors.black),
-                  cursorColor: widget.iconColor,
-                  cursorRadius: const Radius.circular(10.0),
-                  cursorWidth: 2.0,
-                  onChanged: (final String value) =>
-                      setState(() => _query = value),
-                  onSubmitted: (final String value) {
-                    widget.onSubmitted(value);
-                    _unfocus();
-                    _clear();
-                    _collapse();
-                  },
-                  onEditingComplete: () {
-                    _unfocus();
-                    _collapse();
-                  },
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: widget.helpText,
-                    hintStyle: const TextStyle(
-                      color: Color(0xff5B5B5B),
-                      fontSize: 17.0,
-                      fontWeight: FontWeight.w500,
+              // Collapsed: do not build the field at all — an
+              // opacity-0 TextField stayed focusable and semantic
+              // (a11y expert 2026-12-21). The controller is caller-
+              // owned, so the draft survives collapse.
+              child: _open
+                  ? Center(
+                      child: TextField(
+                        controller: widget.textController,
+                        style: widget.style ??
+                            const TextStyle(color: Colors.black),
+                        cursorColor: widget.iconColor,
+                        cursorRadius: const Radius.circular(10.0),
+                        cursorWidth: 2.0,
+                        onChanged: (final String value) =>
+                            setState(() => _query = value),
+                        onSubmitted: (final String value) {
+                          widget.onSubmitted(value);
+                          _unfocus();
+                          _clear();
+                          _collapse();
+                        },
+                        onEditingComplete: () {
+                          _unfocus();
+                          _collapse();
+                        },
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: widget.helpText,
+                          // Theme role, not a hardcoded gray (a11y
+                          // expert 2026-12-21): survives dark surfaces.
+                          hintStyle: TextStyle(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontSize: 17.0,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.only(
+                              left: 8, right: 4, top: 6, bottom: 6),
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+          // The clear (X) button: 48px target with button semantics and
+          // a name (a11y expert 2026-12-21); built only while open. The
+          // 36px bubble sits centered in the 48px target, so the visual
+          // position is unchanged. Ink centered by CustomPaint.
+          if (_open)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: Semantics(
+                button: true,
+                label: widget.clearTooltip,
+                child: Tooltip(
+                  message: widget.clearTooltip,
+                  child: GestureDetector(
+                    onTap: _onClearTap,
+                    child: SizedBox(
+                      width: kSearchBarHeight,
+                      height: kSearchBarHeight,
+                      child: Center(
+                        child: Container(
+                          key: const ValueKey<String>('search-clear-bubble'),
+                          width: _kSuffixBubble,
+                          height: _kSuffixBubble,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: widget.color,
+                            borderRadius:
+                                BorderRadius.circular(_kSuffixBubble / 2),
+                          ),
+                          child: CustomPaint(
+                            size: const Size.square(_kCrossSize),
+                            painter: _CrossPainter(widget.iconColor),
+                          ),
+                        ),
+                      ),
                     ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.only(
-                        left: 8, right: 4, top: 6, bottom: 6),
                   ),
                 ),
               ),
             ),
-          ),
-          // The clear (X) button: fixed bubble, ink centered by CustomPaint.
-          Positioned(
-            top: _kSuffixInset,
-            right: _kSuffixInset,
-            child: AnimatedOpacity(
-              opacity: _open ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 200),
-              child: GestureDetector(
-                onTap: _onClearTap,
-                child: Container(
-                  key: const ValueKey<String>('search-clear-bubble'),
-                  width: _kSuffixBubble,
-                  height: _kSuffixBubble,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: widget.color,
-                    borderRadius: BorderRadius.circular(_kSuffixBubble / 2),
-                  ),
-                  child: CustomPaint(
-                    size: const Size.square(_kCrossSize),
-                    painter: _CrossPainter(widget.iconColor),
-                  ),
-                ),
-              ),
-            ),
-          ),
           // The toggle: search when closed, back-arrow when open.
           Material(
             color: _open ? widget.textFieldColor : widget.color,
             borderRadius: BorderRadius.circular(kSearchBarHeight / 2),
             child: IconButton(
+              tooltip: _open ? widget.closeTooltip : widget.openTooltip,
               splashRadius: 19.0,
               constraints:
                   BoxConstraints.tight(const Size.square(kSearchBarHeight)),
