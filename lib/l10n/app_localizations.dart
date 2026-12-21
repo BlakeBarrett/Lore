@@ -142,12 +142,6 @@ abstract class AppLocalizations {
   /// **'Posting makes this hash, its metadata, and your remark public — Lore has no private artifacts or team spaces. The first name given to a new artifact is fixed, and remark text cannot be edited after posting.'**
   String get postDisclosure;
 
-  /// Per-remark caption labeling the note as a contributor claim, not a platform endorsement (external review 2026-12-20 §2.2)
-  ///
-  /// In en, this message translates to:
-  /// **'Contributor claim — not a Lore endorsement'**
-  String get remarkClaimCaption;
-
   /// Badge on remarks whose author id starts with agent: — marks an agent-authored contribution
   ///
   /// In en, this message translates to:

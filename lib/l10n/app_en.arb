@@ -31,10 +31,6 @@
     "@postDisclosure": {
         "description": "Persistent pre-post disclosure next to the remark field (external review 2026-12-20 §2.3): what becomes public, stated before a post is committed"
     },
-    "remarkClaimCaption": "Contributor claim — not a Lore endorsement",
-    "@remarkClaimCaption": {
-        "description": "Per-remark caption labeling the note as a contributor claim, not a platform endorsement (external review 2026-12-20 §2.2)"
-    },
     "agentBadgeLabel": "Agent",
     "@agentBadgeLabel": {
         "description": "Badge on remarks whose author id starts with agent: — marks an agent-authored contribution"

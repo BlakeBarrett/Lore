@@ -34,9 +34,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Posting makes this hash, its metadata, and your remark public — Lore has no private artifacts or team spaces. The first name given to a new artifact is fixed, and remark text cannot be edited after posting.';
 
   @override
-  String get remarkClaimCaption => 'Contributor claim — not a Lore endorsement';
-
-  @override
   String get agentBadgeLabel => 'Agent';
 
   @override

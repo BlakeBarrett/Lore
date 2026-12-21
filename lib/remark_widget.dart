@@ -95,24 +95,10 @@ class RemarkWidget extends StatelessWidget {
     // prefix check below is the documented contract.
     final bool isAgent = author.startsWith('agent:');
     return ListTile(
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // External review 2026-12-20 §2.2: every note is labeled a
-          // contributor claim — a note is not a platform endorsement.
-          Text(
-            l10n?.remarkClaimCaption ??
-                'Contributor claim — not a Lore endorsement',
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 2),
-          SelectableText(remark.text),
-        ],
-      ),
+      // Owner decision 2026-12-21: remarks read like comments on any
+      // social network — the per-remark "contributor claim" caption is
+      // gone; authorship stays visible in the attribution row below.
+      title: SelectableText(remark.text),
       // Attribution is VISIBLE text (external review 2026-12-20 §2.2 +
       // peer review): author id, agent badge and timestamp are their
       // own accessible names now — the old icon-only row needed a

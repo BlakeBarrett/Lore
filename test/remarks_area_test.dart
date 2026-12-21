@@ -71,8 +71,9 @@ void main() {
           ),
         ),
       ));
-      // External review 2026-12-20 §2.2: claim label + visible author.
-      expect(find.textContaining('Contributor claim'), findsOneWidget);
+      // Owner decision 2026-12-21: remarks read like social comments —
+      // no claim caption; authorship stays visible in the subtitle.
+      expect(find.textContaining('Contributor claim'), findsNothing);
       expect(find.text('alice123'), findsOneWidget);
     });
 
