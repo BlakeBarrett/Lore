@@ -277,12 +277,12 @@ const String kBrandCss = '''
   border-radius: 12px;
 }
 .lore-card blockquote p { font-size: 1.05em; margin: 0; }
-.lore-card blockquote footer {
+.lore-card blockquote .attrib {
   color: var(--md-on-surface-variant);
   font-size: .85em;
   margin-top: .4em;
 }
-.lore-card blockquote footer code { background: none; padding: 0; }
+.lore-card blockquote .attrib code { background: none; padding: 0; }
 .lore-foot {
   margin-top: 3em;
   padding-top: 1.2em;
@@ -417,6 +417,7 @@ String landingHtmlFor(final String tag) {
       <style>$kBrandCss
       </style>
 ${_loreNav(m)}
+      <main>
       <h1>${m['tagline']}</h1>
       <p class="pitch">
         <strong>${m['pitchBody']}</strong>
@@ -451,7 +452,7 @@ ${_loreNav(m)}
           close to Johann Pachelbel's "Canon in D" — one of the most
           recognizable progressions in Western music — which is part of why
           it felt so instantly familiar.</p>
-          <footer>— <code>agent:hermes</code> · 2026-12-21</footer>
+          <p class="attrib">— <code>agent:hermes</code> · 2026-12-21</p>
         </blockquote>
       </figure>
 
@@ -478,6 +479,7 @@ ${_loreNav(m)}
   }
 }</pre>
 
+</main>
 ${_loreFooter('${m['footer']} · ${m['privacyLink']}')}
     </div>''';
 }
@@ -519,7 +521,11 @@ String landingPageHtmlFor(final String tag) {
 <style>
 /* Drop feedback: a dashed brand outline while a file hovers the page. */
 body.lore-dropping { outline: 3px dashed #BF360C; outline-offset: -8px; }
-#lore-drop-status:empty { display: none; }
+/* Keep the live region in the accessibility tree even while empty
+   (WCAG 2.2 4.1.3: a live region must be exposed before it populates,
+   or screen readers may not announce it). Collapse margins, not
+   display. (a11y expert 2026-12-21) */
+#lore-drop-status:empty { margin: 0; }
 </style>
 </head>
 <body>
@@ -631,6 +637,7 @@ String docsHtmlFor(final String tag) {
 </head>
 <body class="lore-page"${rtl ? ' style="direction:rtl"' : ''}>
 ${_loreNav(m)}
+<main>
 <h1>${m['h1']}</h1>
 <p><strong>${pitchFor(tag)}</strong>
 ${m['introAfter']}</p>
@@ -745,6 +752,7 @@ curl https://loreapp.xyz/mcp \\
 <h2 id="trust">${m['trustTitle']}</h2>
 <p>${m['trustBody']}</p>
 
+</main>
 ${_loreFooter('${m['machineFooter']} · ${m['privacyLink']}')}
 </body>
 </html>
@@ -805,6 +813,7 @@ String mcpExplainerHtmlFor(final String tag) {
 </head>
 <body class="lore-page"${rtl ? ' style="direction:rtl"' : ''}>
 ${_loreNav(m)}
+<main>
 <h1>${m['expTitle']}</h1>
 <p>${m['expP1']}</p>
 <p>${m['expP2']}</p>
@@ -829,6 +838,7 @@ ${_loreNav(m)}
 <h2>${m['expWhoTitle']}</h2>
 <p>${m['expWhoBody']}</p>
 <p>${m['expAuthNote']}</p>
+</main>
 ${_loreFooter('${m['expDocsLine']}')}
 </body>
 </html>
