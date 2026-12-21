@@ -177,10 +177,14 @@ void main() {
       // External review 2026-12-20: a miss must be distinguishable from
       // a transport/server failure WITHOUT parsing prose — isError stays
       // false and the state is machine-readable.
-      final envelope = await rpc('tools/call', params: <String, dynamic>{
-        'name': 'lore_get_artifact',
-        'arguments': <String, dynamic>{'md5': otherMd5},
-      });
+      final envelope = await rpc('tools/call',
+          params: <String, dynamic>{
+            'name': 'lore_get_artifact',
+            'arguments': <String, dynamic>{'md5': otherMd5},
+          },
+          // Structured header: the mirror check below is for protocols
+          // that carry structuredContent (header-less is text-only).
+          headers: <String, String>{'mcp-protocol-version': '2025-11-25'});
       final decoded = decodeToolResult(envelope);
       expect(decoded['isError'], false);
       final body =
@@ -194,7 +198,8 @@ void main() {
 
     test('read tools carry read-only annotations and an outputSchema',
         () async {
-      final envelope = await rpc('tools/list');
+      final envelope = await rpc('tools/list',
+          headers: <String, String>{'mcp-protocol-version': '2025-11-25'});
       final tools = (envelope['result']! as Map<String, dynamic>)['tools']
           as List<dynamic>;
       for (final tool in tools.cast<Map<String, dynamic>>()) {
@@ -235,6 +240,27 @@ void main() {
       final legacyTools = ((legacyList['result']! as Map<String, dynamic>)
           ['tools'] as List<dynamic>).cast<Map<String, dynamic>>();
       for (final tool in legacyTools) {
+        expect(tool.containsKey('outputSchema'), isFalse,
+            reason: '${tool['name']}');
+      }
+    });
+
+    test('a header-less request assumes the 2025-03-26 baseline', () async {
+      // 2025-11-25 transport spec: when the version cannot be
+      // determined, assume the baseline (text-only), not the newest
+      // revision. (External review 2026-12-21 / LORE-TODOS P2.)
+      final params = <String, dynamic>{
+        'name': 'lore_get_artifact',
+        'arguments': <String, dynamic>{'md5': md5},
+      };
+      final bare = decodeToolResult(await rpc('tools/call', params: params));
+      expect(bare['isError'], false);
+      expect(bare['structured'], isNull,
+          reason: 'header-less callers get the text channel only');
+      final bareList = await rpc('tools/list');
+      final bareTools = ((bareList['result']! as Map<String, dynamic>)
+          ['tools'] as List<dynamic>).cast<Map<String, dynamic>>();
+      for (final tool in bareTools) {
         expect(tool.containsKey('outputSchema'), isFalse,
             reason: '${tool['name']}');
       }
@@ -558,6 +584,7 @@ void main() {
       final Object? params,
       final Object? id = 1,
       final String? bearer,
+      final String? protocol,
     }) async {
       final response = await agentHandler(Request(
         'POST',
@@ -565,6 +592,7 @@ void main() {
         headers: <String, String>{
           'content-type': 'application/json',
           if (bearer != null) 'authorization': 'Bearer $bearer',
+          if (protocol != null) 'mcp-protocol-version': protocol,
         },
         body: jsonEncode(<String, dynamic>{
           'jsonrpc': '2.0',
@@ -678,7 +706,8 @@ void main() {
       // and `name` optional on the write tool. `hash` is a live contract:
       // renaming it is forbidden (the handler still accepts a legacy
       // `md5` argument alias, but the schema advertises `hash` only).
-      final authed = await rpcAgent('tools/list', bearer: agentToken);
+      final authed = await rpcAgent('tools/list',
+          bearer: agentToken, protocol: '2025-11-25');
       final tools = ((authed['result']! as Map<String, dynamic>)['tools']
               as List<dynamic>)
           .cast<Map<String, dynamic>>();
@@ -713,7 +742,8 @@ void main() {
       // id/userId/timestamp, so the schema must not require them
       // (peer review 2026-12-21 #1). Pins the contract so the schema
       // and serializer cannot drift apart.
-      final envelope = await rpc('tools/list');
+      final envelope = await rpc('tools/list',
+          headers: <String, String>{'mcp-protocol-version': '2025-11-25'});
       final tools = ((envelope['result']! as Map<String, dynamic>)['tools']
               as List<dynamic>)
           .cast<Map<String, dynamic>>();

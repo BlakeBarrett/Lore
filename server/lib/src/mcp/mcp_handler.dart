@@ -35,9 +35,18 @@ const List<String> kSupportedProtocolVersions = <String>[
   '2025-11-25',
 ];
 
-/// Newest supported revision — used when the client's is unknown or the
-/// `MCP-Protocol-Version` header is absent.
+/// Newest supported revision — the version Lore offers during the
+/// initialize handshake when the client's requested revision is not one
+/// it supports.
 const String kLatestProtocolVersion = '2025-11-25';
+
+/// The revision assumed for a stateless request that carries no
+/// `MCP-Protocol-Version` header and no other version signal. The
+/// 2025-11-25 transport spec recommends assuming the baseline
+/// 2025-03-26 here (text-only output) rather than the newest revision —
+/// an unversioned caller gets the conservative shape. (External review
+/// 2026-12-21 / LORE-TODOS P2.)
+const String kAssumedProtocolVersion = '2025-03-26';
 
 /// Protocol revisions whose clients understand structuredContent and
 /// outputSchema (peer review 2026-12-20: an explicit set beats
@@ -246,8 +255,7 @@ Handler buildMcpHandler({
             _jsonRpcResponse(requestId, result: <String, dynamic>{
           'tools': tools.definitions(
               includeWrite: agent != null,
-              protocolVersion: protocolHeader ??
-                  kLatestProtocolVersion),
+              protocolVersion: protocolHeader ?? kAssumedProtocolVersion),
         }));
       case 'tools/call':
         final params = parsed['params'];
@@ -267,9 +275,10 @@ Handler buildMcpHandler({
           requestId: requestIdOf(request),
           agentWriteLimiter: agentWriteLimiter,
           // Stateless server: the per-request protocol header is the
-          // signal for structuredContent eligibility (absent ⇒ latest,
-          // same fallback as initialize).
-          protocolVersion: protocolHeader ?? kLatestProtocolVersion,
+          // signal for structuredContent eligibility. Absent ⇒ the
+          // spec's assumed baseline (2025-03-26, text-only), not the
+          // newest revision.
+          protocolVersion: protocolHeader ?? kAssumedProtocolVersion,
         );
         return _jsonRpcHttpResponse(
             _jsonRpcResponse(requestId, result: result));
