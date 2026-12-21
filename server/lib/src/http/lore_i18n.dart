@@ -192,12 +192,17 @@ const String kBrandCss = '''
   background: var(--md-primary-strong);
   color: var(--md-on-primary);
 }
-.lore-page a {
+/* :where(a) holds this generic body-link rule at low specificity so the
+   filled nav/action pills keep their own on-primary foreground. Without
+   it this red link color wins the cascade (same specificity, later
+   source) and paints the pills red-on-red — blank labels. External
+   review 2026-12-21 + screenshot: blank header/example pills. */
+.lore-page :where(a) {
   color: var(--md-primary);
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
-.lore-page a:hover { color: var(--md-primary-strong); }
+.lore-page :where(a):hover { color: var(--md-primary-strong); }
 /* M3 type scale: headline-medium page title, title-large sections,
    regular-to-medium weights (Material, not 800-black display type). */
 .lore-page h1 {
@@ -341,6 +346,10 @@ const String kBrandCss = '''
   gap: .5em;
   align-items: center;
 }
+/* Visible on-screen label (external review 2026-12-21): the accessible
+   name doubles as the hint, and unlike the placeholder it stays put
+   after the field is filled. */
+.lore-hash-form > label { font-weight: 500; }
 .lore-hash-form input {
   font: inherit;
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -421,7 +430,7 @@ ${_loreNav(m)}
         <label class="lore-action" for="lore-file-input">${m['chooseFile']}</label>
         <a class="lore-action" href="/3e25960a79dbc69b674cd4ec67a72c62">${m['tryExample']}</a>
         <form class="lore-hash-form" id="lore-hash-form">
-          <label class="lore-visually-hidden" for="lore-hash-input">${m['pasteHashLabel']}</label>
+          <label for="lore-hash-input">${m['pasteHashLabel']}</label>
           <input type="text" id="lore-hash-input" inputmode="text" autocapitalize="none"
                  autocomplete="off" spellcheck="false" maxlength="32"
                  placeholder="${m['pasteHashPlaceholder']}">
