@@ -1,7 +1,8 @@
 # lore_server
 
 Lore's Cloud Run "server" (owner decision 2026-12-12): ONE container that
-serves the Flutter web build **and** the `/v1` JSON API next to Firestore.
+serves the Flutter web build, the MCP endpoint `/mcp` (the normal agent
+path), and the equivalent `/v1` REST JSON API next to Firestore.
 Standalone Dart package — it never imports the Flutter app, and the app
 keeps talking to Firestore directly for the v1 launch. API contract:
 [`docs/openapi.yaml`](../docs/openapi.yaml).
@@ -38,8 +39,11 @@ MCP OAuth / AP2 remain the endgame — see docs/NEXT_STEPS.md.
 
 ## Agent tokens (writes by scripts and AI agents)
 
-`POST /v1/artifacts/<md5>/remarks` accepts a Firebase ID token **or** an
-issued agent token; agent writes are stamped `userId: agent:<slug>`.
+Agents write through MCP: call `lore_post_remark` on `/mcp` with the
+same issued agent bearer (`Authorization: Bearer <token>`); writes are
+stamped `userId: agent:<slug>`. The equivalent REST endpoint is
+`POST /v1/artifacts/<md5>/remarks`, which accepts a Firebase ID token
+**or** an issued agent token.
 Manage agents through `/v1/agents` (Firebase-token auth, owner-scoped —
 the app's profile panel) or the CLI:
 
