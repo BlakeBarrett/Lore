@@ -23,11 +23,13 @@ const double _kPreviewParallaxHeightFactor = 3.0;
 const double _kFavoriteButtonSize = 44.0;
 
 // Width the actions row reserves for the Browse button + the visible
-// "Search" label and their gaps, so the search bar cannot overflow the
-// toolbar on narrow screens (peer review 2026-12-21 #4). Sized for the
-// widest localized labels; _kSearchBarMinWidth keeps the bar usable.
+// "Search" label and their gaps, so the expanded search bar (width -
+// reserve) leaves room for them and the toolbar cannot overflow (peer
+// review 2026-12-21 #4). Sized for the widest localized labels; the
+// floor is deliberately BELOW the narrowest realistic leftover so it
+// never forces the bar wider than the space available.
 const double _kAppBarControlsReserve = 235.0;
-const double _kSearchBarMinWidth = 100.0;
+const double _kSearchBarMinWidth = 80.0;
 
 class LoreAppBar extends StatefulWidget {
   const LoreAppBar(

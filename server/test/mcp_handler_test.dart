@@ -707,6 +707,26 @@ void main() {
       expect(postTool['outputSchema'], isA<Map<String, dynamic>>());
     });
 
+    test('lore_get_remarks outputSchema requires only the unconditional field',
+        () async {
+      // Remark.toJson emits `text` unconditionally but omits null
+      // id/userId/timestamp, so the schema must not require them
+      // (peer review 2026-12-21 #1). Pins the contract so the schema
+      // and serializer cannot drift apart.
+      final envelope = await rpc('tools/list');
+      final tools = ((envelope['result']! as Map<String, dynamic>)['tools']
+              as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      final remarksTool =
+          tools.firstWhere((final t) => t['name'] == 'lore_get_remarks');
+      final outSchema = remarksTool['outputSchema']! as Map<String, dynamic>;
+      final items = ((outSchema['properties']! as Map)['remarks']! as Map)
+          ['items']! as Map;
+      expect(items['required'], <String>['text']);
+      // Serializer side: null optional fields are omitted.
+      expect(Remark(text: 'x').toJson(), <String, dynamic>{'text': 'x'});
+    });
+
     test('a userId argument cannot spoof the identity', () async {
       // Identity comes from the verified credential, never the body —
       // the same hardening the REST routes pin (routes_test.dart).
