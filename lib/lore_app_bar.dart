@@ -22,9 +22,12 @@ const double _kPreviewParallaxHeightFactor = 3.0;
 /// logical px (this supersedes the old 41x41).
 const double _kFavoriteButtonSize = 44.0;
 
-/// Horizontal slack kept to the right of the search bar so the bar never
-/// collides with the trailing edge while expanded.
-const double _kSearchBarTrailingInset = 100.0;
+// Width the actions row reserves for the Browse button + the visible
+// "Search" label and their gaps, so the search bar cannot overflow the
+// toolbar on narrow screens (peer review 2026-12-21 #4). Sized for the
+// widest localized labels; _kSearchBarMinWidth keeps the bar usable.
+const double _kAppBarControlsReserve = 235.0;
+const double _kSearchBarMinWidth = 100.0;
 
 class LoreAppBar extends StatefulWidget {
   const LoreAppBar(
@@ -312,7 +315,10 @@ class _LoreAppBarState extends State<LoreAppBar> {
                 Tooltip(
                   message: l10n?.searchByMd5OrURL,
                   child: LoreSearchBar(
-                    width: maxSize.width - _kSearchBarTrailingInset,
+                    width: (maxSize.width - _kAppBarControlsReserve) >
+                            _kSearchBarMinWidth
+                        ? maxSize.width - _kAppBarControlsReserve
+                        : _kSearchBarMinWidth,
                     color: Theme.of(context).colorScheme.surface,
                     textFieldColor: Theme.of(context).colorScheme.surface,
                     iconColor: Theme.of(context).primaryColor,

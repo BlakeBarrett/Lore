@@ -422,7 +422,7 @@ ${_loreNav(m)}
         <a class="lore-action" href="/3e25960a79dbc69b674cd4ec67a72c62">${m['tryExample']}</a>
         <form class="lore-hash-form" id="lore-hash-form">
           <label class="lore-visually-hidden" for="lore-hash-input">${m['pasteHashLabel']}</label>
-          <input type="text" id="lore-hash-input" inputmode="latin-prose"
+          <input type="text" id="lore-hash-input" inputmode="text" autocapitalize="none"
                  autocomplete="off" spellcheck="false" maxlength="32"
                  placeholder="${m['pasteHashPlaceholder']}">
           <button type="submit" class="lore-action">${m['goLabel']}</button>

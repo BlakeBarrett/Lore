@@ -390,7 +390,14 @@ class _ToolRegistry {
                     'userId': <String, dynamic>{'type': 'string'},
                     'timestamp': <String, dynamic>{'type': 'string'},
                   },
-                  'required': <String>['id', 'text', 'userId', 'timestamp'],
+                  // Remark.toJson emits `text` unconditionally but omits a
+                  // null id/userId/timestamp, so requiring those over-promises
+                  // and would break a spec-validating client on a partial or
+                  // legacy record (peer review 2026-12-21 #1). They stay
+                  // documented as optional properties. (lore_post_remark still
+                  // requires all four: a freshly created remark always has
+                  // id/userId/timestamp.)
+                  'required': <String>['text'],
                 },
               },
             },
