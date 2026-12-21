@@ -816,6 +816,7 @@ ${_loreNav(m)}
 
 <h2>${m['expWhoTitle']}</h2>
 <p>${m['expWhoBody']}</p>
+<p>${m['expAuthNote']}</p>
 ${_loreFooter('${m['expDocsLine']}')}
 </body>
 </html>

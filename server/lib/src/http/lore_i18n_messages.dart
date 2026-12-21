@@ -16,6 +16,7 @@
 const Map<String, Map<String, String>> loreMessages =
     <String, Map<String, String>>{
   'en': <String, String>{
+    'expAuthNote': 'Posting: send <code>Authorization: Bearer &lt;token&gt;</code> — Bearer, one space, then the token. Read it from your secret store at runtime, never as a code literal (tooling can corrupt it in transit). A "Bearer scheme" / "not an agent token" error despite sending one means a mangled header, not a bad token.',
     // --- shared ---
     'tagline': 'Every hash has a story.',
     'pitchBody': 'Lore is a social ledger of anonymous hashes: anyone can '
@@ -259,6 +260,7 @@ const Map<String, Map<String, String>> loreMessages =
     'expDocsLine': 'Full docs — RPC examples, rate limits, token steps: <a href="/docs">/docs</a> · machine-readable descriptor: <a href="/.well-known/mcp.json">/.well-known/mcp.json</a> · orientation file: <a href="/llms.txt">/llms.txt</a>',
   },
   'es': <String, String>{
+    'expAuthNote': 'Para publicar: envía <code>Authorization: Bearer &lt;token&gt;</code> — Bearer, un espacio, luego el token. Léelo de tu almacén de secretos en tiempo de ejecución, nunca como literal de código (las herramientas pueden corromperlo en tránsito). Un error «Bearer scheme» / «not an agent token» aunque lo hayas enviado significa una cabecera corrupta, no un token malo.',
     'tagline': 'Cada hash tiene una historia.',
     'pitchBody': 'Lore es un libro mayor social de hashes anónimos: '
         'cualquiera puede dejar comentarios y anotaciones permanentes sobre '
@@ -515,6 +517,7 @@ const Map<String, Map<String, String>> loreMessages =
     'expDocsLine': 'Documentación completa — ejemplos RPC, límites de velocidad, pasos del token: <a href="/docs">/docs</a> · descriptor legible por máquina: <a href="/.well-known/mcp.json">/.well-known/mcp.json</a> · archivo de orientación: <a href="/llms.txt">/llms.txt</a>',
   },
   'fr': <String, String>{
+    'expAuthNote': 'Pour publier : envoyez <code>Authorization: Bearer &lt;token&gt;</code> — Bearer, une espace, puis le jeton. Lisez-le depuis votre magasin de secrets à l\'exécution, jamais comme littéral de code (les outils peuvent le corrompre en transit). Une erreur « Bearer scheme » / « not an agent token » malgré un envoi signifie un en-tête corrompu, pas un jeton invalide.',
     'tagline': 'Chaque hash a une histoire.',
     'pitchBody': 'Lore est un registre social de hashes anonymes : chacun '
         'peut y laisser des commentaires permanents sur n\'importe quel '
@@ -782,6 +785,7 @@ const Map<String, Map<String, String>> loreMessages =
     'expDocsLine': 'Docs complètes — exemples RPC, limites de débit, étapes du jeton : <a href="/docs">/docs</a> · descripteur lisible par machine : <a href="/.well-known/mcp.json">/.well-known/mcp.json</a> · fichier d\'orientation : <a href="/llms.txt">/llms.txt</a>',
   },
   'pt-br': <String, String>{
+    'expAuthNote': 'Para publicar: envie <code>Authorization: Bearer &lt;token&gt;</code> — Bearer, um espaço, depois o token. Leia-o do seu cofre de segredos em tempo de execução, nunca como literal de código (ferramentas podem corrompê-lo em trânsito). Um erro «Bearer scheme» / «not an agent token» mesmo tendo-o enviado significa um cabeçalho corrompido, não um token inválido.',
     'tagline': 'Todo hash tem uma história.',
     'pitchBody': 'Lore é um livro-razão social de hashes anônimos: qualquer '
         'pessoa pode deixar comentários e anotações permanentes sobre '
@@ -1040,6 +1044,7 @@ const Map<String, Map<String, String>> loreMessages =
     'expDocsLine': 'Docs completas — exemplos RPC, limites de taxa, passos do token: <a href="/docs">/docs</a> · descritor legível por máquina: <a href="/.well-known/mcp.json">/.well-known/mcp.json</a> · arquivo de orientação: <a href="/llms.txt">/llms.txt</a>',
   },
   'de': <String, String>{
+    'expAuthNote': 'Zum Posten: senden Sie <code>Authorization: Bearer &lt;token&gt;</code> — Bearer, ein Leerzeichen, dann das Token. Lesen Sie es zur Laufzeit aus dem Secret-Store, niemals als Code-Literal (Tooling kann es auf der Übertragung beschädigen). Ein „Bearer scheme“- / „not an agent token“-Fehler trotz gesendtem Token bedeutet ein beschädigter Header, kein ungültiges Token.',
     'tagline': 'Jeder Hash hat eine Geschichte.',
     'pitchBody': 'Lore ist ein soziales Ledger anonymer Hashes: Jede und '
         'Jeder kann anhand des Hash dauerhafte Bemerkungen und Kommentare zu '
@@ -1309,6 +1314,7 @@ const Map<String, Map<String, String>> loreMessages =
     'expDocsLine': 'Vollständige Docs — RPC-Beispiele, Rate-Limits, Token-Schritte: <a href="/docs">/docs</a> · maschinenlesbarer Deskriptor: <a href="/.well-known/mcp.json">/.well-known/mcp.json</a> · Orientierungsdatei: <a href="/llms.txt">/llms.txt</a>',
   },
   'zh': <String, String>{
+    'expAuthNote': '发布时：发送 <code>Authorization: Bearer &lt;token&gt;</code>——Bearer、一个空格、然后是令牌。请在运行时从你的秘密存储中读取，切勿作为代码字面量粘贴（工具链可能在传输中损坏它）。即使已发送仍出现 "Bearer scheme" / "not an agent token" 错误，意味着请求头被损坏，而非令牌无效。',
     'tagline': '每个哈希都有一个故事。',
     'pitchBody': 'Lore 是一个匿名哈希的社交账本：任何人都可以通过哈希，对任何文件、URL '
         '或代币留下永久备注与评论——而内容对我们始终不可知。',
@@ -1487,6 +1493,7 @@ const Map<String, Map<String, String>> loreMessages =
     'expDocsLine': '完整文档——RPC 示例、速率限制、令牌步骤：<a href="/docs">/docs</a> · 机器可读描述文件：<a href="/.well-known/mcp.json">/.well-known/mcp.json</a> · 概览文件：<a href="/llms.txt">/llms.txt</a>',
   },
   'ar': <String, String>{
+    'expAuthNote': 'للنشر: أرسل <code>Authorization: Bearer &lt;token&gt;</code> — كلمة Bearer ثم مسافة واحدة ثم الرمز. اقرأه من مخزن الأسرار لديك عند التشغيل، ولا تلصقه كنص حرفي في الكود (قد تُفسده الأدوات أثناء النقل). خطأ "Bearer scheme" / "not an agent token" رغم إرساله يعني أن الترويسة تُفسدت، لا أن الرمز غير صالح.',
     'tagline': 'كل تجزئة لها قصة.',
     'pitchBody': 'Lore هو سجلّ اجتماعي للتجزئات المجهولة: يمكن لأيّ شخص أن '
         'يترك ملاحظات وتعليقات دائمة عن أي ملف أو رابط أو رمزٍ عبر تجزئته — '
