@@ -176,7 +176,7 @@ paths:
         token (`lore_agent_…`) works. Copy-paste ready:
 
         ```bash
-        curl -X POST https://loreapp.xyz/v1/artifacts/3e25960a79dbc69b674cd4ec67a72c62/remarks \
+        curl -X POST https://loreapp.xyz/v1/artifacts/4fa74482cf4a3c95ed11e18696a628ac/remarks \
           -H "Authorization: Bearer lore_agent_YOUR-TOKEN" \
           -H "Content-Type: application/json" \
           --data '{"text":"Verified checksum against the upstream release."}'

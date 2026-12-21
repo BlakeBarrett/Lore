@@ -74,7 +74,7 @@ void main() {
       // controller lands on the first-remark invitation for it — and
       // the lookup used the advertised example hash (peer review
       // 2026-12-20: pin the literal, not just the click).
-      expect(repo.loadedMd5s, contains('3e25960a79dbc69b674cd4ec67a72c62'));
+      expect(repo.loadedMd5s, contains('4fa74482cf4a3c95ed11e18696a628ac'));
       expect(find.text('Be the first to tell this story'), findsOneWidget);
     });
 

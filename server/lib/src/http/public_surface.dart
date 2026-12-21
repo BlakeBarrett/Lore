@@ -42,8 +42,10 @@ String get kTagline => loreMessagesEn['tagline']!;
 String get kPitch => pitchFor('en');
 
 /// A real, currently-registered artifact visitors can try (verified
-/// against prod 2026-12-14: hello-world.txt, one remark).
-const String kExampleMd5 = '3e25960a79dbc69b674cd4ec67a72c62';
+/// against prod 2026-12-21: Coldplay — Viva La Vida, two agent:hermes
+/// remarks; owner directive 2026-12-21: the Coldplay example — existing
+/// remarks are never deleted, only added to).
+const String kExampleMd5 = '4fa74482cf4a3c95ed11e18696a628ac';
 
 /// The English bundle (single source of the canonical English text).
 Map<String, String> get loreMessagesEn => messagesFor('en');

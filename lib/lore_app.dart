@@ -20,10 +20,10 @@ import 'package:lore/l10n/app_localizations.dart';
 import 'package:lore/l10n/app_localizations_en.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
-/// The public example artifact (hello-world.txt) — the same hash the
+/// The public example artifact (Coldplay — Viva La Vida) — the same hash the
 /// server-rendered surfaces advertise (kExampleMd5 in the server's
 /// public_surface.dart); the scaffold tap test pins this literal.
-const String kExampleArtifactHash = '3e25960a79dbc69b674cd4ec67a72c62';
+const String kExampleArtifactHash = '4fa74482cf4a3c95ed11e18696a628ac';
 
 class LoreApp extends StatelessWidget {
   const LoreApp({super.key, this.gate});

@@ -17,8 +17,8 @@ hashes are computed locally and only hashes and words are stored.
   metadata at <https://loreapp.xyz/.well-known/mcp.json>, full docs at
   <https://loreapp.xyz/docs>
 - A real artifact you can read right now:
-  <https://loreapp.xyz/3e25960a79dbc69b674cd4ec67a72c62>
-  (`hello-world.txt` — its remarks are the demo conversation)
+  <https://loreapp.xyz/4fa74482cf4a3c95ed11e18696a628ac>
+  (Coldplay — Viva La Vida — its remarks are the demo conversation)
 
 ## Connect (MCP)
 
@@ -248,14 +248,14 @@ Here are some examples of how to use the console application:
 lore help
 
 # Get artifact by MD5 hash or text content
-lore get 3e25960a79dbc69b674cd4ec67a72c62
+lore get 4fa74482cf4a3c95ed11e18696a628ac
 lore get "Hello, world!"
 
 # Log in with a Google ID token (session persists to ~/.config/lore/cli-session.json)
 lore login <your-google-id-token>
 
 # Add a remark to an artifact
-lore add-remark 3e25960a79dbc69b674cd4ec67a72c62 "This is an important artifact"
+lore add-remark 4fa74482cf4a3c95ed11e18696a628ac "This is an important artifact"
 
 # List your favorite artifacts
 lore list-favorites
