@@ -31,6 +31,10 @@ const double _kFavoriteButtonSize = 48.0;
 // never forces the bar wider than the space available.
 const double _kAppBarControlsReserve = 235.0;
 const double _kSearchBarMinWidth = 80.0;
+// Cap for the expanded bar: width-reserve alone stretches to nearly the
+// full toolbar on wide screens, squeezing the title and shoving the
+// Browse/Search labels out of alignment (owner report 2026-12-21).
+const double _kSearchBarMaxWidth = 380.0;
 
 class LoreAppBar extends StatefulWidget {
   const LoreAppBar(
@@ -319,9 +323,12 @@ class _LoreAppBarState extends State<LoreAppBar> {
                   message: l10n?.searchByMd5OrURL,
                   child: LoreSearchBar(
                     width: (maxSize.width - _kAppBarControlsReserve) >
-                            _kSearchBarMinWidth
-                        ? maxSize.width - _kAppBarControlsReserve
-                        : _kSearchBarMinWidth,
+                            _kSearchBarMaxWidth
+                        ? _kSearchBarMaxWidth
+                        : (maxSize.width - _kAppBarControlsReserve) >
+                                _kSearchBarMinWidth
+                            ? maxSize.width - _kAppBarControlsReserve
+                            : _kSearchBarMinWidth,
                     color: Theme.of(context).colorScheme.surface,
                     textFieldColor: Theme.of(context).colorScheme.surface,
                     iconColor: Theme.of(context).primaryColor,
