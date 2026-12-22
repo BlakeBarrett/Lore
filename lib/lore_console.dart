@@ -1,4 +1,13 @@
-import 'dart:io' as io show IOSink, exit, stdout;
+import 'dart:io' as io
+    show
+        File,
+        FileSystemEntity,
+        FileSystemEntityType,
+        FileSystemException,
+        IOSink,
+        exit,
+        stderr,
+        stdout;
 
 import 'package:lore/artifact.dart';
 import 'package:lore/md5_utils.dart';
@@ -8,21 +17,65 @@ import 'package:regexpattern/regexpattern.dart';
 
 typedef LoreExit = void Function(int code);
 
+/// Legacy sub-commands of [LoreConsole]. Anything else is parsed as the
+/// positional `lore FILE|MD5 [--remark TEXT] [--name NAME]` form.
+const Set<String> loreLegacyCommands = {
+  'help',
+  'get',
+  'add-remark',
+  'login',
+  'list-favorites',
+};
+
+/// Whether [args] select the positional file/MD5 form rather than a legacy
+/// sub-command. Shared by [LoreConsole] and `lib/console_main.dart`, which
+/// must bind a different backend for each form.
+bool isLoreFileForm(final List<String> args) {
+  if (args.isEmpty) return false;
+  final first = args.first.toLowerCase();
+  if (loreLegacyCommands.contains(first)) return false;
+  if (first == '--help' || first == '-h') return false;
+  return true;
+}
+
+/// Backend port for the positional `lore FILE|MD5 [--remark TEXT]
+/// [--name NAME]` form.
+///
+/// Deliberately narrower than [LoreRepo]: the positional form talks to the
+/// public Lore server REST API (anonymous reads; authenticated writes), not
+/// to Firestore directly. [postRemark] carries the strictly opt-in `name`
+/// that [LoreRepo.saveRemark] has no place for — it is only ever sent when
+/// the hash is first registered (first writer wins).
+abstract class LoreCliFileBackend {
+  Future<Artifact?> loadArtifact(final String md5sum);
+
+  Future<List<Remark>> loadRemarks({required final String md5sum});
+
+  Future<void> postRemark({
+    required final String md5sum,
+    required final String text,
+    final String? name,
+  });
+}
+
 /// Command-line front-end for Lore.
 ///
 /// Deliberately free of `package:flutter` imports: `tool/build_console.dart`
 /// AOT-compiles this into a standalone `bin/lore`, and the Dart VM cannot
-/// embed Flutter. Entry points assign the seam before constructing the
+/// embed Flutter. Entry points assign the seams before constructing the
 /// console:
 ///
 /// * `lib/console_main.dart` (standalone CLI) binds the pure-Dart
 ///   `RestLoreRepo` (Firestore/Identity-Toolkit REST — the Firebase SDK
-///   plugins have no Linux implementation and no standalone-VM path),
+///   plugins have no Linux implementation and no standalone-VM path) for
+///   legacy commands, and `ServerRestLoreRepo` as [fileBackend] for the
+///   positional file/MD5 form,
 /// * `lib/main.dart` (desktop app with args) binds `FirebaseLoreRepo`,
-/// * tests assign a mock/`FakeLoreRepo` directly.
+/// * tests assign a mock/`FakeLoreRepo`/`LoreCliFileBackend` directly.
 ///
-/// Other seams: [LoreConsole.stdout] (output, defaults to real stdout) and
-/// [LoreConsole.exit] (process exit, defaults to `exit`).
+/// Other seams: [LoreConsole.stdout]/[LoreConsole.stderr] (output, default to
+/// the real streams) and [LoreConsole.exit] (process exit, defaults to
+/// `exit`).
 class LoreConsole {
   LoreConsole([this.args = const []]) {
     done = _handleArgs();
@@ -36,7 +89,13 @@ class LoreConsole {
 
   /// Injectable seams; set [api] before constructing [LoreConsole] in tests.
   static late LoreRepo api;
+
+  /// Backend for the positional file/MD5 form. Null on entry points that do
+  /// not serve that form (the command then exits 2 with a config error).
+  static LoreCliFileBackend? fileBackend;
+
   static io.IOSink stdout = io.stdout;
+  static io.IOSink stderr = io.stderr;
   static LoreExit exit = (final int code) => io.exit(code);
 
   Future<void> _handleArgs() async {
@@ -90,16 +149,157 @@ class LoreConsole {
           exitCode = await _listFavorites();
 
         default:
-          stdout.writeln('Unknown command: $command');
-          _printUsage();
-          exitCode = 1;
+          if (command == '--help' || command == '-h') {
+            _printUsage();
+            exitCode = 0;
+          } else {
+            exitCode = await _handleFileArgs();
+          }
       }
     } catch (e) {
-      stdout.writeln('Error executing command: $e');
+      stderr.writeln('Error executing command: $e');
       exitCode = 1;
     }
 
     exit(exitCode);
+  }
+
+  /// Positional form: `lore FILE|MD5 [--remark TEXT] [--name NAME]`.
+  ///
+  /// Precedence (approved plan v3): an existing path is hashed as a file;
+  /// otherwise a 32-hex argument (lowercased first) is an MD5; anything else
+  /// is a usage error (exit 1) — which also keeps typo'd legacy commands
+  /// honest. An existing path that cannot be read exits 3. Lookup is always
+  /// anonymous; errors go to [stderr], results to [stdout].
+  Future<int> _handleFileArgs() async {
+    String? positional;
+    String? remark;
+    String? name;
+    for (var i = 0; i < args.length; i++) {
+      final arg = args[i];
+      if (arg == '--remark' || arg == '--name') {
+        if (i + 1 >= args.length) {
+          stderr.writeln('lore: missing value for $arg');
+          return 1;
+        }
+        final value = args[++i];
+        if (arg == '--remark') {
+          remark = value;
+        } else {
+          name = value;
+        }
+      } else if (arg.startsWith('-')) {
+        stderr.writeln('lore: unknown option: $arg');
+        return 1;
+      } else if (positional != null) {
+        stderr.writeln('lore: unexpected extra argument: $arg');
+        return 1;
+      } else {
+        positional = arg;
+      }
+    }
+
+    final target = positional;
+    if (target == null) {
+      stderr.writeln('lore: missing file or MD5 argument');
+      _printFileUsage();
+      return 1;
+    }
+    if (remark != null && remark.isEmpty) {
+      stderr.writeln('lore: --remark text must not be empty');
+      return 1;
+    }
+    if (name != null && name.isEmpty) {
+      stderr.writeln('lore: --name must not be empty');
+      return 1;
+    }
+    if (name != null && remark == null) {
+      stderr.writeln('lore: --name is only used together with --remark');
+      return 1;
+    }
+
+    final String md5sum;
+    final lower = target.toLowerCase();
+    // Stat first: only a regular file is hashed. A directory or other
+    // non-file path is a usage error, never a hash input and never exit 3.
+    final type = await io.FileSystemEntity.type(target);
+    if (type == io.FileSystemEntityType.file) {
+      try {
+        // Streaming, chunk-by-chunk: file bytes never leave this process.
+        md5sum = await calculateMD5(io.File(target).openRead());
+      } on io.FileSystemException catch (e) {
+        stderr.writeln('lore: cannot read $target: ${e.message}');
+        return 3;
+      }
+    } else if (type == io.FileSystemEntityType.notFound && lower.isMD5()) {
+      md5sum = lower;
+    } else {
+      stderr.writeln(
+          'lore: $target is not an existing file and not a 32-hex MD5');
+      _printFileUsage();
+      return 1;
+    }
+
+    final backend = fileBackend;
+    if (backend == null) {
+      stderr.writeln('lore: no file backend configured for this entry point');
+      return 2;
+    }
+
+    if (remark == null) {
+      return _lookupArtifact(backend, md5sum);
+    }
+    try {
+      await backend.postRemark(md5sum: md5sum, text: remark, name: name);
+      stdout.writeln('Remark posted to $md5sum');
+      if (name != null) {
+        stdout.writeln('Display name "$name" is used only if this hash is '
+            'registered for the first time; later names are ignored.');
+      }
+      return 0;
+    } on UnsupportedError {
+      // F2 gate: the write transport is not in this release. Fail closed
+      // with a stable message; postRemark throws before any network call.
+      stderr.writeln('lore: remark posting is not available in this release');
+      return 5;
+    } catch (e) {
+      stderr.writeln('lore: failed to post remark: $e');
+      return 5;
+    }
+  }
+
+  /// Anonymous lookup for the positional form: artifact (when registered) +
+  /// remarks, newest first as served by the server.
+  Future<int> _lookupArtifact(
+      final LoreCliFileBackend backend, final String md5sum) async {
+    try {
+      final artifact = await backend.loadArtifact(md5sum);
+      final remarks = await backend.loadRemarks(md5sum: md5sum);
+      stdout.writeln('MD5: $md5sum');
+      if (artifact == null) {
+        stdout.writeln('No artifact record for this hash yet.');
+      } else {
+        final label = artifact.path.isNotEmpty ? artifact.path : artifact.name;
+        stdout.writeln(
+            'Artifact: ${label.isEmpty ? '(unnamed)' : label} (${artifact.md5sum})');
+      }
+      if (remarks.isEmpty) {
+        stdout.writeln('No remarks yet.');
+      } else {
+        stdout.writeln('Remarks:');
+        for (final remark in remarks) {
+          final author = remark.author ?? 'unknown';
+          final when = remark.timestamp == null
+              ? ''
+              : ' [${remark.timestamp!.toIso8601String()}]';
+          stdout.writeln('- $author$when: ${remark.text}');
+        }
+      }
+      return 0;
+    } catch (e) {
+      stderr.writeln('lore: lookup failed: $e');
+      return 5;
+    }
   }
 
   Future<int> _getArtifact(final String identifier) async {
@@ -196,13 +396,30 @@ class LoreConsole {
     stdout.writeln(
         'Lore - Every hash has a story. Permanent remarks on any file, URL or token.');
     stdout.writeln('\nUsage:');
+    stdout.writeln('  lore <file|md5> [--remark TEXT] [--name NAME]');
     stdout.writeln('  lore <command> [arguments]\n');
-    stdout.writeln('Available commands:');
+    stdout.writeln('File / MD5 form:');
+    stdout
+        .writeln('  Hashes a local file chunk by chunk. File bytes are never');
+    stdout.writeln('  uploaded, and the local filename is never sent');
+    stdout.writeln('  automatically. Without --remark this is an anonymous');
+    stdout.writeln('  lookup of the artifact and its remarks.');
+    stdout.writeln('  --remark TEXT  Post a remark (sign-in required).');
+    stdout
+        .writeln('  --name NAME    Optional display name, sent only together');
+    stdout.writeln('                 with --remark and only when this hash is');
+    stdout.writeln('                 first registered — first writer wins;');
+    stdout.writeln('                 later names are ignored.');
+    stdout.writeln('\nAvailable commands:');
     stdout.writeln('  help                   Show this help message');
     stdout.writeln('  get <md5|text>         Get artifact by MD5 hash or text');
     stdout.writeln('  add-remark <md5> <text>  Add a remark to an artifact');
     stdout.writeln('  login <jwt>            Login with a JWT token');
     stdout.writeln('  list-favorites         List your favorite artifacts');
+  }
+
+  void _printFileUsage() {
+    stderr.writeln('Usage: lore <file|md5> [--remark TEXT] [--name NAME]');
   }
 
   void _printCommandUsage(final String command) {

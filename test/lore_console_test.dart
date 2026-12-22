@@ -14,15 +14,19 @@ import 'lore_console_test.mocks.dart';
 void main() {
   late MockLoreRepo mockApi;
   late MockIOSink mockStdout;
+  late MockIOSink mockStderr;
   late List<int> exitCodes;
 
   setUp(() {
     mockApi = MockLoreRepo();
     mockStdout = MockIOSink();
+    mockStderr = MockIOSink();
     exitCodes = <int>[];
 
     LoreConsole.api = mockApi; // Replace the repo seam with a mock
+    LoreConsole.fileBackend = null; // Positional-form seam stays unbound here
     LoreConsole.stdout = mockStdout; // Replace stdout with a mock
+    LoreConsole.stderr = mockStderr; // Replace stderr with a mock
     // Capture exit calls instead of terminating the test process. With the
     // single-exit-point console, exactly one code is recorded per command.
     LoreConsole.exit = exitCodes.add;
@@ -31,6 +35,8 @@ void main() {
   tearDown(() {
     // Never leave the real seam pointing at collectors.
     LoreConsole.exit = (final int code) => exit(code);
+    LoreConsole.stderr = stderr;
+    LoreConsole.fileBackend = null;
   });
 
   group('exit codes', () {
@@ -49,11 +55,17 @@ void main() {
       expect(exitCodes, <int>[0]);
     });
 
-    test('unknown command exits 1', () async {
+    test('unknown command is a usage error (exit 1)', () async {
+      // The positional file/MD5 form owns non-legacy arguments: a bare word
+      // that is neither an existing file nor a 32-hex MD5 is a usage error,
+      // reported on stderr, and never reaches the repo.
       await LoreConsole(['unknown-command']).done;
 
-      verify(mockStdout.writeln('Unknown command: unknown-command')).called(1);
-      verify(mockStdout.writeln(contains('Available commands:'))).called(1);
+      verify(mockStderr
+              .writeln(contains('not an existing file and not a 32-hex MD5')))
+          .called(1);
+      verify(mockStderr.writeln(contains('Usage: lore <file|md5>'))).called(1);
+      verifyNever(mockApi.loadArtifact(any));
       expect(exitCodes, <int>[1]);
     });
 
@@ -90,7 +102,7 @@ void main() {
 
       await LoreConsole(['get', '1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d']).done;
 
-      verify(mockStdout.writeln(contains('Error executing command:')))
+      verify(mockStderr.writeln(contains('Error executing command:')))
           .called(1);
       expect(exitCodes, <int>[1]);
     });
