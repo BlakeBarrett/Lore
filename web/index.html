@@ -18,7 +18,25 @@
 
     <meta charset="UTF-8" />
     <meta content="IE=Edge" http-equiv="X-UA-Compatible" />
-    <meta name="description" content="A new Flutter project." />
+    <meta name="description" content="Every hash has a story. Lore is a social ledger of anonymous hashes: permanent remarks and comments on any file, URL, or token — the content stays unknowable to us." />
+
+    <!-- Social/crawler card (this is what link-unfurlers and search
+         results show; keep it a real human sentence). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lore" />
+    <meta property="og:title" content="Lore" />
+    <meta
+      property="og:description"
+      content="Every hash has a story. Lore is a social ledger of anonymous hashes: permanent remarks and comments on any file, URL, or token — the content stays unknowable to us."
+    />
+    <meta property="og:url" content="https://loreapp.xyz/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Lore" />
+    <meta
+      name="twitter:description"
+      content="Every hash has a story. Lore is a social ledger of anonymous hashes: permanent remarks and comments on any file, URL, or token — the content stays unknowable to us."
+    />
+    <link rel="canonical" href="https://loreapp.xyz/" />
 
     <!-- iOS meta tags & icons -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -33,6 +51,43 @@
     <link rel="manifest" href="manifest.json" />
 
     <script>
+      // Last-resort visibility (owner report 2026-12-13: bare white page in
+      // Firefox Focus on iOS). If the bootstrap JS itself fails — blocked
+      // script, parse error on an old engine — the Dart side never runs and
+      // the page would stay white forever. Show the failure instead.
+      // Resource-load errors (ev.target is an element, no message) are
+      // ignored: a failed favicon is not a startup failure.
+      //
+      // These listeners exist ONLY for "Dart never started". The bootstrap
+      // below removes them once the app is running, so a RUNTIME error is
+      // never misreported as "Lore failed to start" over a live app
+      // (owner report 2026-12-15: a file-drag crash wore the boot-failure
+      // overlay). Named so the bootstrap can removeEventListener them.
+      function loreBootOverlay(message) {
+        var box = document.createElement('div');
+        box.style.cssText =
+          'position:fixed;inset:0;box-sizing:border-box;padding:24px;' +
+          'background:#fff;color:#111;font:16px/1.5 system-ui,sans-serif;' +
+          'z-index:99999;white-space:pre-wrap;overflow:auto;';
+        box.textContent = 'Lore failed to start.\n\n' + message;
+        (document.body || document.documentElement).appendChild(box);
+      }
+      function loreBootOnError(ev) {
+        if (!ev || !ev.message) return;
+        loreBootOverlay(
+          ev.message + '\n' + (ev.filename || '') + ':' + (ev.lineno || ''));
+      }
+      function loreBootOnRejection(ev) {
+        if (!ev || !ev.reason) return;
+        loreBootOverlay(ev.reason && ev.reason.message
+          ? ev.reason.message
+          : ev.reason);
+      }
+      window.addEventListener('error', loreBootOnError, true);
+      window.addEventListener('unhandledrejection', loreBootOnRejection);
+    </script>
+
+    <script>
       // The value below is injected by flutter build, do not touch.
       const serviceWorkerVersion = null;
     </script>
@@ -40,6 +95,61 @@
     <script src="flutter.js" defer></script>
   </head>
   <body>
+    <!--
+    Boot state (owner feedback 2026-12-16): the app shell must NOT wear
+    the landing page while the app loads — the landing lives at `/`,
+    server-rendered (server/lib/src/http/lore_i18n.dart), and only there.
+    This shell (served for /app and /<md5> deep links) shows a quiet
+    brand-colored boot state instead; the script below removes it once
+    the Flutter app is running. If JS never runs, this stays — no white
+    page, and no marketing copy masquerading as a loading screen.
+    -->
+    <div id="lore-boot" role="status" aria-label="Loading Lore">
+      <style>
+        #lore-boot {
+          position: fixed;
+          inset: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 1.2em;
+          align-items: center;
+          justify-content: center;
+          background: #fff;
+          color: #BF360C;
+          font: 800 1.6em/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+          letter-spacing: -.01em;
+        }
+        /* The Lore book, as a quiet watermark behind the wordmark
+           (owner request 2026-12-16). z-index:-1 keeps it behind the
+           in-flow content; the logo's own line art stays light enough
+           that the wordmark reads cleanly over it. */
+        #lore-boot::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: url("icons/Icon-512.png") center /
+            min(70vmin, 440px) no-repeat;
+          opacity: .16;
+          z-index: -1;
+        }
+        #lore-boot .lore-spin {
+          width: 20px;
+          height: 20px;
+          border: 2px solid rgba(191, 54, 12, .25);
+          border-top-color: #BF360C;
+          border-radius: 50%;
+          animation: lore-spin .9s linear infinite;
+        }
+        @keyframes lore-spin {
+          to { transform: rotate(360deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          #lore-boot .lore-spin { animation: none; opacity: .4; }
+        }
+      </style>
+      Lore
+      <div class="lore-spin" aria-hidden="true"></div>
+    </div>
     <script>
       window.addEventListener('load', function (ev) {
         // Download main.dart.js
@@ -49,7 +159,22 @@
           },
           onEntrypointLoaded: function (engineInitializer) {
             engineInitializer.initializeEngine().then(function (appRunner) {
-              appRunner.runApp();
+              appRunner.runApp().then(function () {
+                // The app is running: retire the boot-failure listeners
+                // (they exist only for "Dart never started") and the boot
+                // state. From here, runtime errors belong to the app
+                // (runZonedGuarded + in-app error states) — they must not
+                // wear the "failed to start" overlay. If any of this chain
+                // never completes, the boot state stays — the brand, not
+                // a white page.
+                window.removeEventListener('error', loreBootOnError, true);
+                window.removeEventListener(
+                  'unhandledrejection', loreBootOnRejection);
+                var boot = document.getElementById('lore-boot');
+                if (boot && boot.parentNode) {
+                  boot.parentNode.removeChild(boot);
+                }
+              });
             });
           },
         });

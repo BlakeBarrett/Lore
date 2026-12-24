@@ -1,9 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lore/artifact.dart';
 import 'package:lore/repo/lore_repo.dart';
 import 'package:lore/remark.dart';
 import 'package:mockito/mockito.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthResponse, GoTrueClient, OtpChannel, OtpType, Session;
 
 /// Shared no-arg call recorder for widget tests. Lives in a helper (not in
 /// another test file) so importing it from a test never pulls in a second
@@ -12,24 +11,101 @@ class MockFunction extends Mock {
   void call();
 }
 
+/// Hand-written fake of [FirebaseAuth] for widget tests: reports the scripted
+/// [currentUser] and nothing else. Injected via `AppConfig.setMockServices`
+/// so the static accessors never touch the (un-initialised) FirebaseAuth
+/// singleton. Un-stubbed members throw loudly rather than silently default —
+/// the scaffold build path only reads [currentUser].
+class FakeFirebaseAuth implements FirebaseAuth {
+  FakeFirebaseAuth({this.currentUser});
+
+  @override
+  final User? currentUser;
+
+  @override
+  Stream<User?> authStateChanges() => const Stream<User?>.empty();
+
+  @override
+  dynamic noSuchMethod(final Invocation invocation) =>
+      throw UnimplementedError('FakeFirebaseAuth: $invocation not stubbed');
+}
+
+/// Hand-written fake of [User] for the account-deletion tests: records
+/// [delete] calls, can script a delete failure (e.g. the
+/// `requires-recent-login` FirebaseAuthException), and can append to a shared
+/// [callLog] so tests can assert favorites-then-auth ordering. Everything
+/// else throws — un-stubbed members must not silently default.
+class FakeUser implements User {
+  FakeUser({this.deleteError, this.callLog, this.anonymous = false});
+
+  /// When set, [delete] throws it instead of succeeding.
+  final Object? deleteError;
+
+  /// Optional shared log: entries appended in call order, across fakes.
+  final List<String>? callLog;
+
+  /// Whether this stands in for an anonymous guest session rather than a
+  /// real signed-in account (drives AppConfig.isRealUser / the drawer).
+  final bool anonymous;
+
+  int deleteCalls = 0;
+
+  @override
+  String get uid => 'user-1';
+
+  @override
+  String? get email => 'test@example.com';
+
+  /// The scaffold build reads photoURL for the drawer avatar (Google photo
+  /// first, Gravatar fallback). These tests don't assert avatars — null
+  /// keeps them on the email/icon path.
+  @override
+  String? get photoURL => null;
+
+  /// FakeUser stands in for a signed-in account (the drawer's account
+  /// actions and AppConfig.isRealUser key off this). noSuchMethod throws on
+  /// unstubbed members, so isAnonymous must be explicit; [anonymous] lets a
+  /// test pose as a guest session.
+  @override
+  bool get isAnonymous => anonymous;
+
+  @override
+  Future<void> delete() async {
+    if (deleteError != null) throw deleteError!;
+    deleteCalls++;
+    callLog?.add('auth.delete');
+  }
+
+  @override
+  dynamic noSuchMethod(final Invocation invocation) =>
+      throw UnimplementedError('FakeUser: $invocation not stubbed');
+}
+
 /// Hand-written fake of [LoreRepo]: scripted return values, scripted failures,
 /// and call recording. No mocks, no network. Shared by the controller tests
 /// and the root-view (LoreScaffoldWidget) tests.
 class FakeLoreRepo implements LoreRepo {
-  FakeLoreRepo({this.userId = 'user-1'});
+  FakeLoreRepo(
+      {this.userId = 'user-1', this.email = 'test@example.com', this.callLog});
 
   @override
   String? userId;
+
+  /// Display e-mail the drawer header renders (also drives the Gravatar
+  /// fetch). Empty/null keeps the header on the placeholder icon — widget
+  /// tests that sign the repo in but don't mock image networking set this
+  /// to ''.
+  final String? email;
 
   // Scripted failures: set a field to an error and the call throws it.
   Object? throwOnLoadArtifact;
   Object? throwOnSaveArtifact;
   Object? throwOnLoadRemarks;
   Object? throwOnSaveRemark;
-  Object? throwOnDeleteRemark;
   Object? throwOnAddToFavorites;
   Object? throwOnRemoveFromFavorites;
   Object? throwOnLoadFavorites;
+  Object? throwOnDeleteUserFavorites;
 
   Artifact? artifactToReturn;
   List<Remark> remarksToReturn = [];
@@ -47,16 +123,25 @@ class FakeLoreRepo implements LoreRepo {
   final List<String> loadedMd5s = [];
   final List<Artifact> savedArtifacts = [];
   final List<Remark> savedRemarks = [];
-  final List<Remark> deletedRemarks = [];
+  final List<String> deletedRemarkIds = [];
+
+  /// When set, [deleteRemark] throws this instead of recording the delete.
+  Object? throwOnDeleteRemark;
   final List<Artifact> addedToFavorites = [];
   final List<Artifact> removedFavorites = [];
   int loadFavoritesCalls = 0;
+  int deleteUserFavoritesCalls = 0;
+
+  /// Optional shared log (paired with [FakeUser.callLog]): entries appended
+  /// in call order, so ordering across fakes is assertable.
+  final List<String>? callLog;
 
   @override
   String? get accessToken => userId == null ? null : 'token';
 
   @override
-  String? get userEmail => userId == null ? null : 'test@example.com';
+  String? get userEmail =>
+      (userId == null || email == null || email!.isEmpty) ? null : email;
 
   @override
   Future<Artifact?> loadArtifact(final String md5sum) async {
@@ -89,9 +174,9 @@ class FakeLoreRepo implements LoreRepo {
   }
 
   @override
-  Future<void> deleteRemark({required final Remark remark}) async {
+  Future<void> deleteRemark({required final String remarkId}) async {
     if (throwOnDeleteRemark != null) throw throwOnDeleteRemark!;
-    deletedRemarks.add(remark);
+    deletedRemarkIds.add(remarkId);
   }
 
   @override
@@ -124,64 +209,24 @@ class FakeLoreRepo implements LoreRepo {
   }
 
   @override
-  Future<String?> loginWithJwt(final String jwt) async => userEmail;
-}
-
-/// Hand-written fake of [GoTrueClient] for the auth-widget tests: scripts
-/// success/failure for the two calls the OTP flow makes ([signInWithOtp] and
-/// [verifyOTP]) and records the arguments of every call. Extends the real
-/// client (rather than `implements`, which mockito can't back without codegen)
-/// so it stays a drop-in `auth` value; `autoRefreshToken: false` keeps it
-/// timer-free (no "pending timer" teardown errors) and no HTTP ever leaves
-/// the process because both network methods are overridden.
-class FakeGoTrueClient extends GoTrueClient {
-  FakeGoTrueClient() : super(autoRefreshToken: false);
-
-  /// When set, [signInWithOtp] throws it instead of succeeding.
-  Object? signInError;
-
-  /// When set, [verifyOTP] throws it instead of succeeding.
-  Object? verifyError;
-
-  /// Session returned by a successful [verifyOTP] (may stay null: the widget
-  /// only cares that the call resolves without throwing).
-  Session? sessionToReturn;
-
-  final List<String?> signInEmails = [];
-  final List<String?> signInRedirects = [];
-  final List<String?> verifyTokens = [];
-  final List<String?> verifyEmails = [];
-  final List<OtpType> verifyTypes = [];
-
-  @override
-  Future<void> signInWithOtp({
-    final String? email,
-    final String? phone,
-    final String? emailRedirectTo,
-    final bool? shouldCreateUser,
-    final Map<String, dynamic>? data,
-    final String? captchaToken,
-    final OtpChannel channel = OtpChannel.sms,
-  }) async {
-    signInEmails.add(email);
-    signInRedirects.add(emailRedirectTo);
-    if (signInError != null) throw signInError!;
+  Future<void> deleteUserFavorites({required final String? userId}) async {
+    if (throwOnDeleteUserFavorites != null) {
+      throw throwOnDeleteUserFavorites!;
+    }
+    deleteUserFavoritesCalls++;
+    callLog?.add('repo.deleteUserFavorites');
   }
 
   @override
-  Future<AuthResponse> verifyOTP({
-    final String? email,
-    final String? phone,
-    final String? token,
-    required final OtpType type,
-    final String? redirectTo,
-    final String? captchaToken,
-    final String? tokenHash,
-  }) async {
-    verifyTokens.add(token);
-    verifyEmails.add(email);
-    verifyTypes.add(type);
-    if (verifyError != null) throw verifyError!;
-    return AuthResponse(session: sessionToReturn);
+  Future<String?> loginWithJwt(final String jwt) async => userEmail;
+
+  /// Scripted failure for [signInWithGoogle]; call count recorded too.
+  Object? throwOnSignInWithGoogle;
+  int signInWithGoogleCalls = 0;
+
+  @override
+  Future<void> signInWithGoogle() async {
+    if (throwOnSignInWithGoogle != null) throw throwOnSignInWithGoogle!;
+    signInWithGoogleCalls++;
   }
 }

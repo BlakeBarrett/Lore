@@ -1,0 +1,24 @@
+name: lore_server
+description: >-
+  Lore's Cloud Run server: serves the Flutter web build and the /v1 REST API
+  (artifacts, remarks) alongside Firestore. Standalone Dart package — must
+  NOT depend on the Flutter app package.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  googleapis_auth: ^2.4.0
+  http: ^1.4.0
+  logging: ^1.3.0
+  path: ^1.9.0
+  pointycastle: ^3.9.1
+  shelf: ^1.4.2
+  shelf_router: ^1.1.4
+  shelf_static: ^1.1.2
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

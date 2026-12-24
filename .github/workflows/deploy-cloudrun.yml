@@ -1,0 +1,110 @@
+# WP-SERVER deploy: build server/Dockerfile, push to Artifact Registry,
+# deploy to Cloud Run. `workflow_dispatch` ONLY — this must never fire on
+# push (the Firebase backend and the Cloud Run / Artifact Registry APIs are
+# not provisioned yet; see docs/LAUNCH_v1_PLAN.md WP-SERVER console steps).
+#
+# Required setup before the first run:
+#   1. Upgrade the Firebase project to Blaze (Cloud Run requires billing).
+#   2. Enable APIs: run.googleapis.com, cloudbuild.googleapis.com,
+#      artifactregistry.googleapis.com.
+#   3. Create the Artifact Registry docker repo named in AR_REPO below.
+#   4. Auth: prefer Workload Identity Federation for GitHub (see the
+#      commented auth step); until then set the GCP_SA_KEY repo secret to a
+#      service-account key with roles/run.admin,
+#      roles/artifactregistry.writer and serviceAccountUser on the runtime SA.
+#   5. Runtime identity (Firestore ADC): create a service account with
+#      roles/datastore.user, download its JSON, and store it in Secret
+#      Manager as lore-server-sa-key; the deploy step mounts it as the file
+#      GOOGLE_APPLICATION_CREDENTIALS points at.
+
+name: deploy-cloudrun
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Image tag to deploy (defaults to the commit sha)
+        required: false
+        type: string
+
+env:
+  GCP_PROJECT: ${{ secrets.GCP_PROJECT }} # Firebase/GCP project, e.g. lore-5b6b8
+  REGION: us-central1                     # TODO: choose region at console step
+  SERVICE: lore-server
+  AR_REPO: lore                           # Artifact Registry docker repo name
+  FIREBASE_PROJECT_ID: ${{ secrets.GCP_PROJECT }} # OIDC audience + Firestore db
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Add for the Workload Identity auth path:
+      # id-token: write
+    concurrency: deploy-cloudrun-${{ github.ref }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # server/Dockerfile expects a host-built build/web (pinned Flutter).
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+
+      - name: Build web bundle
+        run: |
+          flutter pub get
+          flutter build web --release --no-tree-shake-icons
+
+      # --- auth (pick ONE) ---------------------------------------------
+      # Preferred, once Workload Identity Federation is configured:
+      # - id: auth
+      #   uses: google-github-actions/auth@v2
+      #   with:
+      #     workload_identity_provider: projects/<num>/locations/global/workloadIdentityPools/github/providers/github
+      #     service_account: lore-deploy@<project>.iam.gserviceaccount.com
+
+      # Interim path (active): static deploy-service-account key.
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login to Artifact Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGION }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - name: Build and push image
+        env:
+          TAG: ${{ inputs.image_tag || github.sha }}
+        run: |
+          set -euo pipefail
+          BASE="${REGION}-docker.pkg.dev/${GCP_PROJECT}/${AR_REPO}/${SERVICE}"
+          docker build -f server/Dockerfile -t "$BASE:$TAG" -t "$BASE:latest" .
+          docker push "$BASE:$TAG"
+          docker push "$BASE:latest"
+          echo "IMAGE=$BASE:$TAG" >> "$GITHUB_ENV"
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE }}
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE }}
+          # Reads (GETs) are public in v1; mutations are gated by the
+          # server's own ID-token middleware, not by IAM.
+          flags: --allow-unauthenticated
+          env_vars: |-
+            FIREBASE_PROJECT_ID=${{ env.FIREBASE_PROJECT_ID }}
+            STATIC_DIR=/static/web
+          # Firestore ADC — uncomment after provisioning the secret and the
+          # runtime service account (see header). Cloud Run 2nd-gen mounts
+          # each secret version at the given path:
+          # secrets: |-
+          #   lore-server-sa-key:GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/lore-server-sa-key

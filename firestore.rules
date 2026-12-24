@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Console-side follow-ups (NOT expressible in these rules; do in Firebase/GCP console):
+    // - Enforce App Check on Firestore (Firebase console > App Check > Enforce)
+    //   so requests without a valid attestation token are rejected before rules run.
+    // - Restrict the Firebase web API key by HTTP referrer (Google Cloud console >
+    //   APIs & Services > Credentials > application restrictions) to the hosted
+    //   domains so the key is not reusable from arbitrary origins.
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // True when the stored document belongs to the caller.
+    function isOwner() {
+      return signedIn() && request.auth.uid == resource.data.userId;
+    }
+
+    // True when a newly written document is stamped with the caller's uid.
+    function createsOwnDoc() {
+      return signedIn() && request.auth.uid == request.resource.data.userId;
+    }
+
+    // Artifacts are immutable once created: a parallel app change makes saves
+    // create-if-absent, so updates and deletes are denied outright (no renames
+    // or re-pointing of an existing md5-keyed document by later openers).
+    // Reads are PUBLIC (owner decision 2026-12-12): Lore's value is shared
+    // provenance — anyone can read an artifact's record and remark history;
+    // writes always require sign-in.
+    match /artifacts/{artifactId} {
+      allow read: if true;
+      allow create: if signedIn();
+      allow update, delete: if false;
+    }
+
+    // Remark history is PUBLIC read (owner decision 2026-12-12, with the
+    // artifact reads above). Posting requires sign-in — anonymous-auth users
+    // included (the whole point is shared commentary on a file).
+    // Remarks can never be edited, by anyone. Deletion is allowed ONLY by
+    // the author (owner decision 2026-12-12, second policy pass: permanent
+    // to everyone except the poster). The client always stamps userId with
+    // the creator's uid, so createsOwnDoc() also blocks writing a remark
+    // under someone else's uid.
+    match /remarks/{remarkId} {
+      allow read: if true;
+      allow create: if createsOwnDoc();
+      allow update: if false;
+      allow delete: if isOwner();
+    }
+
+    // Favorites are private to their owner: reads, creates and deletes are all
+    // scoped to documents whose userId matches the caller.
+    match /favorites/{favoriteId} {
+      allow read: if isOwner();
+      allow create: if createsOwnDoc();
+      allow update: if false;
+      allow delete: if isOwner();
+    }
+  }
+}

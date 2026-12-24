@@ -1,7 +1,12 @@
+### AI Agents ###
+.claude
+.openai
+.hermes
+
 ### Firebase ###
 .idea
 **/node_modules/*
-**/.firebaserc
+*FIREBASE*.md
 
 ### Firebase Patch ###
 .runtimeconfig.json
@@ -70,11 +75,8 @@ unlinked.ds
 unlinked_spec.ds
 
 # Android related
-**/android/**/gradle-wrapper.jar
 .gradle/
 **/android/captures/
-**/android/gradlew
-**/android/gradlew.bat
 **/android/local.properties
 **/android/**/GeneratedPluginRegistrant.java
 **/android/key.properties
@@ -127,3 +129,7 @@ app.*.symbols
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 !/dev/ci/**/Gemfile.lock
 local.properties
+
+# The deployable server service pins its deps for reproducible
+# container builds (matches the tracked root pubspec.lock).
+!server/pubspec.lock

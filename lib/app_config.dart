@@ -1,38 +1,207 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+// Firebase configuration module — initializes firebase_core and provides access to Auth and Firestore.
+// Firebase service configuration and accessors.
 
-/// Single source of truth for app-wide configuration: the Supabase client
-/// and platform flags. Replaces the scattered `supabaseInstance` globals and
-/// duplicated `initializeSupabase()` bootstrap in `main.dart` /
-/// `console_main.dart`.
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+// Import the generated firebase_options file (run `flutterfire configure` to generate)
+import 'firebase_options.dart';
+
+/// Provides initialized Firebase services and high-level auth helpers.
 class AppConfig {
-  AppConfig._({
-    required this.supabase,
-    required this.isDesktop,
-    required this.isWeb,
-  });
+  AppConfig._({required this.isDesktop, required this.isWeb});
 
-  /// Test seam: wrap a pre-constructed [SupabaseClient] (e.g. one pointed at
-  /// a nock-mocked fake URL) without running the dotenv/Supabase bootstrap.
-  AppConfig.forTesting(this.supabase,
-      {this.isDesktop = false, this.isWeb = false});
-  final SupabaseClient supabase;
+  /// Test seam: construct a config object without Firebase init.
+  AppConfig.forTesting({this.isDesktop = false, this.isWeb = false});
+
+  /// Test seam: construct with injected mockable [FirebaseAuth] and
+  /// [FirebaseFirestore] instances. Used by unit tests so the static
+  /// singletons are bypassed entirely (see `test/firebase_auth_test.dart`).
+  AppConfig.mockable(
+      {required this.isDesktop,
+      required this.isWeb,
+      final FirebaseAuth? auth,
+      final FirebaseFirestore? firestore}) {
+    _authOverride = auth;
+    _firestoreOverride = firestore;
+  }
+
   final bool isDesktop;
   final bool isWeb;
 
+  // --- Injected test overrides (non-null during unit tests) ---
+  static FirebaseAuth? _authOverride;
+  static FirebaseFirestore? _firestoreOverride;
+
+  /// Set mockable services for unit tests. Call before exercising static
+  /// helpers that delegate to FirebaseAuth/FirebaseFirestore singletons.
+  static void setMockServices({
+    required final FirebaseAuth auth,
+    final FirebaseFirestore? firestore,
+  }) {
+    _authOverride = auth;
+    _firestoreOverride = firestore;
+  }
+
+  /// Clear any injected test overrides. Reset after each test group.
+  static void clearMockServices() {
+    _authOverride = null;
+    _firestoreOverride = null;
+  }
+
   static late final AppConfig instance;
 
+  // --- Firebase service accessors ---
+
+  /// The Firebase Auth service instance. May be overridden by [setMockServices]
+  /// for unit testing.
+  static FirebaseAuth get auth => _authOverride ?? FirebaseAuth.instance;
+
+  /// The Firestore database instance. May be overridden by [setMockServices]
+  /// for unit testing.
+  static FirebaseFirestore get firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
+
+  /// Current logged-in user, or null if not signed in.
+  static User? get currentUser => auth.currentUser;
+
+  /// Stream of authentication state changes.
+  static Stream<User?> get authStateChanges => auth.authStateChanges();
+
+  /// True if the user is currently signed in. NOTE: this is true for
+  /// anonymous guests too — every visitor gets a silent anonymous session
+  /// (see [ensureSignedIn]) so they can comment without an account. UI that
+  /// means "a real account is signed in" (account management, the drawer's
+  /// account actions) must use [isRealUser], not this.
+  static bool get isLoggedIn => currentUser != null;
+
+  /// True when a REAL (non-anonymous) account is signed in. Guests hold an
+  /// anonymous session (so they can post remarks), but account management —
+  /// agent tokens, account deletion — and the drawer's account actions
+  /// require a real account; the server rejects anonymous issuance anyway.
+  static bool get isRealUser =>
+      currentUser != null && !currentUser!.isAnonymous;
+
+  /// The UID of the current user (safe to call after logging in).
+  static String? get uid => currentUser?.uid;
+
+  /// The email of the current user.
+  static String? get email => currentUser?.email;
+
+  /// The display name of the current user.
+  static String? get displayName => currentUser?.displayName;
+
+  /// The profile photo URL of the current user.
+  static String? get photoURL => currentUser?.photoURL;
+
+  // --- Initialization ---
+
+  /// Initialize Firebase with platform-specific options.
   static Future<void> init({final bool desktop = false}) async {
-    await dotenv.load(fileName: 'supabase.env');
-    await Supabase.initialize(
-      url: dotenv.get('SUPABASE_URL'),
-      publishableKey: dotenv.get('SUPABASE_ANON_KEY'),
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
     );
+    await ensureSignedIn();
     instance = AppConfig._(
-      supabase: Supabase.instance.client,
       isDesktop: desktop,
       isWeb: kIsWeb,
     );
+  }
+
+  /// Ensure every visitor has a session (owner policy 2026-12-12): opening a
+  /// file the first time CREATES its md5-keyed artifact document, and Firestore
+  /// rules require a signed-in user for any write. Guests are therefore signed
+  /// in silently as anonymous Firebase users; Google sign-in later upgrades /
+  /// merges the account. If the anonymous provider is ever disabled console-
+  /// side, log and continue — reads are public and the app stays usable.
+  static Future<void> ensureSignedIn() async {
+    if (auth.currentUser != null) return;
+    try {
+      await auth.signInAnonymously();
+    } on FirebaseException catch (e) {
+      debugPrint(
+          'Anonymous sign-in failed (${e.code}); continuing signed out.');
+    }
+  }
+
+  // --- Auth helpers ---
+
+  /// Creates a new user account with email and password.
+  static Future<UserCredential> createUserWithEmailAndPassword(
+    final String email,
+    final String password,
+  ) {
+    return auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+  }
+
+  /// Signs in with an existing email and password.
+  static Future<UserCredential> signInWithEmailAndPassword(
+    final String email,
+    final String password,
+  ) {
+    return auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+  }
+
+  /// Signs out the current user.
+  static Future<void> signOut() async {
+    await auth.signOut();
+  }
+
+  /// Sends a password-reset email.
+  static Future<void> sendPasswordResetEmail(final String email) async {
+    await auth.sendPasswordResetEmail(email: email);
+  }
+
+  /// Updates the current user's display name.
+  static Future<void> updateDisplayName(final String name) async {
+    await auth.currentUser?.updateDisplayName(name);
+  }
+
+  /// Updates the current user's email address.
+  /// Note: requires re-authentication before this call in most cases.
+  static Future<void> updateEmail(final String newEmail) async {
+    // Firebase requires re-auth before email change in production;
+    // see: https://firebase.google.com/docs/auth/web/manage-users#update_an_user's_email_address
+    await auth.currentUser?.verifyBeforeUpdateEmail(newEmail);
+  }
+
+  /// Re-authenticates the user before a sensitive operation.
+  static Future<void> reauthenticate(
+      {required final String email, required final String password}) async {
+    final cred = EmailAuthProvider.credential(email: email, password: password);
+    await auth.currentUser?.reauthenticateWithCredential(cred);
+  }
+
+  /// Deletes the current user's account.
+  static Future<void> deleteUser() async {
+    await auth.currentUser?.delete();
+  }
+
+  /// Updates the user's profile photo URL.
+  static Future<void> updatePhotoURL(final String url) async {
+    await auth.currentUser?.updatePhotoURL(url);
+  }
+
+  // --- Google / Apple OAuth sign-in ---
+
+  /// Signs in via Google OAuth — v1's only interactive sign-in. Opens the
+  /// provider popup (web: browser popup; mobile: the federated
+  /// implementation backs the same call with its native flow).
+  static Future<UserCredential> signInWithGoogle() async {
+    final GoogleAuthProvider provider = GoogleAuthProvider();
+    return await auth.signInWithPopup(provider);
+  }
+
+  /// Signs in via Apple OAuth (iOS / macOS only).
+  static Future<UserCredential> signInWithApple() async {
+    final AppleAuthProvider provider = AppleAuthProvider();
+    return await auth.signInWithProvider(provider);
   }
 }

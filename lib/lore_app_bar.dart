@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:lore/artifact.dart';
-import 'package:anim_search_bar/anim_search_bar.dart';
+import 'package:lore/search_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
@@ -18,13 +18,23 @@ const double _kExpandedAppBarHeightFactor = 0.7;
 /// Oversampling factor for the parallax background image height.
 const double _kPreviewParallaxHeightFactor = 3.0;
 
-/// Touch-target size for the favorite toggle. WCAG 2.5.5 asks for >= 44x44
-/// logical px (this supersedes the old 41x41).
-const double _kFavoriteButtonSize = 44.0;
+/// Touch-target size for the favorite toggle. WCAG 2.5.5 / Material
+/// ask for >= 48x48 logical px (expert review 2026-12-21 raised the
+/// old 44; the 41x41 predates that).
+const double _kFavoriteButtonSize = 48.0;
 
-/// Horizontal slack kept to the right of the search bar so the bar never
-/// collides with the trailing edge while expanded.
-const double _kSearchBarTrailingInset = 100.0;
+// Width the actions row reserves for the Browse button + the visible
+// "Search" label and their gaps, so the expanded search bar (width -
+// reserve) leaves room for them and the toolbar cannot overflow (peer
+// review 2026-12-21 #4). Sized for the widest localized labels; the
+// floor is deliberately BELOW the narrowest realistic leftover so it
+// never forces the bar wider than the space available.
+const double _kAppBarControlsReserve = 235.0;
+const double _kSearchBarMinWidth = 80.0;
+// Cap for the expanded bar: width-reserve alone stretches to nearly the
+// full toolbar on wide screens, squeezing the title and shoving the
+// Browse/Search labels out of alignment (owner report 2026-12-21).
+const double _kSearchBarMaxWidth = 380.0;
 
 class LoreAppBar extends StatefulWidget {
   const LoreAppBar(
@@ -91,7 +101,7 @@ class _LoreAppBarState extends State<LoreAppBar> {
     );
   }
 
-  /// Heart toggle with an accessible name, tooltip, >=44px target, and
+  /// Heart toggle with an accessible name, tooltip, >=48px target, and
   /// keyboard activation (WCAG 2.1.1 / 2.5.5 / 4.1.2). The LikeButton keeps
   /// its animation; the wrapping Semantics/Focus carry the a11y contract,
   /// so Enter/Space toggle exactly like a pointer tap.
@@ -150,7 +160,11 @@ class _LoreAppBarState extends State<LoreAppBar> {
               isLiked: widget.isFavorite,
               onTap: (final bool isLiked) async {
                 widget.onFavoriteTap();
-                return !isLiked;
+                // No optimistic flip (WP-APP): return the CURRENT state and
+                // let the controller's post-backend rebuild of [isFavorite]
+                // move the heart. A failed toggle therefore never needs a
+                // visual rollback.
+                return isLiked;
               },
             ),
           ),
@@ -186,7 +200,21 @@ class _LoreAppBarState extends State<LoreAppBar> {
         ),
         trailing: (artifact != null) ? _buildFavoriteToggle(context) : null,
       ),
-      background: (hasImagePreview) ? getBackgroundImage(context) : null,
+      background: (hasImagePreview)
+          // Scrim (external review 2026-12-20 §1.2): the white title
+          // text must stay readable over ANY preview image, not just
+          // dark ones.
+          ? DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black54, Colors.black26],
+                ),
+              ),
+              child: getBackgroundImage(context),
+            )
+          : null,
     );
   }
 
@@ -226,8 +254,12 @@ class _LoreAppBarState extends State<LoreAppBar> {
           },
         );
       } catch (e) {
+        // Image setup failed: there is NO preview — the flag must go false
+        // (it was set true optimistically above before the try). Keeping it
+        // true rendered the FlexibleSpaceBar background machinery around a
+        // null image.
         maxSize = Size(fullWidth, _kCollapsedAppBarHeight);
-        hasImagePreview = true;
+        hasImagePreview = false;
         previewBackgroundImage = null;
       }
     } else {
@@ -251,42 +283,65 @@ class _LoreAppBarState extends State<LoreAppBar> {
       title: Text(
         l10n?.appTitle ?? 'Lore',
         overflow: TextOverflow.fade,
-        style: Theme.of(context).primaryTextTheme.displayLarge,
+        style: Theme.of(context).primaryTextTheme.titleLarge,
       ),
       actions: [
-        Tooltip(
-          message: l10n?.browseForFile,
-          child: IconButton(
-            onPressed: widget.onOpenFileTap,
-            icon: const Icon(Icons.folder_open),
-            tooltip: l10n?.browseForFile,
+        // Visible label (external review 2026-12-20 §1.2): icon-only
+        // controls need a text label, not just a tooltip.
+        TextButton.icon(
+          onPressed: widget.onOpenFileTap,
+          icon: const Icon(Icons.folder_open, size: 18),
+          label: Text(l10n?.browseForFile ?? 'Browse for file'),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
           ),
         ),
+        // Visible label + search bubble form ONE composite control
+        // (external review 2026-12-20 §1.2 + peer review: a floating
+        // label is cosmetic — WCAG 2.5.3 wants the visible text tied
+        // to the control's name, so both live under one Semantics
+        // node; the container label still names the control
+        // independently of the placeholder).
         Padding(
-          padding: const EdgeInsets.all(8),
-          // WCAG 4.1.2: AnimSearchBar maps helpText to its internal
-          // labelText; the Semantics wrapper names the composite control
-          // independently of the placeholder.
+          // Vertical 4 (not 8): the toolbar row is ~56 tall, and the bar
+          // itself is 48 — any more padding and the app bar clips the pill.
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Semantics(
             container: true,
             textField: true,
             label: l10n?.searchByMd5OrURL,
-            child: Tooltip(
-              message: l10n?.searchByMd5OrURL,
-              child: AnimSearchBar(
-                width: maxSize.width - _kSearchBarTrailingInset,
-                color: Theme.of(context).colorScheme.surface,
-                textFieldIconColor: Theme.of(context).primaryColor,
-                textFieldColor: Theme.of(context).colorScheme.surface,
-                searchIconColor: Theme.of(context).primaryColor,
-                textController: _animatedSearchBarController,
-                boxShadow: false,
-                helpText: l10n?.searchByMd5OrURL ?? '',
-                onSubmitted: widget.onSearch,
-                style: Theme.of(context).textTheme.titleMedium,
-                onSuffixTap: () =>
-                    setState(() => _animatedSearchBarController.clear()),
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n?.searchLabel ?? 'Search',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onPrimary),
+                ),
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: l10n?.searchByMd5OrURL,
+                  child: LoreSearchBar(
+                    width: (maxSize.width - _kAppBarControlsReserve) >
+                            _kSearchBarMaxWidth
+                        ? _kSearchBarMaxWidth
+                        : (maxSize.width - _kAppBarControlsReserve) >
+                                _kSearchBarMinWidth
+                            ? maxSize.width - _kAppBarControlsReserve
+                            : _kSearchBarMinWidth,
+                    color: Theme.of(context).colorScheme.surface,
+                    textFieldColor: Theme.of(context).colorScheme.surface,
+                    iconColor: Theme.of(context).primaryColor,
+                    textController: _animatedSearchBarController,
+                    helpText: l10n?.searchByMd5OrURL ?? '',
+                    openTooltip: l10n?.searchOpenTooltip ?? 'Open search',
+                    closeTooltip: l10n?.searchCloseTooltip ?? 'Close search',
+                    clearTooltip: l10n?.searchClearTooltip ?? 'Clear search',
+                    onSubmitted: widget.onSearch,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

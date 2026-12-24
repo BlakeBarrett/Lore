@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:lore/md5_utils.dart';
@@ -22,15 +21,22 @@ void main() {
       await file.delete();
     });
 
-    test('md5Convert', () {
-      // Convert a string to a list of UTF-8 bytes
-      final data = utf8.encode('Hello, world!');
+    test('calculateMD5 propagates stream read errors', () async {
+      // Regression: the old catch returned '' — callers happily persisted an
+      // artifact keyed by the empty string instead of surfacing the failure.
+      final failing = Stream<List<int>>.error(StateError('disk on fire'));
+      await expectLater(
+        calculateMD5(failing),
+        throwsA(isA<StateError>()),
+      );
+    });
 
-      // Calculate the MD5 hash of the data
-      final digest = md5Convert(data);
-
-      // Verify the hash
-      expect(digest.toString(), '6cd3556deb0da54bca060b4c39479839');
+    test('calculateMD5 propagates errors from unreadable files', () async {
+      final missing = File('${Directory.systemTemp.path}/lore-no-such-file');
+      await expectLater(
+        calculateMD5(missing.openRead()),
+        throwsA(isA<FileSystemException>()),
+      );
     });
 
     test('md5SumFor', () {
