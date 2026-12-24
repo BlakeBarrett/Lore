@@ -17,6 +17,16 @@ class ServerRestLoreException implements Exception {
   String toString() => 'ServerRestLoreException($statusCode): $message';
 }
 
+/// Thrown by [ServerRestLoreRepo.postRemark] when no write credential is
+/// available. The console maps this to exit 2 without making a network call.
+class CliCredentialsMissingException implements Exception {
+  const CliCredentialsMissingException();
+
+  @override
+  String toString() =>
+      'CliCredentialsMissingException: no write credential available';
+}
+
 /// Pure-Dart backend for the positional CLI form, speaking the public Lore
 /// server REST API (`/v1/artifacts/<md5>` and `/v1/artifacts/<md5>/remarks`).
 ///
@@ -26,11 +36,27 @@ class ServerRestLoreException implements Exception {
 /// token from the `lore login` session), `LORE_SERVER_URL` + the HTTPS guard,
 /// and the 429/exit-code contract.
 class ServerRestLoreRepo implements LoreCliFileBackend {
-  ServerRestLoreRepo({required this.baseUrl, final http.Client? client})
-      : _client = client ?? http.Client();
+  ServerRestLoreRepo({
+    required this.baseUrl,
+    final http.Client? client,
+    this.credentialProvider,
+    final Future<void> Function(Duration)? sleep,
+  })  : _client = client ?? http.Client(),
+        sleep = sleep ?? _defaultSleep;
+
+  static Future<void> _defaultSleep(final Duration d) => Future.delayed(d);
+
+  /// Credential source for writes only; lookups never consult it. A `null` or
+  /// empty result makes [postRemark] throw [CliCredentialsMissingException]
+  /// before any network call.
+  final Future<String?> Function()? credentialProvider;
+
+  /// Injectable sleep seam for tests (default `Future.delayed`). Only used by
+  /// [postRemark]'s 429 retry.
+  final Future<void> Function(Duration) sleep;
 
   /// Origin of the Lore server, e.g. `https://loreapp.xyz` (no trailing
-  /// slash). F2 makes this configurable via `LORE_SERVER_URL`.
+  /// slash). Configurable via `LORE_SERVER_URL` (F2).
   final String baseUrl;
 
   /// Injectable for tests (`MockClient`).
@@ -67,8 +93,60 @@ class ServerRestLoreRepo implements LoreCliFileBackend {
     required final String text,
     final String? name,
   }) async {
-    throw UnsupportedError(
-        'Server REST remark posting arrives in F2 (transport + auth).');
+    final token = await _credential();
+    if (token == null || token.isEmpty) {
+      throw const CliCredentialsMissingException();
+    }
+    final body = <String, dynamic>{'text': text};
+    if (name != null) {
+      body['name'] = name;
+    }
+    final response = await _postRemarkWithRetry(md5sum, body, token);
+    _ensureOk(response);
+  }
+
+  Future<String?> _credential() async =>
+      credentialProvider == null ? null : await credentialProvider!();
+
+  Future<http.Response> _postRemarkWithRetry(
+    final String md5sum,
+    final Map<String, dynamic> body,
+    final String token,
+  ) async {
+    final response = await _post('/v1/artifacts/$md5sum/remarks', body, token);
+    if (response.statusCode == 429) {
+      final delay = _retryAfterDelay(response);
+      if (delay != null) {
+        await sleep(delay);
+      }
+      return await _post('/v1/artifacts/$md5sum/remarks', body, token);
+    }
+    return response;
+  }
+
+  Future<http.Response> _post(
+    final String path,
+    final Map<String, dynamic> body,
+    final String token,
+  ) async {
+    return _client.post(
+      Uri.parse('$baseUrl$path'),
+      headers: <String, String>{
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+  }
+
+  /// Seconds from the `Retry-After` header, capped at 60; null when absent or
+  /// unparsable (=> no sleep, the single retry still happens).
+  static Duration? _retryAfterDelay(final http.Response response) {
+    final value = response.headers['retry-after'];
+    if (value == null) return null;
+    final seconds = int.tryParse(value.trim());
+    if (seconds == null) return null;
+    return Duration(seconds: seconds.clamp(0, 60).toInt());
   }
 
   /// Releases the underlying HTTP client. The standalone CLI is short-lived,

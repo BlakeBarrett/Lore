@@ -5,6 +5,7 @@ import 'dart:io' as io
         FileSystemEntityType,
         FileSystemException,
         IOSink,
+        Platform,
         exit,
         stderr,
         stdout;
@@ -12,6 +13,7 @@ import 'dart:io' as io
 import 'package:lore/artifact.dart';
 import 'package:lore/md5_utils.dart';
 import 'package:lore/repo/lore_repo.dart';
+import 'package:lore/repo/server_rest_repo.dart';
 import 'package:lore/remark.dart';
 import 'package:regexpattern/regexpattern.dart';
 
@@ -36,6 +38,42 @@ bool isLoreFileForm(final List<String> args) {
   if (loreLegacyCommands.contains(first)) return false;
   if (first == '--help' || first == '-h') return false;
   return true;
+}
+
+/// Resolves the server origin for the positional form: `LORE_SERVER_URL` or
+/// the HTTPS production default. Returns `null` when the HTTPS guard refuses
+/// the URL (non-HTTPS is only allowed for localhost/127.0.0.1/::1); the
+/// caller maps a refusal to exit 2. A trailing slash is stripped so that
+/// `$origin$path` stays well formed. `[environment]` defaults to
+/// `Platform.environment` and is a seam for tests.
+String? serverOriginFromEnvironment([final Map<String, String>? environment]) {
+  final env = environment ?? io.Platform.environment;
+  final raw = env['LORE_SERVER_URL'] ?? 'https://loreapp.xyz';
+  final uri = Uri.tryParse(raw);
+  if (uri == null || uri.host.isEmpty) return null;
+  // An ORIGIN is scheme://host[:port] only — a path/query/fragment would be
+  // appended to every /v1 route and double the prefix.
+  if ((uri.path.isNotEmpty && uri.path != '/') ||
+      uri.query.isNotEmpty ||
+      uri.fragment.isNotEmpty) {
+    return null;
+  }
+  final scheme = uri.scheme.toLowerCase();
+  if (scheme == 'https') return _stripTrailingSlashes(raw);
+  final host = uri.host.toLowerCase();
+  if (scheme == 'http' &&
+      (host == 'localhost' || host == '127.0.0.1' || host == '::1')) {
+    return _stripTrailingSlashes(raw);
+  }
+  return null;
+}
+
+String _stripTrailingSlashes(final String url) {
+  var end = url.length;
+  while (end > 0 && url.codeUnitAt(end - 1) == 0x2F) {
+    end--;
+  }
+  return url.substring(0, end);
 }
 
 /// Backend port for the positional `lore FILE|MD5 [--remark TEXT]
@@ -257,10 +295,29 @@ class LoreConsole {
             'registered for the first time; later names are ignored.');
       }
       return 0;
-    } on UnsupportedError {
-      // F2 gate: the write transport is not in this release. Fail closed
-      // with a stable message; postRemark throws before any network call.
-      stderr.writeln('lore: remark posting is not available in this release');
+    } on CliCredentialsMissingException {
+      stderr.writeln('lore: --remark requires authentication; no write '
+          'credential is available.');
+      stderr.writeln(
+          '    Issue an agent token in the Lore app (LORE_AGENT_TOKEN), or '
+          'sign in first: `lore login <jwt>`.');
+      return 2;
+    } on ServerRestLoreException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        stderr.writeln(
+            'lore: authentication failed (${e.statusCode}): ${e.message}');
+        if (e.statusCode == 401) {
+          stderr.writeln(
+              '    Re-run `lore login <jwt>` to refresh your session, or set '
+              'LORE_AGENT_TOKEN.');
+        }
+        return 4;
+      }
+      if (e.statusCode == 429) {
+        stderr.writeln('lore: rate limited by the server; retry later.');
+        return 6;
+      }
+      stderr.writeln('lore: failed to post remark: ${e.message}');
       return 5;
     } catch (e) {
       stderr.writeln('lore: failed to post remark: $e');

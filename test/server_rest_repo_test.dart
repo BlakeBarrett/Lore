@@ -148,11 +148,186 @@ void main() {
     expect(remarks.single.text, 'ok');
   });
 
-  test('postRemark is F2-gated in this build', () async {
-    final repo = repoFor((final request) async => http.Response('', 200));
-    await expectLater(
-      repo.postRemark(md5sum: md5, text: 'x', name: 'opt-in'),
-      throwsA(isA<UnsupportedError>()),
-    );
+  test('reads never attach an Authorization header', () async {
+    final headers = <String, String>{};
+    final repo = repoFor((final request) async {
+      headers.addAll(request.headers);
+      return http.Response('{}', 200);
+    });
+    await repo.loadArtifact(md5);
+    await repo.loadRemarks(md5sum: md5);
+    expect(headers.containsKey('authorization'), isFalse);
+    expect(headers.containsKey('Authorization'), isFalse);
+  });
+
+  group('postRemark (F2): transport, auth, 429 retry', () {
+    test('POSTs {text} with Bearer token to the remarks path', () async {
+      final requests = <http.Request>[];
+      final repo = writeRepoFor((final request) async {
+        requests.add(request);
+        return http.Response('{}', 201);
+      }, credential: () async => 'agent-token-1');
+      await repo.postRemark(
+          md5sum: md5, text: 'hello');
+      expect(requests, hasLength(1));
+      expect(requests.first.method, 'POST');
+      expect(requests.first.url.path, '/v1/artifacts/$md5/remarks');
+      expect(requests.first.headers['Authorization'], 'Bearer agent-token-1');
+      expect(jsonDecode(requests.first.body), {'text': 'hello'});
+    });
+
+    test('sends name when supplied; omits it when null', () async {
+      final requests = <http.Request>[];
+      final repo = writeRepoFor((final request) async {
+        requests.add(request);
+        return http.Response('{}', 201);
+      }, credential: () async => 'tok');
+      await repo.postRemark(md5sum: md5, text: 'hi', name: 'Display');
+      expect(jsonDecode(requests.first.body), {'text': 'hi', 'name': 'Display'});
+      await repo.postRemark(md5sum: md5, text: 'hi', name: null);
+      expect(jsonDecode(requests.last.body), {'text': 'hi'});
+    });
+
+    test('missing credential throws and makes no request', () async {
+      var calls = 0;
+      final repo = writeRepoFor((final request) async {
+        calls++;
+        return http.Response('{}', 200);
+      });
+      await expectLater(
+        repo.postRemark(md5sum: md5, text: 'x'),
+        throwsA(isA<CliCredentialsMissingException>()),
+      );
+      expect(calls, 0);
+    });
+
+    test('empty credential token is treated as missing', () async {
+      var calls = 0;
+      final repo = writeRepoFor((final request) async {
+        calls++;
+        return http.Response('{}', 200);
+      }, credential: () async => '');
+      await expectLater(
+        repo.postRemark(md5sum: md5, text: 'x'),
+        throwsA(isA<CliCredentialsMissingException>()),
+      );
+      expect(calls, 0);
+    });
+
+    test('429 then 200 retries once and sleeps Retry-After seconds', () async {
+      final sleeps = <Duration>[];
+      var calls = 0;
+      final repo = writeRepoFor((final request) async {
+        calls++;
+        if (calls == 1) {
+          return http.Response('{"error":{"code":429,"message":"slow down"}}',
+              429,
+          headers: {'retry-after': '5'});
+        }
+        return http.Response('{}', 200);
+      }, credential: () async => 'tok', sleep: (final d) async => sleeps.add(d));
+      await repo.postRemark(md5sum: md5, text: 'hi');
+      expect(sleeps, [const Duration(seconds: 5)]);
+      expect(calls, 2);
+    });
+
+    test('Retry-After above 60 is capped at 60 seconds', () async {
+      final sleeps = <Duration>[];
+      var calls = 0;
+      final repo = writeRepoFor((final request) async {
+        calls++;
+        if (calls == 1) {
+          return http.Response('{"error":{"code":429}}', 429,
+          headers: {'retry-after': '999'});
+        }
+        return http.Response('{}', 200);
+      }, credential: () async => 'tok', sleep: (final d) async => sleeps.add(d));
+      await repo.postRemark(md5sum: md5, text: 'hi');
+      expect(sleeps, [const Duration(seconds: 60)]);
+      expect(calls, 2);
+    });
+
+    test('429 without Retry-After still retries once without sleeping',
+        () async {
+      final sleeps = <Duration>[];
+      var calls = 0;
+      final repo = writeRepoFor((final request) async {
+        calls++;
+        if (calls == 1) {
+          return http.Response('{"error":{"code":429}}', 429);
+        }
+        return http.Response('{}', 200);
+      }, credential: () async => 'tok', sleep: (final d) async => sleeps.add(d));
+      await repo.postRemark(md5sum: md5, text: 'hi');
+      expect(sleeps, isEmpty);
+      expect(calls, 2);
+    });
+
+    test('429 with an unparsable Retry-After retries once without sleeping',
+        () async {
+      final sleeps = <Duration>[];
+      var calls = 0;
+      final repo = writeRepoFor((final request) async {
+        calls++;
+        if (calls == 1) {
+          return http.Response('{"error":{"code":429}}', 429,
+              headers: {'retry-after': 'soon'});
+        }
+        return http.Response('{}', 200);
+      }, credential: () async => 'tok', sleep: (final d) async => sleeps.add(d));
+      await repo.postRemark(md5sum: md5, text: 'hi');
+      expect(sleeps, isEmpty);
+      expect(calls, 2);
+    });
+
+    test('429 twice throws ServerRestLoreException(429)', () async {
+      final repo = writeRepoFor((final request) async =>
+          http.Response('{"error":{"code":429,"message":"limited"}}', 429,
+          headers: {'retry-after': '1'}),
+      credential: () async => 'tok',
+      sleep: (final d) async {});
+      await expectLater(
+        repo.postRemark(md5sum: md5, text: 'hi'),
+        throwsA(isA<ServerRestLoreException>()
+            .having((final e) => e.statusCode, 'statusCode', 429)),
+      );
+    });
+
+    test('401 throws ServerRestLoreException(401)', () async {
+      final repo = writeRepoFor((final request) async =>
+          http.Response('{"error":{"code":401,"message":"invalid token"}}',
+              401),
+      credential: () async => 'tok');
+      await expectLater(
+        repo.postRemark(md5sum: md5, text: 'hi'),
+        throwsA(isA<ServerRestLoreException>()
+            .having((final e) => e.statusCode, 'statusCode', 401)),
+      );
+    });
+
+    test('400 throws ServerRestLoreException(400)', () async {
+      final repo = writeRepoFor((final request) async =>
+          http.Response('{"error":{"code":400,"message":"bad hash"}}', 400),
+      credential: () async => 'tok');
+      await expectLater(
+        repo.postRemark(md5sum: md5, text: 'hi'),
+        throwsA(isA<ServerRestLoreException>()
+            .having((final e) => e.statusCode, 'statusCode', 400)),
+      );
+    });
   });
 }
+
+/// F2 write-transport fixture: same MockClient seam as [repoFor], plus the
+/// credential and sleep seams the write path needs.
+ServerRestLoreRepo writeRepoFor(
+  final Future<http.Response> Function(http.Request) handler, {
+  final Future<String?> Function()? credential,
+  final Future<void> Function(Duration)? sleep,
+}) =>
+    ServerRestLoreRepo(
+      baseUrl: 'https://loreapp.xyz',
+      client: MockClient(handler),
+      credentialProvider: credential,
+      sleep: sleep,
+    );

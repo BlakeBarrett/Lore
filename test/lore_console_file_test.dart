@@ -5,6 +5,7 @@ import 'package:lore/artifact.dart';
 import 'package:lore/lore_console.dart';
 import 'package:lore/md5_utils.dart';
 import 'package:lore/remark.dart';
+import 'package:lore/repo/server_rest_repo.dart';
 
 class FakeFileBackend implements LoreCliFileBackend {
   final artifacts = <String, Artifact?>{};
@@ -265,13 +266,122 @@ void main() {
     expect(backend.posted.single['md5'], md5);
   });
 
-  test('posting without a write transport fails closed with exit 5', () async {
-    backend.postFailure = UnsupportedError('staging detail must not leak');
+  test('missing write credential exits 2 with authentication guidance',
+      () async {
+    backend.postFailure = const CliCredentialsMissingException();
+    await run([md5, '--remark', 'hello']);
+    expect(exitCodes, [2]);
+    final err = await errText();
+    expect(err, contains('LORE_AGENT_TOKEN'));
+    expect(err, contains('lore login'));
+    expect(backend.posted, isEmpty);
+  });
+
+  test('401 exits 4 and says to re-run lore login', () async {
+    backend.postFailure = ServerRestLoreException(401, 'invalid token');
+    await run([md5, '--remark', 'hello']);
+    expect(exitCodes, [4]);
+    final err = await errText();
+    expect(err, contains('lore login'));
+    expect(err, contains('401'));
+  });
+
+  test('403 exits 4', () async {
+    backend.postFailure = ServerRestLoreException(403, 'forbidden');
+    await run([md5, '--remark', 'hello']);
+    expect(exitCodes, [4]);
+  });
+
+  test('429 exits 6', () async {
+    backend.postFailure = ServerRestLoreException(429, 'rate limited');
+    await run([md5, '--remark', 'hello']);
+    expect(exitCodes, [6]);
+    expect(await errText(), contains('rate limited'));
+  });
+
+  test('500 exits 5', () async {
+    backend.postFailure = ServerRestLoreException(500, 'boom');
     await run([md5, '--remark', 'hello']);
     expect(exitCodes, [5]);
-    expect(await errText(), contains('not available in this release'));
-    expect(await errText(), isNot(contains('staging detail')));
-    expect(backend.posted, isEmpty);
+  });
+
+  test('generic transport error exits 5', () async {
+    backend.postFailure = Exception('down');
+    await run([md5, '--remark', 'hello']);
+    expect(exitCodes, [5]);
+  });
+
+  group('serverOriginFromEnvironment (HTTPS guard)', () {
+    test('default is the HTTPS production origin', () {
+      expect(serverOriginFromEnvironment({}), 'https://loreapp.xyz');
+    });
+
+    test('https accepted', () {
+      expect(serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'https://loreapp.xyz'}),
+          'https://loreapp.xyz');
+    });
+
+    test('http localhost accepted', () {
+      expect(serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'http://localhost:8080'}),
+          'http://localhost:8080');
+    });
+
+    test('http 127.0.0.1 accepted', () {
+      expect(serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'http://127.0.0.1:8080'}),
+          'http://127.0.0.1:8080');
+    });
+
+    test('http [::1] accepted', () {
+      expect(serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'http://[::1]:8080'}),
+          'http://[::1]:8080');
+    });
+
+    test('http external host refused', () {
+      expect(serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'http://evil.example.com'}),
+          isNull);
+    });
+
+    test('non-http scheme refused', () {
+      expect(serverOriginFromEnvironment({'LORE_SERVER_URL': 'ftp://x'}),
+          isNull);
+    });
+
+    test('trailing slash stripped', () {
+      expect(serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'https://x.com/'}),
+          'https://x.com');
+    });
+
+    test('double trailing slash is a path component, refused', () {
+      expect(serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'https://x.com//'}),
+          isNull);
+    });
+
+    test('https with a path component refused (origin only)', () {
+      expect(
+          serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'https://loreapp.xyz/api'}),
+          isNull);
+    });
+
+    test('http localhost with a path component refused', () {
+      expect(
+          serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'http://localhost:8080/v1'}),
+          isNull);
+    });
+
+    test('bare trailing slash on localhost is an origin, accepted', () {
+      expect(serverOriginFromEnvironment(
+              {'LORE_SERVER_URL': 'http://localhost:8080/'}),
+          'http://localhost:8080');
+    });
   });
 
   test('help documents the positional form and mint-only name semantics',
