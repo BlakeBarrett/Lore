@@ -152,6 +152,7 @@ void main() {
       final body = await (await get('/docs')).readAsString();
       expect(body, contains('lore CHANGELOG.md --remark'));
       expect(body, contains('<strong>CLI:</strong>'));
+      expect(body, contains('delete-remark'));
     });
 
     test('mcp.json points at the OpenAPI spec and says posting registers',

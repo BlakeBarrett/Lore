@@ -105,6 +105,22 @@ class ServerRestLoreRepo implements LoreCliFileBackend {
     _ensureOk(response);
   }
 
+  @override
+  Future<void> deleteRemark({required final String id}) async {
+    final token = await _credential();
+    if (token == null || token.isEmpty) {
+      throw const CliCredentialsMissingException();
+    }
+    final response = await _client.delete(
+      Uri.parse('$baseUrl/v1/remarks/$id'),
+      headers: <String, String>{
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+    _ensureOk(response);
+  }
+
   Future<String?> _credential() async =>
       credentialProvider == null ? null : await credentialProvider!();
 

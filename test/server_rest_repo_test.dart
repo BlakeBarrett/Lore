@@ -316,6 +316,51 @@ void main() {
       );
     });
   });
+
+  group('deleteRemark (transport)', () {
+    test('DELETE /v1/remarks/<id> with Bearer header', () async {
+      final requests = <http.Request>[];
+      final repo = writeRepoFor((final request) async {
+        requests.add(request);
+        return http.Response('', 204);
+      }, credential: () async => 'tok');
+      await repo.deleteRemark(id: 'r1');
+      expect(requests.first.method, 'DELETE');
+      expect(requests.first.url.path, '/v1/remarks/r1');
+      expect(requests.first.headers['Authorization'], 'Bearer tok');
+    });
+
+    test('missing credential throws with no request', () async {
+      var calls = 0;
+      final repo = writeRepoFor((final request) async {
+        calls++;
+        return http.Response('', 204);
+      });
+      await expectLater(repo.deleteRemark(id: 'r1'),
+          throwsA(isA<CliCredentialsMissingException>()));
+      expect(calls, 0);
+    });
+
+    test('404 throws ServerRestLoreException(404)', () async {
+      final repo = writeRepoFor(
+          (final request) async => http.Response('{}', 404),
+          credential: () async => 'tok');
+      await expectLater(
+          repo.deleteRemark(id: 'r1'),
+          throwsA(isA<ServerRestLoreException>()
+              .having((final e) => e.statusCode, 'statusCode', 404)));
+    });
+
+    test('403 throws ServerRestLoreException(403)', () async {
+      final repo = writeRepoFor(
+          (final request) async => http.Response('{}', 403),
+          credential: () async => 'tok');
+      await expectLater(
+          repo.deleteRemark(id: 'r1'),
+          throwsA(isA<ServerRestLoreException>()
+              .having((final e) => e.statusCode, 'statusCode', 403)));
+    });
+  });
 }
 
 /// F2 write-transport fixture: same MockClient seam as [repoFor], plus the

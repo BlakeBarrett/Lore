@@ -11,7 +11,9 @@ class FakeFileBackend implements LoreCliFileBackend {
   final artifacts = <String, Artifact?>{};
   final remarksByMd5 = <String, List<Remark>>{};
   final posted = <Map<String, Object?>>[];
+  final deletedRemarkIds = <String>[];
   Object? postFailure;
+  Object? deleteFailure;
   String? artifactRequestedFor;
   String? remarksRequestedFor;
 
@@ -35,6 +37,12 @@ class FakeFileBackend implements LoreCliFileBackend {
   }) async {
     if (postFailure != null) throw postFailure!;
     posted.add({'md5': md5sum, 'text': text, 'name': name});
+  }
+
+  @override
+  Future<void> deleteRemark({required final String id}) async {
+    if (deleteFailure != null) throw deleteFailure!;
+    deletedRemarkIds.add(id);
   }
 }
 
@@ -381,6 +389,67 @@ void main() {
       expect(serverOriginFromEnvironment(
               {'LORE_SERVER_URL': 'http://localhost:8080/'}),
           'http://localhost:8080');
+    });
+  });
+
+  group('delete-remark', () {
+    test('missing id exits 1 with usage', () async {
+      await run(['delete-remark']);
+      expect(exitCodes, [1]);
+      expect(await outText(), contains('Missing remark id'));
+    });
+
+    test('invalid id exits 1', () async {
+      await run(['delete-remark', 'bad id!']);
+      expect(exitCodes, [1]);
+      expect(await errText(), contains('1-64 URL-safe'));
+    });
+
+    test('success exits 0 and records the id', () async {
+      await run(['delete-remark', 'r1']);
+      expect(exitCodes, [0]);
+      expect(backend.deletedRemarkIds, ['r1']);
+      expect(await outText(), contains('Remark r1 deleted.'));
+    });
+
+    test('missing credential exits 2 with guidance', () async {
+      backend.deleteFailure = const CliCredentialsMissingException();
+      await run(['delete-remark', 'r1']);
+      expect(exitCodes, [2]);
+      final err = await errText();
+      expect(err, contains('LORE_AGENT_TOKEN'));
+      expect(err, contains('lore login'));
+    });
+
+    test('401 exits 4 mentioning lore login', () async {
+      backend.deleteFailure = ServerRestLoreException(401, 'invalid token');
+      await run(['delete-remark', 'r1']);
+      expect(exitCodes, [4]);
+      expect(await errText(), contains('lore login'));
+    });
+
+    test('403 exits 4', () async {
+      backend.deleteFailure = ServerRestLoreException(403, 'not your remark');
+      await run(['delete-remark', 'r1']);
+      expect(exitCodes, [4]);
+    });
+
+    test('429 exits 6', () async {
+      backend.deleteFailure = ServerRestLoreException(429, 'rate limited');
+      await run(['delete-remark', 'r1']);
+      expect(exitCodes, [6]);
+    });
+
+    test('500 exits 5', () async {
+      backend.deleteFailure = ServerRestLoreException(500, 'boom');
+      await run(['delete-remark', 'r1']);
+      expect(exitCodes, [5]);
+    });
+
+    test('generic error exits 5', () async {
+      backend.deleteFailure = Exception('down');
+      await run(['delete-remark', 'r1']);
+      expect(exitCodes, [5]);
     });
   });
 

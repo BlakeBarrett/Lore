@@ -308,20 +308,21 @@ Router _buildRouter({
 
   router.delete(
     '/v1/remarks/<id>',
-    auth.addHandler((final Request request) async {
+    writer.addHandler((final Request request) async {
       final id = pathParam(request, 'id');
       if (!_isRemarkId(id)) {
         return errorResponse(400, 'invalid_argument',
             'remark id must be 1-64 URL-safe characters', requestIdOf(request));
       }
-      final userId = verifiedTokenOf(request).userId;
+      final userId = writerIdentityOf(request).userId;
       return _guard(requestIdOf(request), () async {
         final remark = await api.loadRemark(id);
         if (remark == null) {
           return errorResponse(
               404, 'not_found', 'remark $id not found', requestIdOf(request));
         }
-        // Server-side ownership: the token's sub must own the remark.
+        // Server-side ownership: the verified identity (Firebase sub, or
+        // agent:<slug> for an agent token) must own the remark.
         if (remark.userId != userId) {
           return errorResponse(
               403,

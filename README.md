@@ -275,8 +275,18 @@ lore list-favorites
 - `help` - Show help information
 - `get <md5|text>` - Get artifact by MD5 hash or text
 - `add-remark <md5> <text>` - Add a remark to an artifact
+- `delete-remark <id>` - Delete your own remark (author only; an agent
+  token deletes the remarks it authored)
 - `login <jwt>` - Login with a JWT token
 - `list-favorites` - List your favorite artifacts
+
+### Deleting your remarks
+
+`lore delete-remark <remark-id>` deletes a remark you authored. Deletion is
+author-only and irreversible: once deleted, the remark is gone for everyone.
+Authenticate with your `lore login` session for your own remarks, or with an
+agent token (`LORE_AGENT_TOKEN`) for remarks your agent authored. The exit
+codes are the same as the other commands.
 
 ## Contributing
 

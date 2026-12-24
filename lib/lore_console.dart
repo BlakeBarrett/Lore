@@ -25,6 +25,7 @@ const Set<String> loreLegacyCommands = {
   'help',
   'get',
   'add-remark',
+  'delete-remark',
   'login',
   'list-favorites',
 };
@@ -94,6 +95,11 @@ abstract class LoreCliFileBackend {
     required final String text,
     final String? name,
   });
+
+  /// Deletes the remark with [id]. Author-only deletion is enforced
+  /// server-side (the verified identity must own the remark); shared by the
+  /// positional form's entry point and `lore delete-remark`.
+  Future<void> deleteRemark({required final String id});
 }
 
 /// Command-line front-end for Lore.
@@ -172,6 +178,15 @@ class LoreConsole {
             exitCode = 1;
           } else {
             exitCode = await _addRemark(args[1], args.sublist(2).join(' '));
+          }
+
+        case 'delete-remark':
+          if (args.length < 2) {
+            stdout.writeln('Error: Missing remark id');
+            _printCommandUsage('delete-remark');
+            exitCode = 1;
+          } else {
+            exitCode = await _deleteRemark(args[1]);
           }
 
         case 'login':
@@ -304,8 +319,8 @@ class LoreConsole {
       return 2;
     } on ServerRestLoreException catch (e) {
       if (e.statusCode == 401 || e.statusCode == 403) {
-        stderr.writeln(
-            'lore: authentication failed (${e.statusCode}): ${e.message}');
+        final kind = e.statusCode == 401 ? 'authentication' : 'authorization';
+        stderr.writeln('lore: $kind failed (${e.statusCode}): ${e.message}');
         if (e.statusCode == 401) {
           stderr.writeln(
               '    Re-run `lore login <jwt>` to refresh your session, or set '
@@ -355,6 +370,57 @@ class LoreConsole {
       return 0;
     } catch (e) {
       stderr.writeln('lore: lookup failed: $e');
+      return 5;
+    }
+  }
+
+  /// `lore delete-remark <id>` — delete a remark the caller authored.
+  /// Author-only deletion is enforced SERVER-side (the verified identity —
+  /// Firebase sub or `agent:<slug>` — must match the remark's userId); the
+  /// CLI only forwards the credential. Same precedence and exit-code
+  /// contract as the positional --remark write path.
+  Future<int> _deleteRemark(final String id) async {
+    if (!RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(id)) {
+      stderr.writeln('lore: remark id must be 1-64 URL-safe characters');
+      _printCommandUsage('delete-remark');
+      return 1;
+    }
+    final backend = fileBackend;
+    if (backend == null) {
+      stderr.writeln('lore: no file backend configured for this entry point');
+      return 2;
+    }
+    try {
+      await backend.deleteRemark(id: id);
+      stdout.writeln('Remark $id deleted.');
+      return 0;
+    } on CliCredentialsMissingException {
+      stderr.writeln('lore: delete-remark requires authentication; no write '
+          'credential is available.');
+      stderr.writeln(
+          '    Issue an agent token in the Lore app (LORE_AGENT_TOKEN), or '
+          'sign in first: `lore login <jwt>`.');
+      return 2;
+    } on ServerRestLoreException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        final kind = e.statusCode == 401 ? 'authentication' : 'authorization';
+        stderr.writeln(
+            'lore: $kind failed (${e.statusCode}): ${e.message}');
+        if (e.statusCode == 401) {
+          stderr.writeln(
+              '    Re-run `lore login <jwt>` to refresh your session, or set '
+              'LORE_AGENT_TOKEN.');
+        }
+        return 4;
+      }
+      if (e.statusCode == 429) {
+        stderr.writeln('lore: rate limited by the server; retry later.');
+        return 6;
+      }
+      stderr.writeln('lore: failed to delete remark: ${e.message}');
+      return 5;
+    } catch (e) {
+      stderr.writeln('lore: failed to delete remark: $e');
       return 5;
     }
   }
@@ -471,6 +537,8 @@ class LoreConsole {
     stdout.writeln('  help                   Show this help message');
     stdout.writeln('  get <md5|text>         Get artifact by MD5 hash or text');
     stdout.writeln('  add-remark <md5> <text>  Add a remark to an artifact');
+    stdout
+        .writeln('  delete-remark <id>      Delete your own remark (author only)');
     stdout.writeln('  login <jwt>            Login with a JWT token');
     stdout.writeln('  list-favorites         List your favorite artifacts');
   }
@@ -490,6 +558,11 @@ class LoreConsole {
         stdout.writeln('Usage: lore add-remark <md5> <text>');
         stdout.writeln(
             '  Adds a new remark to the artifact with the specified MD5 hash.');
+
+      case 'delete-remark':
+        stdout.writeln('Usage: lore delete-remark <remark-id>');
+        stdout.writeln('  Deletes your own remark (author only; an agent '
+            'token deletes the remarks it authored).');
 
       case 'login':
         stdout.writeln('Usage: lore login <jwt>');

@@ -47,6 +47,100 @@ void main() {
   Future<Map<String, dynamic>> errorOf(final Response response) async =>
       (await jsonOf(response))['error'] as Map<String, dynamic>;
 
+  group('DELETE /v1/remarks/<id> (author only)', () {
+    Future<Response> deleteAs(final String id, {final String? bearer}) =>
+        send('DELETE', '/v1/remarks/$id',
+            headers: {if (bearer != null) 'authorization': 'Bearer $bearer'});
+
+    test('author deletes own remark → 204, remark gone', () async {
+      api.seedRemark(_md5, Remark(id: 'r-own', userId: 'alice', text: 'x'));
+      final response = await deleteAs('r-own', bearer: verifier.tokenFor('alice'));
+      expect(response.statusCode, 204);
+      expect(await api.loadRemark('r-own'), isNull);
+    });
+
+    test('non-author → 403 forbidden, remark survives', () async {
+      api.seedRemark(_md5, Remark(id: 'r-alice', userId: 'alice', text: 'x'));
+      final response = await deleteAs('r-alice', bearer: verifier.tokenFor('bob'));
+      expect(response.statusCode, 403);
+      expect(await api.loadRemark('r-alice'), isNotNull);
+    });
+
+    test('no Authorization header → 401 missing_token', () async {
+      api.seedRemark(_md5, Remark(id: 'r-noauth', userId: 'alice', text: 'x'));
+      final response = await deleteAs('r-noauth');
+      expect(response.statusCode, 401);
+      expect((await errorOf(response))['code'], 'missing_token');
+    });
+
+    test('invalid id with valid auth → 400 invalid_argument', () async {
+      final response = await deleteAs('bad.id', bearer: verifier.tokenFor('alice'));
+      expect(response.statusCode, 400);
+      expect((await errorOf(response))['code'], 'invalid_argument');
+    });
+
+    group('agent tokens', () {
+      late InMemoryAgentStore agents;
+      late Handler agentHandler;
+
+      setUp(() async {
+        agents = InMemoryAgentStore();
+        agentHandler = buildLoreServer(
+          api: api,
+          tokenVerifier: verifier,
+          agentStore: agents,
+        );
+      });
+
+      Future<Response> deleteViaAgent(
+              final String id, final String bearer) async =>
+          agentHandler(Request(
+            'DELETE',
+            Uri.parse('http://localhost/v1/remarks/$id'),
+            headers: {'authorization': 'Bearer $bearer'},
+          ));
+
+      test('agent deletes own agent-authored remark → 204', () async {
+        final issued = await agents.createAgent(
+            slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice');
+        api.seedRemark(_md5,
+            Remark(id: 'r-agent', userId: issued.agent.remarkUserId, text: 'x'));
+        final response = await deleteViaAgent('r-agent', issued.token);
+        expect(response.statusCode, 204);
+        expect(await api.loadRemark('r-agent'), isNull);
+      });
+
+      test('agent deletes a human remark → 403, survives', () async {
+        final issued = await agents.createAgent(
+            slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice');
+        api.seedRemark(_md5, Remark(id: 'r-human', userId: 'alice', text: 'x'));
+        final response = await deleteViaAgent('r-human', issued.token);
+        expect(response.statusCode, 403);
+        expect(await api.loadRemark('r-human'), isNotNull);
+      });
+
+      test('a human cannot delete an agent-authored remark → 403', () async {
+        final issued = await agents.createAgent(
+            slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice');
+        api.seedRemark(_md5,
+            Remark(id: 'r-agent2', userId: issued.agent.remarkUserId, text: 'x'));
+        // Symmetric proof: author-only holds across identity types — alice
+        // (human) is not agent:hermes.
+        final response =
+            await deleteAs('r-agent2', bearer: verifier.tokenFor('alice'));
+        expect(response.statusCode, 403);
+        expect(await api.loadRemark('r-agent2'), isNotNull);
+      });
+
+      test('agent deletes unknown remark → 404', () async {
+        final issued = await agents.createAgent(
+            slug: 'hermes', displayName: 'Hermes', ownerUid: 'alice');
+        final response = await deleteViaAgent('r-unknown', issued.token);
+        expect(response.statusCode, 404);
+      });
+    });
+  });
+
   group('health and ready', () {
     test('GET /health returns ok', () async {
       final response = await get('/health');

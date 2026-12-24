@@ -33,7 +33,13 @@ import 'package:lore/repo/server_rest_repo.dart';
 ///
 /// Sign-in persists to ~/.config/lore/cli-session.json (0600).
 Future<void> main(final List<String> args) async {
-  if (isLoreFileForm(args)) {
+  // Both the positional file/MD5 form AND `delete-remark` talk to the
+  // public server REST API with the same credential precedence — bind the
+  // server backend for either, and do NOT demand FIREBASE_PROJECT_ID (that
+  // config is for the legacy direct-Firestore commands only).
+  final needsServerBackend = isLoreFileForm(args) ||
+      (args.isNotEmpty && args.first.toLowerCase() == 'delete-remark');
+  if (needsServerBackend) {
     final origin = serverOriginFromEnvironment();
     if (origin == null) {
       stderr.writeln('lore: LORE_SERVER_URL must be an origin '

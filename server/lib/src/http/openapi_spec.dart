@@ -323,8 +323,14 @@ paths:
     delete:
       tags: [remarks]
       summary: Delete a remark (author only)
+      description: >-
+        Author-only: the verified identity (a Firebase token's `sub`, or
+        `agent:<slug>` for an agent token) must match the remark's `userId`.
+        Agent tokens may delete the remarks they authored. Irreversible.
       operationId: deleteRemark
-      security: [{ bearerAuth: [] }]
+      security:
+        - bearerAuth: []
+        - agentAuth: []
       parameters:
         - name: id
           in: path
