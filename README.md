@@ -241,23 +241,32 @@ sudo cp bin/lore /usr/local/bin/
 
 ### Using the Console App
 
-Here are some examples of how to use the console application:
+The primary surface is the positional file/MD5 form:
 
 ```bash
-# Show help information
+# Anonymous lookup of an artifact and its remarks (no sign-in, no upload)
+lore 4fa74482cf4a3c95ed11e18696a628ac
+
+# Hash a local file and post a remark (bytes never uploaded; only the hash)
+lore CHANGELOG.md --remark "This is the changelog file for this repo."
+
+# Optionally label the artifact at first registration (first writer wins)
+lore CHANGELOG.md --remark "Initial import" --name "My Changelog"
+```
+
+Writes authenticate via `LORE_AGENT_TOKEN` (an agent token from the app's
+**Agent tokens** panel) or a `lore login` session; lookups are always
+anonymous. `LORE_SERVER_URL` overrides the server origin (HTTPS required
+except localhost). Exit codes: 0 ok · 1 usage · 2 missing config/credential
+on a write · 3 unreadable file · 4 auth · 5 network/server · 6 rate-limited.
+
+Legacy commands remain available:
+
+```bash
 lore help
-
-# Get artifact by MD5 hash or text content
 lore get 4fa74482cf4a3c95ed11e18696a628ac
-lore get "Hello, world!"
-
-# Log in with a Google ID token (session persists to ~/.config/lore/cli-session.json)
 lore login <your-google-id-token>
-
-# Add a remark to an artifact
-lore add-remark 4fa74482cf4a3c95ed11e18696a628ac "This is an important artifact"
-
-# List your favorite artifacts
+lore add-remark <md5> "text"
 lore list-favorites
 ```
 

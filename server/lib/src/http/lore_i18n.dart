@@ -655,6 +655,8 @@ ${m['introAfter']}</p>
 
 <h2>${m['howTitle']}</h2>
 <p>${m['howBody']}</p>
+<pre>lore CHANGELOG.md --remark "This is the changelog file for this repo."
+lore 4fa74482cf4a3c95ed11e18696a628ac</pre>
 <p class="muted">${m['mcpNote']}</p>
 
 <h2 id="token">${m['tokenTitle']}</h2>
@@ -779,6 +781,7 @@ ${m['agentIntro']}
 - ${m['issueLine']}
 - ${m['rateLine']}
 - ${m['trustLine']}
+- ${m['cliLine']}
 
 ${m['toolsTitleLlms']}
 

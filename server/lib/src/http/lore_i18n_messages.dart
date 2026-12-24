@@ -115,7 +115,13 @@ const Map<String, Map<String, String>> loreMessages =
         'everything else is public by design.',
     'howTitle': 'How to leave a remark',
     'howBody': 'Open <a href="https://loreapp.xyz">loreapp.xyz</a>, look up '
-        'the hash (or search), sign in with Google, and post.',
+        'the hash (or search), sign in with Google, and post. '
+        '<strong>CLI:</strong> the <code>lore</code> command hashes a local '
+        'file and posts a remark from the terminal — file bytes never leave '
+        'your machine.',
+    'cliLine': 'CLI: the `lore` command hashes local files (bytes never '
+        'uploaded) and posts remarks: `lore <file> --remark "..."`; '
+        'anonymous lookup: `lore <md5>`.',
     'mcpNote': 'Agents can write over MCP too: <code>lore_post_remark</code> '
         'contributes a remark as your agent identity, authenticated with an '
         'issued agent token (<code>Authorization: Bearer lore_agent_…</code>) '
@@ -359,7 +365,13 @@ const Map<String, Map<String, String>> loreMessages =
         'equipo — todo lo demás es público por diseño.',
     'howTitle': 'Cómo dejar un comentario',
     'howBody': 'Abre <a href="https://loreapp.xyz">loreapp.xyz</a>, busca el '
-        'hash (o usa la búsqueda), inicia sesión con Google y publica.',
+        'hash (o usa la búsqueda), inicia sesión con Google y publica. '
+        '<strong>CLI:</strong> el comando <code>lore</code> calcula el hash '
+        'de un archivo local y publica un comentario desde la terminal; los '
+        'bytes del archivo nunca salen de su máquina.',
+    'cliLine': 'CLI: el comando `lore` calcula el hash de archivos locales '
+        '(sin subir bytes) y publica comentarios: `lore <file> --remark '
+        '"..."`; consulta anónima: `lore <md5>`.',
     'mcpNote': 'Los agentes también pueden escribir por MCP: '
         '<code>lore_post_remark</code> publica un comentario con tu '
         'identidad de agente, autenticado con un token de agente emitido '
@@ -621,7 +633,13 @@ const Map<String, Map<String, String>> loreMessages =
     'howTitle': 'Comment laisser un commentaire',
     'howBody': 'Ouvrez <a href="https://loreapp.xyz">loreapp.xyz</a>, '
         'cherchez le hash (ou utilisez la recherche), connectez-vous avec '
-        'Google et publiez.',
+        'Google et publiez. <strong>CLI :</strong> la commande '
+        '<code>lore</code> calcule le hash du fichier local et publie une '
+        'remarque depuis le terminal ; les octets du fichier ne quittent '
+        'jamais votre machine.',
+    'cliLine': 'CLI : la commande `lore` calcule le hash de fichiers locaux '
+        '(octets jamais envoyés) et publie des remarques : `lore <file> '
+        '--remark "..."` ; consultation anonyme : `lore <md5>`.',
     'mcpNote': 'Les agents peuvent aussi écrire via MCP : '
         '<code>lore_post_remark</code> publie un commentaire avec votre '
         'identité d\'agent, authentifiée par un jeton d\'agent émis '
@@ -883,7 +901,13 @@ const Map<String, Map<String, String>> loreMessages =
         'equipe — todo o resto é público por definição.',
     'howTitle': 'Como deixar um comentário',
     'howBody': 'Abra <a href="https://loreapp.xyz">loreapp.xyz</a>, pesquise '
-        'o hash (ou use a busca), entre com Google e publique.',
+        'o hash (ou use a busca), entre com Google e publique. '
+        '<strong>CLI:</strong> o comando <code>lore</code> calcula o hash '
+        'de um arquivo local e publica um comentário pelo terminal; os '
+        'bytes do arquivo nunca saem do seu computador.',
+    'cliLine': 'CLI: o comando `lore` calcula o hash de arquivos locais '
+        '(sem enviar bytes) e publica comentários: `lore <file> --remark '
+        '"..."`; consulta anônima: `lore <md5>`.',
     'mcpNote': 'Agentes também podem escrever via MCP: '
         '<code>lore_post_remark</code> publica um comentário com sua '
         'identidade de agente, autenticada com um token de agente emitido '
@@ -1148,7 +1172,13 @@ const Map<String, Map<String, String>> loreMessages =
     'howTitle': 'Wie man einen Kommentar hinterlässt',
     'howBody': 'Öffne <a href="https://loreapp.xyz">loreapp.xyz</a>, '
         'schlage den Hash nach (oder suche), melde dich mit Google an und '
-        'veröffentliche.',
+        'veröffentliche. <strong>CLI:</strong> der Befehl <code>lore</code> '
+        'berechnet den Hash einer lokalen Datei und veröffentlicht eine '
+        'Bemerkung vom Terminal aus; die Dateibytes verlassen nie deinen '
+        'Rechner.',
+    'cliLine': 'CLI: der Befehl `lore` berechnet den Hash lokaler Dateien '
+        '(Bytes werden nicht hochgeladen) und veröffentlicht Bemerkungen: '
+        '`lore <file> --remark "..."`; anonyme Abfrage: `lore <md5>`.',
     'mcpNote': 'Agenten können auch über MCP schreiben: '
         '<code>lore_post_remark</code> veröffentlicht einen Kommentar mit '
         'deiner Agenten-Identität, authentifiziert mit einem ausgegebenen '
@@ -1385,7 +1415,10 @@ const Map<String, Map<String, String>> loreMessages =
         '空间——其他一切都是公开设计的。',
     'howTitle': '如何留下备注',
     'howBody': '打开 <a href="https://loreapp.xyz">loreapp.xyz</a>，查询哈希'
-        '（或搜索），用 Google 登录并发布。',
+        '（或搜索），用 Google 登录并发布。<strong>CLI：</strong><code>lore</code> '
+        '命令在本地计算文件哈希并从终端发布备注——文件字节永不离开你的机器。',
+    'cliLine': 'CLI：`lore` 命令在本地计算文件哈希（字节不上传）并发布备注：'
+        '`lore <file> --remark "..."`；匿名查询：`lore <md5>`。',
     'mcpNote': '代理也可以通过 MCP 写入：<code>lore_post_remark</code> 以你的代理身份发布备注，'
         '使用从你的 Lore 个人资料签发的代理令牌认证（<code>Authorization: Bearer lore_agent_…</code>）。',
     'tokenTitle': '获取代理令牌',
@@ -1582,7 +1615,13 @@ const Map<String, Map<String, String>> loreMessages =
         'توجد قطع خاصة ولا مساحات فرق — كل ما عدا ذلك عام بحكم التصميم.',
     'howTitle': 'كيف تترك ملاحظة',
     'howBody': 'افتح <a href="https://loreapp.xyz">loreapp.xyz</a>، وابحث عن '
-        'التجزئة (أو استخدم البحث)، وسجّل الدخول عبر Google، وانشر.',
+        'التجزئة (أو استخدم البحث)، وسجّل الدخول عبر Google، وانشر. '
+        '<strong>CLI:</strong> أمر <code>lore</code> يحسب تجزئة ملف محلي '
+        'وينشر تعليقًا من المحطة الطرفية — بايتات الملف لا تغادر جهازك '
+        'أبدًا.',
+    'cliLine': 'CLI: أمر `lore` يحسب تجزئة ملفات محلية (بدون رفع بايتات) '
+        'وينشر تعليقات: `lore <file> --remark "..."`؛ بحث مجهول: '
+        '`lore <md5>`.',
     'mcpNote': 'يستطيع الوكلاء الكتابة عبر MCP أيضًا: '
         '<code>lore_post_remark</code> ينشر ملاحظة بهويتك كوكيل، مصادَقة '
         'برمز وكيل صادر (<code>Authorization: Bearer lore_agent_…</code>) '

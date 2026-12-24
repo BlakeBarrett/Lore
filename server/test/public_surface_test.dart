@@ -141,11 +141,17 @@ void main() {
       expect(body, contains('one remark per second'));
     });
 
-    test('/llms.txt drops the unreleased `lore` CLI claim and links the spec',
+    test('/llms.txt documents the shipped `lore` CLI and links the spec',
         () async {
       final body = await (await get('/llms.txt')).readAsString();
-      expect(body, isNot(contains('`lore` CLI')));
+      expect(body, contains('CLI: the `lore` command'));
       expect(body, contains('https://loreapp.xyz/openapi.yaml'));
+    });
+
+    test('/docs shows the shipped CLI command block', () async {
+      final body = await (await get('/docs')).readAsString();
+      expect(body, contains('lore CHANGELOG.md --remark'));
+      expect(body, contains('<strong>CLI:</strong>'));
     });
 
     test('mcp.json points at the OpenAPI spec and says posting registers',
