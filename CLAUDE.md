@@ -379,3 +379,32 @@ drove implementation; Hermes reviewed, integrated, and gated on consensus
 - Note: dev /v1 anonymous reads still 401 (the uid gate wraps the whole
   data surface; prod has no gate → public). Known, documented in
   LORE-MCP-BUG §8; unchanged by this batch.
+
+## 2026-12-23 (later): author-only remark deletion — full surface
+
+Owner brief: users must be able to delete their own remarks. Humans
+already could (app UI + REST with a Firebase token); the gaps were the
+DELETE route rejecting agent tokens and the CLI having no delete command
+(plan v3 had explicitly excluded it — owner reversed that). Shipped:
+
+- `DELETE /v1/remarks/<id>`: requireAuth → requireWriter, identity via
+  `writerIdentityOf` (Firebase sub or `agent:<slug>`). Author-only check
+  unchanged; routes_test proves it in BOTH directions (agent vs human
+  remark, 403 each way). Agent deletes ride agentWriteLimiter.
+- CLI: `lore delete-remark <id>` — server REST DELETE, same credential
+  precedence + exit codes as the `--remark` write path; console_main
+  binds the server backend for it WITHOUT the FIREBASE_PROJECT_ID gate
+  (that config is legacy-Firestore-only). 403 messages say
+  "authorization", not "authentication" (both write paths).
+- Docs: openapi DELETE security += agentAuth (+ `kOpenApiYaml` embed
+  regenerated via `.hermes/scripts/regen_openapi_embed.py`; drift pinned
+  by openapi_spec_test), README, /docs command block.
+- Review: :8001 APPROVE; its second-pass "Dart switch fall-through"
+  blocker was false (Dart has no fall-through; zero `break` in the file)
+  — rebutted with evidence, reviewer retracted, final APPROVE.
+- Deployed dev `lore-server-dev-00059-tst` (`dev-r43`) + prod
+  `lore-server-00034-q5r` (`prod-r27`), smoke-verified. The F2 QA
+  throwaway remark was deleted live via the new command; its artifact
+  record stays (immutable by design — Firestore console only).
+- Suites: server 240, app 360, analyze clean. `main-2.0` pushed
+  (`01d41fb`).
