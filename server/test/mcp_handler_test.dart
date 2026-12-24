@@ -842,6 +842,59 @@ void main() {
       expect(missingText, contains('requires an agent token'));
     });
 
+    test('"Authorization: Bearer" with no token is missing_token, not wrong '
+        'scheme', () async {
+      final empty = await rpcRaw('Bearer');
+      expect(empty['isError'], true);
+      expect(empty['text'], contains('no token followed it'));
+      expect(empty['text'],
+          isNot(contains('does not use the Bearer scheme')),
+          reason: 'the scheme was Bearer; report the missing token');
+    });
+
+    test('"Authorization: Bearer   " (trailing blanks, no token) is '
+        'missing_token', () async {
+      final empty = await rpcRaw('Bearer   ');
+      expect(empty['isError'], true);
+      expect(empty['text'], contains('no token followed it'));
+    });
+
+    test('a non-Bearer scheme is wrongScheme (invalid_token)', () async {
+      final wrong = await rpcRaw('Basic $agentToken');
+      expect(wrong['isError'], true);
+      expect(wrong['text'], contains('Bearer scheme'));
+      expect(wrong['text'], isNot(contains('no token followed it')),
+          reason: 'a wrong scheme is not an empty credential');
+    });
+
+    test('a valid bearer agent token resolves and stamps the agent', () async {
+      const fresh = 'fedcba9876543210fedcba9876543210';
+      final response = await agentHandler(Request(
+        'POST',
+        Uri.parse('http://localhost/mcp'),
+        headers: <String, String>{
+          'content-type': 'application/json',
+          'authorization': 'Bearer $agentToken',
+        },
+        body: jsonEncode(<String, dynamic>{
+          'jsonrpc': '2.0',
+          'id': 1,
+          'method': 'tools/call',
+          'params': <String, dynamic>{
+            'name': 'lore_post_remark',
+            'arguments': <String, dynamic>{'hash': fresh, 'text': 'resolves ok'},
+          },
+        }),
+      ));
+      expect(response.statusCode, 200);
+      final decoded = decodeToolResult(
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>);
+      expect(decoded['isError'], false);
+      final remark =
+          jsonDecode(decoded['text']! as String) as Map<String, dynamic>;
+      expect(remark['userId'], 'agent:hermes');
+    });
+
     test('auth tool errors carry a code and the requestId for correlation',
         () async {
       // Same handler behind the requestId middleware, like production.

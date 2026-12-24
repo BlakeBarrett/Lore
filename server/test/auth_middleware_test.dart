@@ -57,6 +57,37 @@ void main() {
     expect(body, contains('Bearer scheme'));
   });
 
+  test('"Bearer" alone (no credential) → 401 missing_token with the honest '
+      'empty-credential message, not the wrong-scheme message', () async {
+    final response = await call(authorization: 'Bearer');
+    expect(response.statusCode, 401);
+    final body = await response.readAsString();
+    expect(body, contains('missing_token'));
+    expect(body, contains('no token followed it'));
+    expect(body, isNot(contains('does not use the Bearer scheme')),
+        reason: 'the scheme was Bearer; report the missing token, not a wrong scheme');
+  });
+
+  test('"bearer  " (trailing blanks, no credential) → same honest message',
+      () async {
+    final response = await call(authorization: 'bearer  ');
+    expect(response.statusCode, 401);
+    final body = await response.readAsString();
+    expect(body, contains('missing_token'));
+    expect(body, contains('no token followed it'));
+  });
+
+  test('"Bearer abc" is classified as a bearer credential (token shape) and '
+      'reaches the verifier rather than the missing/wrong-scheme paths',
+      () async {
+    final response = await call(authorization: 'Bearer abc');
+    expect(response.statusCode, 401);
+    final body = await response.readAsString();
+    expect(body, isNot(contains('missing_token')));
+    expect(body, isNot(contains('no token followed it')));
+    expect(body, contains('invalid_token'));
+  });
+
   test('invalid token → 401 invalid_token, message from the verifier',
       () async {
     final response = await call(authorization: 'Bearer nope');

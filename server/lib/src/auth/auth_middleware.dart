@@ -39,6 +39,60 @@ class WriterIdentity {
   bool get isAgent => kind == WriterKind.agent;
 }
 
+/// What an `Authorization` header actually WAS. Each shape is a different
+/// client-side fix, and collapsing them into one canned message is exactly
+/// what made LORE-MCP-BUG undiagnosable: a message that misreports the
+/// input sends the client chasing a parser that was never broken.
+enum AuthHeaderShape {
+  /// No header at all (or blank/whitespace-only).
+  absent,
+
+  /// A header that is not the Bearer scheme. RFC 6750 §2.1 makes the scheme
+  /// name case-insensitive, so `bearer`/`BeArEr` all count as Bearer.
+  noScheme,
+
+  /// The Bearer scheme present with NO credential after it — typically an
+  /// empty shell variable expanded into `Authorization: Bearer`. The scheme
+  /// was correct; the token is what is missing. Reporting this as
+  /// "wrong scheme" is a lie about the input.
+  emptyToken,
+
+  /// A usable bearer credential.
+  token,
+}
+
+/// A parsed [AuthHeaderShape] plus the extracted token (empty unless
+/// [AuthHeaderShape.token]).
+class ParsedAuthHeader {
+  ParsedAuthHeader(this.shape, this.token);
+
+  final AuthHeaderShape shape;
+  final String token;
+}
+
+/// `bearer` followed by at least one non-blank character (the credential).
+final RegExp _bearerWithToken =
+    RegExp(r'^bearer[ \t]+(\S.*)$', caseSensitive: false);
+
+/// `bearer` with nothing after it (scheme only, optional trailing blanks).
+final RegExp _bearerAlone = RegExp(r'^bearer[ \t]*$', caseSensitive: false);
+
+/// Reads an `Authorization` header into the shape it actually had. Never
+/// throws; a blank header is [AuthHeaderShape.absent], exactly like a
+/// missing one (a header that carries nothing is nothing).
+ParsedAuthHeader parseAuthHeader(final String? header) {
+  final raw = header?.trim() ?? '';
+  if (raw.isEmpty) return ParsedAuthHeader(AuthHeaderShape.absent, '');
+  if (_bearerAlone.hasMatch(raw)) {
+    return ParsedAuthHeader(AuthHeaderShape.emptyToken, '');
+  }
+  final match = _bearerWithToken.firstMatch(raw);
+  if (match == null) {
+    return ParsedAuthHeader(AuthHeaderShape.noScheme, '');
+  }
+  return ParsedAuthHeader(AuthHeaderShape.token, match.group(1)!.trim());
+}
+
 /// Requires a valid `Authorization: Bearer <Firebase ID token>` and binds the
 /// verified token into the request context ([verifiedTokenContextKey]).
 ///
@@ -47,12 +101,12 @@ class WriterIdentity {
 Middleware requireAuth(final TokenVerifier verifier) =>
     (final Handler inner) => (final Request request) async {
           final requestId = requestIdOf(request);
-          final header = request.headers['authorization'];
+          final parsed = parseAuthHeader(request.headers['authorization']);
           // A present-but-wrong-scheme header must NEVER read as
           // "missing" (LORE-MCP-BUG 2026-12-16: an agent client sent its
           // credential without the Bearer scheme and got missing_token,
           // indistinguishable from sending nothing — undiagnosable).
-          if (header == null) {
+          if (parsed.shape == AuthHeaderShape.absent) {
             return errorResponse(
               401,
               'missing_token',
@@ -60,17 +114,28 @@ Middleware requireAuth(final TokenVerifier verifier) =>
               requestId,
             );
           }
-          if (!header.toLowerCase().startsWith('bearer ')) {
+          if (parsed.shape == AuthHeaderShape.noScheme) {
             return errorResponse(
               401,
               'invalid_token',
               'The Authorization header was received but does not use the '
-                  'Bearer scheme. Send: Authorization: Bearer <Firebase ID token>',
+                  'Bearer scheme. Send: Authorization: Bearer <Firebase ID '
+                  'token>',
+              requestId,
+            );
+          }
+          if (parsed.shape == AuthHeaderShape.emptyToken) {
+            return errorResponse(
+              401,
+              'missing_token',
+              'The Authorization header carries the Bearer scheme but no '
+                  'token followed it ("Authorization: Bearer" with nothing '
+                  'after). Send: Authorization: Bearer <Firebase ID token>.',
               requestId,
             );
           }
           try {
-            final verified = await verifier.verify(header.substring(7).trim());
+            final verified = await verifier.verify(parsed.token);
             return await inner(request.change(context: <String, Object>{
               ...request.context,
               verifiedTokenContextKey: verified,
@@ -87,22 +152,52 @@ Middleware requireAuth(final TokenVerifier verifier) =>
 /// 2026-12-13), so dev whitelists humans here, in our code, where the
 /// shell can stay public. Unset/empty allowlist ⇒ gate absent ⇒ every
 /// deployment behaves exactly as before (prod never sets DEV_ALLOWED_UIDS).
+/// Dev-uid gate for the data surface. An agent-shaped bearer short-circuits
+/// the HUMAN allowlist (the Firebase verifier cannot verify a non-JWS agent
+/// token; gating it 401'd every agent on dev — reproduced live 2026-12-23).
+/// INVARIANT: [inner] must be an auth-gated handler (requireWriter on every
+/// /v1 write) or public-by-design (reads); never compose this around a bare
+/// unauthenticated handler — the short-circuit would bypass auth entirely.
+/// requireWriter downstream still validates agent tokens against the agent
+/// store, so the gate bypass bypasses nothing on the wired routes.
 Middleware requireAllowedUid(
         final TokenVerifier verifier, final Set<String> allowedUids) =>
-    (final Handler inner) =>
-        requireAuth(verifier)((final Request request) async {
-          final userId = verifiedTokenOf(request).userId;
-          if (!allowedUids.contains(userId)) {
-            return errorResponse(
-              403,
-              'forbidden',
-              'uid "$userId" is not on this deployment\'s allowlist '
-                  '(DEV_ALLOWED_UIDS)',
-              requestIdOf(request),
-            );
+    (final Handler inner) => (final Request request) async {
+          // An issued AGENT token is not a human credential, so the human
+          // uid allowlist has nothing to say about it. Gating it here ran
+          // the Firebase verifier over a non-JWS bearer and answered
+          // 401 "Invalid ID token: not a compact JWS" for EVERY agent on
+          // dev — agent REST writes were structurally impossible there
+          // regardless of token validity (reproduced live 2026-12-23 with
+          // a valid issued token). This is the /mcp exemption reason
+          // (owner decision 2026-12-14: gating on a Blake-uid Firebase
+          // token would 401 every external agent) applied to /v1, where
+          // agents legitimately write. requireWriter downstream still
+          // validates the token against the agent store — bypassing the
+          // gate bypasses nothing.
+          final parsed = parseAuthHeader(request.headers['authorization']);
+          if (parsed.shape == AuthHeaderShape.token &&
+              looksLikeAgentToken(parsed.token)) {
+            return inner(request);
           }
-          return inner(request);
-        });
+          // Human path: verify the Firebase token FIRST (requireAuth binds
+          // it into the context — verifiedTokenOf would otherwise throw),
+          // then apply the allowlist.
+          final Handler gated = requireAuth(verifier)((final Request r) async {
+            final userId = verifiedTokenOf(r).userId;
+            if (!allowedUids.contains(userId)) {
+              return errorResponse(
+                403,
+                'forbidden',
+                'uid "$userId" is not on this deployment\'s allowlist '
+                    '(DEV_ALLOWED_UIDS)',
+                requestIdOf(r),
+              );
+            }
+            return inner(r);
+          });
+          return gated(request);
+        };
 
 /// The verified token bound by [requireAuth]; throws a StateError if a
 /// protected route was wired without the middleware (programming error —
@@ -147,12 +242,12 @@ Middleware requireWriter(
 }) =>
     (final Handler inner) => (final Request request) async {
           final requestId = requestIdOf(request);
-          final header = request.headers['authorization'];
+          final parsed = parseAuthHeader(request.headers['authorization']);
           // Never conflate "no header" with "wrong scheme" (see
           // requireAuth): the misleading missing_token for a malformed
           // header is exactly what sent the Hermes agent chasing ghosts
           // (LORE-MCP-BUG 2026-12-16).
-          if (header == null) {
+          if (parsed.shape == AuthHeaderShape.absent) {
             return errorResponse(
               401,
               'missing_token',
@@ -161,7 +256,7 @@ Middleware requireWriter(
               requestId,
             );
           }
-          if (!header.toLowerCase().startsWith('bearer ')) {
+          if (parsed.shape == AuthHeaderShape.noScheme) {
             return errorResponse(
               401,
               'invalid_token',
@@ -171,7 +266,21 @@ Middleware requireWriter(
               requestId,
             );
           }
-          final bearer = header.substring(7).trim();
+          if (parsed.shape == AuthHeaderShape.emptyToken) {
+            // The scheme was CORRECT — an empty credential followed it.
+            // Calling this "wrong scheme" misreports the input (the exact
+            // complaint in LORE-MCP-BUG §C).
+            return errorResponse(
+              401,
+              'missing_token',
+              'The Authorization header carries the Bearer scheme but no '
+                  'token followed it ("Authorization: Bearer" with nothing '
+                  'after). Send: Authorization: Bearer <Firebase ID token | '
+                  'lore_agent_… agent token>.',
+              requestId,
+            );
+          }
+          final bearer = parsed.token;
           if (looksLikeAgentToken(bearer)) {
             final AgentAccount? account;
             try {

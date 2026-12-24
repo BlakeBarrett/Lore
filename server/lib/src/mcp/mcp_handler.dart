@@ -4,6 +4,7 @@ import 'package:shelf/shelf.dart';
 
 import '../api/agent_store.dart';
 import '../api/lore_api.dart';
+import '../auth/auth_middleware.dart';
 import '../http/errors.dart';
 import '../http/lore_i18n.dart';
 import '../models.dart';
@@ -678,6 +679,11 @@ enum AgentAuthFailure {
   /// No Authorization header at all.
   noCredentials,
 
+  /// The Bearer scheme was present but no credential followed it — the
+  /// scheme was correct, the token is missing. Distinct from
+  /// [noCredentials] (nothing sent) and [wrongScheme] (a different scheme).
+  emptyCredentials,
+
   /// An Authorization header arrived but not via the Bearer scheme.
   wrongScheme,
 
@@ -725,6 +731,13 @@ String authFailureText(
   } else if (failure == AgentAuthFailure.storeError) {
     code = 'backend_error';
     guidance = 'The agent store could not be reached; retry the call.';
+  } else if (failure == AgentAuthFailure.emptyCredentials) {
+    code = 'missing_token';
+    guidance = 'The Authorization header carries the Bearer scheme but no '
+        'token followed it ("Authorization: Bearer" with nothing after). '
+        'Send: Authorization: Bearer lore_agent_… (issue one in the app: '
+        'sign in at https://loreapp.xyz, open the menu, choose "Agent '
+        'tokens" — shown only once).';
   } else {
     code = 'missing_token';
     guidance = 'lore_post_remark requires an agent token: send '
@@ -745,17 +758,19 @@ String authFailureText(
 /// explaining exactly what it saw.
 Future<_AgentResolution> _resolveAgent(
     final Request request, final AgentStore agentStore) async {
-  final header = request.headers['authorization'];
-  if (header == null) {
-    return _AgentResolution(null, failure: AgentAuthFailure.noCredentials);
+  final parsed = parseAuthHeader(request.headers['authorization']);
+  switch (parsed.shape) {
+    case AuthHeaderShape.absent:
+      return _AgentResolution(null, failure: AgentAuthFailure.noCredentials);
+    case AuthHeaderShape.noScheme:
+      return _AgentResolution(null, failure: AgentAuthFailure.wrongScheme);
+    case AuthHeaderShape.emptyToken:
+      return _AgentResolution(null,
+          failure: AgentAuthFailure.emptyCredentials);
+    case AuthHeaderShape.token:
+      break;
   }
-  if (!header.toLowerCase().startsWith('bearer ')) {
-    return _AgentResolution(null, failure: AgentAuthFailure.wrongScheme);
-  }
-  final bearer = header.substring(7).trim();
-  if (bearer.isEmpty) {
-    return _AgentResolution(null, failure: AgentAuthFailure.noCredentials);
-  }
+  final bearer = parsed.token;
   // Firebase ID tokens never reach the MCP surface; only agent tokens do.
   if (!looksLikeAgentToken(bearer)) {
     return _AgentResolution(null, failure: AgentAuthFailure.notAgentToken);
