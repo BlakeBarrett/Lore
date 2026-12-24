@@ -333,3 +333,49 @@ a rules `match` for `agents` without owner sign-off.
   never-executed `dart format` gate had accumulated debt: `7e69fd6`
   reformatted the repo (27 files); CI green again (first success since
   09-28 on main).
+
+## 2026-12-23 (F2 + LORE-MCP-BUG completion — two-agent batch)
+
+Blake handed the remaining Lore work to Hermes after Claude Code stalled
+mid-session (its uncommitted auth work left an unused import → analyze
+red). Division: Blake's local Nemotron (`:8001`, vLLM, OpenAI-compatible)
+drove implementation; Hermes reviewed, integrated, and gated on consensus
+(reviewer APPROVE after one fix pass; reviews in `.hermes/reviews/`).
+
+- **LORE-MCP-BUG completion**: the shared `parseAuthHeader`/`AuthHeaderShape`
+  (absent/noScheme/emptyToken/token) in `auth_middleware.dart` — Claude
+  Code's half-finished work, finished here — now also classifies the MCP
+  surface: `_resolveAgent` uses it, with a new `emptyCredentials` failure so
+  "Bearer with no token" reads as an honest `missing_token` on BOTH surfaces
+  (owner wishlist item 1). `requireAllowedUid` lets agent-shaped tokens
+  bypass the human dev uid gate (Firebase cannot verify non-JWS agent
+  tokens); composition invariant documented (inner must be
+  requireWriter-gated or public-by-design).
+- **CLI F2 shipped** (plan v3): `ServerRestLoreRepo.postRemark` (REST
+  `{text,name?}`, Bearer); credential precedence `LORE_AGENT_TOKEN` →
+  cli-session, where an endpoint-answered refresh failure
+  (`FirestoreRestException`) is a dead credential → exit 2 while a
+  transport failure propagates → exit 5; `serverOriginFromEnvironment`
+  strict-origin HTTPS guard (http only localhost/127.0.0.1/::1;
+  path/query/fragment refused); exit-code contract 0/1/2/3/4/5/6; 429
+  Retry-After retry-once (cap 60s). Lookups stay anonymous; reads never
+  attach credentials.
+- **Docs restored** (the CLI exists now): /docs howBody CLI sentence +
+  shared `<pre>` command block, /llms.txt `cliLine`, 7 locales; README
+  Console section rewritten around the positional form. The stale
+  "drops the unreleased CLI claim" pin flipped.
+- **Deployed**: dev `lore-server-dev-00058-h5g` (`dev-r42`) + prod
+  `lore-server-00033-hmf` (`prod-r26`), ONE image, smoke-verified both
+  (health/docs/llms/artifact/MCP + the honest empty-credential 401).
+  Suites: app 347, server 232, analyze clean both sides. `main-2.0`
+  pushed. OPEN: live write-QA not run (no agent token on this machine;
+  owner unanswered — least-privilege default).
+- **Patch-channel lesson (hit twice this session)**: the display/patch
+  channel masks credential-shaped literals (`session.apiKey`,
+  `Platform.environment['..._KEY']`, `Bearer <token>`, `lore_agent_…`)
+  as `***`. Patch inputs containing them can land corrupted on disk;
+  assemble such literals in a script (terminal/execute_code channels are
+  not masked) or byte-verify with `od` after patching.
+- Note: dev /v1 anonymous reads still 401 (the uid gate wraps the whole
+  data surface; prod has no gate → public). Known, documented in
+  LORE-MCP-BUG §8; unchanged by this batch.
